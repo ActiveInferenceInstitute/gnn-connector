@@ -40,6 +40,27 @@ gnn-connector roundtrip dot.graph sample.dot
 Every CLI command emits one JSON object on stdout and uses GNN exit codes:
 `0` (`ok`), `1` (`failed` / `refused`), `2` (`ok_with_warnings` / `unsupported` / `unavailable`).
 
+## Using the GNN CLI
+
+Install this checkout with `python -m pip install .` in the same environment
+as a GNN version that supports [installed commands](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/8d0e2e729a9297ef22b9f31bd599cce2985c5c83/src/gnn/cli/README.md#installed-commands).
+The Connector package registers `connect` in the `gnn.cli` group. The host
+reads package metadata during discovery and loads the handler when you invoke it.
+
+```bash
+gnn capabilities --json
+gnn connect list --family diagram
+gnn connect roundtrip dot.graph sample.dot
+```
+
+Look for `connect` in `data.plugins["gnn.cli"]`. If two distributions claim
+the command, GNN lists it under `data.plugins.unavailable_commands`.
+The standalone command `gnn-connector` also works without a host. Both
+commands use the same arguments, JSON output and exit codes for conversions.
+
+The optional host command and the [GNN model reader](../.github/GNN.md)
+serve different purposes. Model input still uses its separate interpreter.
+
 ## Python API & Pipeline Reproduction
 
 ```python

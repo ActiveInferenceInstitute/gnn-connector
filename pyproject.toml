@@ -47,6 +47,9 @@ mcp = ["mcp>=1.2.0"]
 gnn-connector = "gnn_connector.interfaces.cli:main"
 gnn-connector-mcp = "gnn_connector.interfaces.mcp_server:serve"
 
+[project.entry-points."gnn.cli"]
+connect = "gnn_connector.interfaces.cli:main"
+
 # Third-party connectors register here (SPEC 6.3).
 [project.entry-points."gnn_connector.connectors"]
 

@@ -18,6 +18,10 @@ gnn-connector roundtrip dot.graph sample.dot
 
 The round trip imports the graph, exports it to DOT and imports the result again. The example should report `data.pass` as true, `data.level_achieved` as `L1` and no structural differences. Check `data.stages` for information lost in each step. In the [measured Graphviz example](docs/gallery.md), the graph passes structural comparison even though its visual attributes were dropped at import.
 
+If your environment already includes a GNN host with installed command support,
+you can also run `gnn connect roundtrip dot.graph sample.dot`. See
+[using the GNN CLI](docs/first_use.md#using-the-gnn-cli) for discovery and installation.
+
 To work with GNN input, use a [separate reader environment](.github/GNN.md). For prebuilt wheels and the manuscript, see the [GitHub release](https://github.com/ActiveInferenceInstitute/gnn-connector/releases/tag/v2026.12.12).
 
 ## Reproduce the measurements
