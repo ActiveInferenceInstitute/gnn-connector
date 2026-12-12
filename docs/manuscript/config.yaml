@@ -1,0 +1,13 @@
+title: "Testing structural fidelity and information loss in Generalized Notation Notation connectors"
+author: Active Inference Institute
+evidence:
+  - docs/manuscript/evidence.json
+  - tests/corpus/tools/networkx_style_lab.graphml
+  - tests/corpus/tools/graphviz_appendix_e.dot
+  - scripts/manuscript_evidence.py
+  - docs/manuscript/reference-readers.json
+  - examples/sysml/vehicle.sysml
+  - scripts/reference_readers.py
+  - scripts/reference/SysmlSyntax.java
+  - scripts/reference/CypherGraph.java
+variables: docs/manuscript/variables.json

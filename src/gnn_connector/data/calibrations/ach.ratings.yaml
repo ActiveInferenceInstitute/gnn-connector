@@ -1,0 +1,35 @@
+# Calibration tables for ach.matrix: ordinal ACH consistency ratings -> likelihoods.
+#
+# likelihood: P(the evidence item is observed as reported | hypothesis), the
+# value written into the evidence modality's A column; 1 - likelihood is the
+# probability of the opposite report. inconsistency: the weight ACH's
+# "inconsistency score" gives the rating (higher = more evidence against).
+#
+# These numbers are a declared modeling choice, not an empirical calibration:
+# they keep the ordinal order and make neutral ratings non-diagnostic. Every
+# import names the table, its version and the SHA-256 of this file in the
+# loss report (LOSS-ACH-CALIBRATION) and the attestation evidence. Change a
+# value only with a version bump.
+calibration: ach.ratings
+version: 1.0.0
+source: >-
+  GNN-Connector default. Rating codes after the five-point consistency scale
+  of Heuer and Pherson, Structured Analytic Techniques for Intelligence
+  Analysis (2011), Analysis of Competing Hypotheses; likelihood values chosen
+  here (not taken from that source).
+scales:
+  heuer5:
+    description: very consistent .. very inconsistent, plus not applicable
+    ratings:
+      CC: {label: very consistent, likelihood: 0.9, inconsistency: 0}
+      C: {label: consistent, likelihood: 0.7, inconsistency: 0}
+      N: {label: neutral, likelihood: 0.5, inconsistency: 0}
+      I: {label: inconsistent, likelihood: 0.3, inconsistency: 1}
+      II: {label: very inconsistent, likelihood: 0.1, inconsistency: 2}
+      NA: {label: not applicable, likelihood: 0.5, inconsistency: 0}
+  ach3:
+    description: consistent, neutral, inconsistent
+    ratings:
+      C: {label: consistent, likelihood: 0.75, inconsistency: 0}
+      N: {label: neutral, likelihood: 0.5, inconsistency: 0}
+      I: {label: inconsistent, likelihood: 0.25, inconsistency: 1}

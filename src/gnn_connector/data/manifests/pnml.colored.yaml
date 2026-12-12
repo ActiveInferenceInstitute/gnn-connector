@@ -1,0 +1,64 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: pnml.colored
+factory: gnn_connector.connectors.pnml.colored:PnmlColoredConnector
+family: process
+display_name: High-level PNML with finite colour sets (symmetric nets)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PNML (ISO/IEC 15909-2) 2009 high-level grammars (symmetricnet, highlevelnet)
+  spec_url: https://github.com/lip6/pnmlframework
+  license: EPL-1.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- factored
+- flat
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: finite enumerated colour sets unfolded; one marking factor per connected component of the
+      unfolding through the shared Petri-net service; terms beyond variables and constants unsupported
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .pnml
+evidence:
+- source_hash
+- loss_report
+notes: Extends pnml.petri. CPN Tools .cpn files are a different format and are not read.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_bindings:
+        type: integer
+        minimum: 1
+        description: largest number of transition bindings to enumerate (default 4096)
+      max_states:
+        type: integer
+        minimum: 1
+        description: largest number of reachable states per factor (default 512)
+      max_tokens:
+        type: integer
+        minimum: 1
+        description: most tokens on one unfolded place before the net counts as unbounded (default 3)
+      observation_noise:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: probability mass A spreads over the other transition labels (default 0.02)

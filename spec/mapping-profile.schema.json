@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:mapping-profile.schema.json",
+  "title": "Declarative mapping profile (SPEC 8)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mapping_profile",
+    "version",
+    "rules"
+  ],
+  "properties": {
+    "mapping_profile": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "priority",
+          "match",
+          "emit",
+          "loss_codes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^R-[A-Z0-9-]+$"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "match": {
+            "type": "object",
+            "minProperties": 1
+          },
+          "emit": {
+            "type": "object"
+          },
+          "loss_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^LOSS-[A-Z0-9]+(-[A-Z0-9]+)*$"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Profile-specific settings consumed by the connector (hashed with the profile)."
+    }
+  }
+}

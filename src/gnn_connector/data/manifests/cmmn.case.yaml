@@ -1,0 +1,48 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: cmmn.case
+factory: gnn_connector.connectors.cmmn:CmmnCaseConnector
+family: process
+display_name: CMMN 1.1 case models (milestones and plan items)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OMG Case Management Model and Notation (CMMN) 1.1
+  spec_url: https://www.omg.org/spec/CMMN/1.1/
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: milestones as binary factors, tasks and user event listeners as one action factor,
+      sentries as milestone transitions; sentry expressions, criteria of tasks and stage lifecycles
+      are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .cmmn
+evidence:
+- source_hash
+- loss_report
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      milestone_preference:
+        type: number
+        description: log-preference C for observing a milestone achieved (default 1.0)

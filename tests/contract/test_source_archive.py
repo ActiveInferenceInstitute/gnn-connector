@@ -1,0 +1,74 @@
+"""Check Git source downloads against the package, manuscript and license declarations."""
+
+import io
+import subprocess
+import tarfile
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    sdist = project["tool"]["hatch"]["build"]["targets"]["sdist"]
+    sources = set(sdist["only-include"]) | set(project["project"]["license-files"])
+    sources.update(
+        {
+            ".gitattributes",
+            "README.md",
+            ".github/GNN.md",
+            "tests/contract/test_public_examples.py",
+            "scripts/check_gnn_reader.py",
+            ".gitignore",
+            ".github/gnn-pin.json",
+            "run.sh",
+            "scripts/manuscript_evidence.py",
+            "examples/bpmn/order_to_cash.bpmn",
+            "tests/contract/test_source_archive.py",
+        }
+    )
+    rights = tomllib.loads((ROOT / "REUSE.toml").read_text())["annotations"]
+    for grant in rights:
+        patterns = grant["path"]
+        for pattern in [patterns] if isinstance(patterns, str) else patterns:
+            if pattern.startswith("docs/"):
+                sources.add(pattern)
+    expected = set()
+    for name in sources:
+        path = ROOT / name
+        assert path.exists(), name
+        paths = path.rglob("*") if path.is_dir() else [path]
+        expected.update(
+            p.relative_to(ROOT).as_posix()
+            for p in paths
+            if p.is_file() and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pyo"}
+        )
+
+    # Exercise new and legacy checkout-only files even when running from an extracted archive.
+    withheld = {
+        "local/fixture.json",
+        ".github/workflows/ci.yml",
+        "SPEC.md",
+        "docs/unreviewed.md",
+        "docs/manuscript/unreviewed.md",
+        "examples/models/new.gnn.md",
+        "tests/corpus/README.md",
+        "tests/fixtures/model/external.xml",
+        "src/gnn_connector/data/vendor/new-upstream/fixture.json",
+    }
+    for name in expected | withheld:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    (tmp_path / ".gitattributes").write_bytes((ROOT / ".gitattributes").read_bytes())
+
+    def git(*args: str) -> bytes:
+        return subprocess.check_output(["git", *args], cwd=tmp_path)
+
+    git("init", "--quiet")
+    git("add", "--force", "--all")
+    tree = git("write-tree").decode().strip()
+    with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", tree))) as archive:
+        archived = {member.name for member in archive if member.isfile()}
+    assert archived == expected

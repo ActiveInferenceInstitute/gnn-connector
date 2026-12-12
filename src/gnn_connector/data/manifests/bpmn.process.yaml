@@ -1,0 +1,78 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: bpmn.process
+factory: gnn_connector.connectors.bpmn.connector:BpmnConnector
+family: process
+display_name: BPMN 2.0 process (skeleton profile)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: BPMN 2.0.2 (OMG)
+  spec_url: https://www.omg.org/spec/BPMN/2.0.2/
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- flat
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: flow nodes, sequence flows, gateways; diagram interchange dropped
+  export:
+    level: L1
+    notes: marking-factor process skeleton; tensors in a sidecar
+safety_class: S0
+safety_class_by_direction:
+  import: S0
+  export: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/bpmn+xml
+  extensions:
+  - .bpmn
+  - .xml
+outputs:
+- media_type: application/bpmn+xml
+mapping_profiles:
+- bpmn.skeleton
+- bpmn.reactive
+- bpmn.agentic
+tests:
+  roundtrip: true
+  golden_dir: tests/golden
+  conformance:
+  - bpmn-local-corpus
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: Engine bridge (bpmn.engine, S2) is planned; this connector never contacts an engine.
+options:
+  profiles:
+  - bpmn.skeleton
+  - bpmn.reactive
+  - bpmn.agentic
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      factor:
+        type: string
+        description: categorical hidden-state factor to draw (export; default the first with a matching
+          B)
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

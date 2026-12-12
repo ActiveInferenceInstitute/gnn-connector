@@ -1,0 +1,101 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: rddl.ippc
+factory: gnn_connector.connectors.rddl.connector:RddlIppcConnector
+family: planning
+display_name: RDDL domains and instances (IPPC), checked by pyRDDLGym
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: RDDL (Relational Dynamic influence Diagram Language) as pyRDDLGym 2.7 parses and simulates it
+  spec_url: https://github.com/pyrddlgym-project/pyRDDLGym
+  license: MIT (pyRDDLGym; grammar read, not vendored)
+  verified: true
+  tool_requirements:
+  - name: rddl
+    executables:
+    - python
+    version_probe:
+    - python
+    - -c
+    - import importlib.metadata as m; print(m.version('pyRDDLGym'))
+    version_pattern: ([0-9.]+)
+    min_version: '2.7'
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  import:
+    level: L1
+    notes: the instance is grounded (LOSS-RDDL-LIFTED); bool and enum state fluents whose CPFs read
+      each other become one factor with exact B; observation fluents are modalities (A over the next
+      state); init-state is D; an MDP observes every factor through an identity A and its reward terms
+      over one factor become C; other rewards, state-dependent preconditions, invariants and
+      terminations are loss; int/real fluents, continuous distributions and intermediate fluents are
+      unsupported
+  export:
+    level: L1
+    notes: factor sizes, B, the most probable value of D, control-group sizes and A (identity
+      observations of a fully observed model are equivalent to none); C as the expected-preference
+      reward; names, labels and the full D travel in the sidecar
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-rddl
+  extensions:
+  - .rddl
+outputs:
+- media_type: text/x-rddl
+  extensions:
+  - .rddl
+tests:
+  roundtrip: true
+  golden_dir: tests/fixtures/rddl.ippc
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+- tool_version
+notes: Discrete models only (continuous models are unsupported). validate_target runs the pinned
+  pyRDDLGym 2.7 (.github/rddl-pin.json, installed without its gym and rendering dependencies) in a
+  lease and compares its exact enumerated transitions with the imported tensors.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      instance:
+        type: string
+        description: name of the instance block to ground when the document has several (import)
+      instance_text:
+        x-python-type: bytes | str
+        description: a second RDDL text (the instance and non-fluents) appended to the source, for
+          domains and instances kept in separate files (import)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states before the import is refused (default 4096)
+      horizon:
+        type: integer
+        minimum: 1
+        description: horizon written on export (default num_timesteps or ModelTimeHorizon, else 40)
+      discount:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 1
+        description: discount written on export (default 1.0); GNN has no discount
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the RDDL view is unchanged (import; CLI sidecar=@FILE)

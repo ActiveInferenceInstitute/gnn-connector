@@ -1,0 +1,90 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: pddl.export
+factory: gnn_connector.connectors.pddl.connector:PddlExportConnector
+family: planning
+display_name: PDDL domain/problem export (all-outcomes determinization)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PDDL 1.2 STRIPS subset (with :typing on import); unified-planning 1.3.0 reader and validator
+  spec_url: https://github.com/aiplan4eu/unified-planning
+  license: unified-planning Apache-2.0; pyperplan GPL-3.0-or-later (run in a lease only)
+  verified: true
+  tool_requirements:
+  - name: pddl
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('unified-planning'))
+    version_pattern: ^(\d+\.\d+\.\d+)$
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+- import
+model_kinds:
+- flat
+- factored
+- structural
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: all-outcomes determinization of the joint support of B (one ground operator per support
+      edge); initial state the mode of D; goal states from preferred observations through A
+      (LOSS-PDDL-DETERMINIZED)
+  import:
+    level: L1
+    notes: STRIPS domains (typing, parameters grounded) and problems; reachable or encoded states as one
+      factor, B uniform over each action's alternative effects; goal kept in metadata
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/plain
+  extensions:
+  - .pddl
+outputs:
+- media_type: text/plain
+  extensions:
+  - .pddl
+tests:
+  roundtrip: true
+  golden_dir: tests/fixtures/pddl.export
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+- tool_version
+notes: Fully observable deterministic planning on the model's support. validate_target parses with
+  unified-planning, plans with pyperplan and validates the plan (a plan annotation).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      goal:
+        type: string
+        description: goal as factor=value pairs (value labels), comma-separated (export; default the
+          states where every preferred observation is the most likely one)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint (export) or reachable (import) states above which the operation is
+          unsupported (default 4096)
+      problem:
+        x-python-type: bytes | str
+        description: the problem file when the source holds only the domain (import)
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this task; restores the full model when
+          the support is unchanged (import; CLI sidecar=@FILE)

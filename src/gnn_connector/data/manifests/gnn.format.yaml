@@ -1,0 +1,106 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: gnn.format
+factory: gnn_connector.connectors.gnn_format:GnnFormatConnector
+family: gnn
+display_name: GNN's own format serializers and parsers (20 formats)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Generalized Notation Notation
+  spec_url: https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation
+  license: Apache-2.0
+  verified: true
+  tool_requirements:
+  - name: gnn
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - gnn_connector/gnn_bridge/probe.py
+    - --identity
+    min_version: 5.4.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L1
+    notes: what GNN's parser for the format recovers, re-read through the gnn.model bridge
+  export:
+    level: L1
+    notes: GNN's serializer for the format; every export parses the text back with GNN's parser
+      for the same format and reports each model field that does not survive
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 120
+    memory_mb: 4096
+    wall_seconds: 300
+inputs:
+- media_type: application/octet-stream
+outputs:
+- media_type: text/plain
+tests:
+  conformance:
+  - gnn-examples
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: Formats are those the pinned GNN both parses and serializes, minus markdown (gnn.model), pickle
+  (reading it deserializes objects) and parse-only PNML (pnml.petri). GNN runs only in the leased child.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      format:
+        type: string
+        enum:
+        - agda
+        - alloy
+        - asn1
+        - bnf
+        - coq
+        - ebnf
+        - haskell
+        - isabelle
+        - json
+        - lean
+        - maxima
+        - pkl
+        - protobuf
+        - python
+        - scala
+        - tla_plus
+        - xml
+        - xsd
+        - yaml
+        - z_notation
+        description: GNN format to write or read (default json)
+      name:
+        type: string
+        minLength: 1
+        description: file name of the exported artifact (export; default model.<extension>)

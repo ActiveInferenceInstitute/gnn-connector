@@ -1,0 +1,94 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: sedml.experiment
+factory: gnn_connector.connectors.sedml.connector:SedmlExperimentConnector
+family: life-science
+display_name: SED-ML simulation experiment descriptions
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SED-ML Level 1 Version 4 (and Versions 1-3 on import)
+  spec_url: https://github.com/combine-org/combine-specifications/blob/main/specifications/sed-ml.md
+  license: BSD-2-Clause (libSEDML)
+  verified: true
+  tool_requirements:
+  - name: sedml
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('python-libsedml'))
+    version_pattern: ^(\d+\.\d+\.\d+)$
+    min_version: 2.0.34
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- structural
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: models with attribute changes (parameter annotations), time-course, one-step and
+      steady-state simulations, tasks (session steps), data generators (observation
+      modalities) and outputs; models linked and their targets checked when given
+  export:
+    level: L1
+    notes: a SED-ML import's document as Level 1 Version 4, or a time course over the states
+      and outputs of an sbml.model or petab.problem model
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/sedml+xml
+  extensions:
+  - .sedml
+  - .xml
+outputs:
+- media_type: application/sedml+xml
+  extensions:
+  - .sedml
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: libSEDML (pinned sedml tool, ./run.sh tool-env sedml) validates documents in a lease;
+  model sources are read only from the models option or below base_dir, never fetched.
+tests:
+  golden_dir: tests/fixtures/sedml.experiment
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      models:
+        x-python-type: list[Artifact]
+        description: model files the experiment's sources name, by name (import)
+      base_dir:
+        x-python-type: str | Path
+        description: directory model sources resolve against (import)
+      model_source:
+        type: string
+        description: source of the model in a generated experiment (export; default model.xml)
+      end:
+        type: number
+        exclusiveMinimum: 0
+        description: end of the generated time course in model time units (export; default 10)
+      steps:
+        type: integer
+        minimum: 1
+        description: steps of the generated time course (export; default 100)
+      kisao:
+        type: string
+        pattern: ^KISAO:\d{7}$
+        description: algorithm of the generated time course (export; default KISAO:0000019)

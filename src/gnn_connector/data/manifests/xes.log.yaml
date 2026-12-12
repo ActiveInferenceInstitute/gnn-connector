@@ -1,0 +1,81 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: xes.log
+factory: gnn_connector.connectors.xes:XesLogConnector
+family: process
+display_name: XES event logs (IEEE 1849)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: IEEE 1849-2016 XES
+  spec_url: https://www.xes-standard.org/
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: activity sequence per trace; event attributes other than name and time are hashed, not modeled
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .xes
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- surprise
+- trace_log_likelihood
+notes: With a model from bpmn.process (bpmn.reactive), each trace is filtered exactly and deviations surface
+  as review flags. OCEL is planned.
+safety_review:
+  date: '2026-12-01'
+  reviewer: repository owner (confirmed in session 2026-12-01; proposed by Claude Code)
+  from: S1
+  to: S0
+  reason: The implemented connector reads local XES files only, with no network access; a streaming or
+    remote log connector would be a separate S1 connector.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model whose observation factor is filtered exactly (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      observation_labels:
+        type: array
+        items:
+          type: string
+        description: activity labels to index events by when no model is given
+      factor_name:
+        type: string
+        description: observation factor name used with observation_labels (default activity)
+      native_trust:
+        type: string
+        description: native trust level of the log (default system_of_record)
+      signed:
+        type: boolean
+        description: whether the log is signed (unsigned data is capped)
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

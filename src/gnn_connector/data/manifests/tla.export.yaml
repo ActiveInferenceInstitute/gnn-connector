@@ -1,0 +1,92 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: tla.export
+factory: gnn_connector.connectors.tla_export:TlaExportConnector
+family: verification
+display_name: TLA+ specifications of the transition support (SANY, TLC)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: TLA+ (Specifying Systems, Lamport 2002) checked by the TLA+ tools 1.7.4 (SANY 2.1, TLC 2.19)
+  spec_url: https://github.com/tlaplus/tlaplus
+  license: MIT
+  verified: true
+  tool_requirements:
+  - name: tla2tools
+    executables:
+    - tla2tools.jar
+    version_probe:
+    - java
+    - -cp
+    - tla2tools.jar
+    - tlc2.TLC
+    version_pattern: TLC2 Version (\S+)
+    min_version: '2.19'
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: the support of B and D as a TLA+ state machine (one variable per hidden-state factor over
+      0..n-1, one action operator per joint action value), observation and preference propositions
+      from the support of A and the sign of C; probabilities dropped (LOSS-LTS-PROBABILITIES)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-tla
+  extensions:
+  - .tla
+- media_type: text/x-tla-config
+  extensions:
+  - .cfg
+tests:
+  golden_dir: tests/golden/files/tla.export
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Export only. validate_target runs SANY and TLC (pinned tla2tools.jar, leased JVM); TLC's
+  distinct states must equal the LTS's reachable states; counterexamples and goal witnesses come back
+  as CIR trace annotations when the model is passed (cir=). Continuous models are unsupported; above
+  max_states the export is refused (LOSS-LTS-STATE-CAP).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      module:
+        type: string
+        pattern: ^[A-Za-z][A-Za-z0-9_]*$
+        description: TLA+ module name, also the file names (default the model name in CamelCase)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is refused (default 100000)
+      forbid:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'safety properties: states that must never be reached, each a conjunction of
+          factor values (index or state label) and LTS propositions ({"s": 2}, {"holds": "avoid_o"});
+          one invariant Safe_<i> each'
+      goal:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'goal states in the same form; NotGoal_<i> invariants whose violation is a
+          witness that the goal is reachable'

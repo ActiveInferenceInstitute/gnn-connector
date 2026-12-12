@@ -1,0 +1,54 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: msdl.scenario
+factory: gnn_connector.connectors.msdl:MsdlScenarioConnector
+family: simulation
+display_name: MSDL scenario initialization as factored priors
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Military Scenario Definition Language (SISO-STD-007-2008), audited subset (force sides, units,
+    equipment, GDC dispositions, command relations)
+  spec_url: https://github.com/orbat-mapper/msdllib
+  license: SISO copyright (standard and schema, not vendored); MIT (msdllib, read for the audit)
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- factored
+- multi_agent
+fidelity:
+  import:
+    level: L1
+    notes: force sides and units as agents with command relations, equipment as resources, initial
+      positions (through a declared spatial index) and combat effectiveness as one-hot priors D per
+      unit; dynamics are left to complete
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .xml
+  - .msdl
+evidence:
+- source_hash
+- loss_report
+notes: Scenario data for simulation exercises only (SPEC 23.8). The SISO XSD is not available here;
+  the structure is checked for the audited subset only.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      index:
+        type: object
+        description: core.spatial index declaration (e.g. latlon_grid) for unit position factors; without
+          it positions are not factors

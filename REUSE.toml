@@ -1,0 +1,109 @@
+version = 1
+
+# Original software and package metadata. Specific third-party components keep
+# their upstream terms and notices (below, and in the package itself).
+[[annotations]]
+path = [".gitattributes", ".gitignore", ".github/gnn-pin.json", "run.sh", "examples/bpmn/order_to_cash.bpmn", "tests/contract/test_source_archive.py", "src/gnn_connector/**", "spec/**", "scripts/**", "pyproject.toml", "uv.toml", "uv.lock", "CITATION.cff", "NOTICE", "REUSE.toml", "SECURITY.md", "docs/manuscript/evidence.json", "docs/manuscript/calendar-reader.json", "docs/manuscript/calendar-reader-main.json", "docs/manuscript/reference-readers.json", "examples/sysml/vehicle.sysml", "examples/models/two_armed_bandit.gnn.md", "tests/corpus/tools/graphviz_appendix_e.dot", "tests/corpus/tools/networkx_style_lab.graphml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["docs/connectors/README.md", "docs/manuscript/config.yaml", "docs/manuscript/variables.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+    "docs/README.md",
+    "docs/distribution.md",
+    "docs/first_use.md",
+    "docs/gallery.md",
+    "docs/reference-readers.md",
+    "docs/decisions/0003-fidelity-projections.md",
+    "docs/manuscript/00_abstract.md",
+    "docs/manuscript/01_methods.md",
+    "docs/manuscript/02_results.md",
+    "docs/manuscript/03_reproducibility.md",
+    "docs/manuscript/README.md",
+    "docs/manuscript/figures/native-roundtrip.dot",
+    "docs/manuscript/figures/native-roundtrip.png",
+    "docs/manuscript/references.bib",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/asyncapi/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2016-2025 AsyncAPI Initiative"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/c2sim/**"
+precedence = "override"
+SPDX-FileCopyrightText = "C2SIM contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/hed/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2021 HED Contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/mcp/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Model Context Protocol contributors"
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/openapi/**"
+precedence = "override"
+SPDX-FileCopyrightText = "OpenAPI Initiative contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/petab/**"
+precedence = "override"
+SPDX-FileCopyrightText = "PEtab contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/gnn_connector/data/vendor/sbgn/**"
+precedence = "override"
+SPDX-FileCopyrightText = "libSBGN contributors"
+SPDX-License-Identifier = "LGPL-2.1-or-later OR Apache-2.0"
+
+[[annotations]]
+path = "src/gnn_connector/data/schemas/stix2.1/**"
+precedence = "override"
+SPDX-FileCopyrightText = "OASIS Open"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "src/gnn_connector/data/schemas/frictionless.datapackage-2.0.schema.json"
+precedence = "override"
+SPDX-FileCopyrightText = "Frictionless Data contributors"
+SPDX-License-Identifier = "Unlicense"
+
+[[annotations]]
+path = ["src/gnn_connector/data/catalogs/bpl.intents.yaml", "src/gnn_connector/data/catalogs/BPL-LICENSE.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 BPL authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["src/gnn_connector/data/catalogs/ocsf-1.10.0.json", "src/gnn_connector/data/catalogs/OCSF-NOTICE.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "OCSF a Series of LF Projects, LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Generated source-archive metadata embeds the CC BY distribution guide.
+[[annotations]]
+path = "PKG-INFO"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0 AND CC-BY-4.0"

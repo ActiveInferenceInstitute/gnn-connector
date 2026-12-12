@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:gnn-record.schema.json",
+  "title": "GNN bridge record (gnn-connector/gnn-record/v1): what the leased GNN probe returns",
+  "type": "object",
+  "required": [
+    "schema",
+    "gnn",
+    "source",
+    "parse",
+    "model",
+    "extraction",
+    "typecheck"
+  ],
+  "properties": {
+    "schema": {
+      "const": "gnn-connector/gnn-record/v1"
+    },
+    "gnn": {
+      "type": "object",
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extraction_schema_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "name"
+      ]
+    },
+    "parse": {
+      "type": "object",
+      "required": [
+        "success",
+        "errors",
+        "warnings"
+      ]
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "name",
+        "variables",
+        "connections"
+      ]
+    },
+    "extraction": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "extraction_errors": {
+      "type": "array"
+    },
+    "model_kinds": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "enum": [
+          "flat",
+          "factored",
+          "hierarchical",
+          "multi_agent",
+          "hybrid",
+          "structural",
+          "learning",
+          "continuous",
+          "nonstationary"
+        ]
+      }
+    },
+    "typecheck": {
+      "type": "object",
+      "required": [
+        "verdict"
+      ],
+      "properties": {
+        "verdict": {
+          "type": "boolean"
+        },
+        "raw": {
+          "type": "string"
+        }
+      }
+    },
+    "ontology_resolution": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

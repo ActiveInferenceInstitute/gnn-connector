@@ -1,0 +1,87 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: bpl.protocol
+factory: gnn_connector.connectors.bpl.connector:BplConnector
+family: lab-protocol
+display_name: BPL protocol (GNN-BPL)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: BPL / bplc (Bota Biosciences)
+  spec_url: https://gitlab.com/bota-biosciences-public/bpl-code
+  license: MIT
+  verified: true
+  tool_requirements:
+  - name: bplc
+    executables:
+    - bplc
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('bpl'))
+    version_pattern: ^(\d+\.\d+\.\d+)$
+    min_version: 2.4.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+- P3
+- P4
+- P5
+- P6
+directions:
+- export
+- lower
+- dispatch
+model_kinds:
+- flat
+- factored
+- continuous
+fidelity:
+  export:
+    level: L1
+    notes: policy plan to straight-line BPL via the audited catalog (intents, units, labware and
+      reagent declarations); without a plan, the declaration skeleton. Generative model and
+      binding metadata stay GNN-side (loss items)
+safety_class: S0
+safety_class_by_direction:
+  export: S0
+  lower: S0
+  dispatch: S2
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 120
+    memory_mb: 2048
+    wall_seconds: 300
+outputs:
+- media_type: text/x-bpl
+action_catalog: catalogs/bpl.intents.yaml
+evidence:
+- source_hash
+- tool_version
+- gate_receipts
+notes: Audited against BPL 2.4.0 (bpl-code 320bda1, .github/bpl-pin.json; docs/bpl_audit.md).
+  bplc has no --version flag, so the version probe runs the interpreter beside bplc
+  (.bpl-venv/bin/python or GNN_CONNECTOR_BPL's sibling). bplc runs only in leases; dispatch
+  is S2-gated and runs only simulation targets (bplc simulate).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      plan:
+        type: array
+        description: policy plan, a list of action indices of the bound factor (export, lower; CLI
+          --param 'plan=[0,1,2]'); without it the declaration skeleton is emitted
+        items:
+          type: integer
+          minimum: 0
+      name:
+        type: string
+        minLength: 1
+        description: file name of the emitted BPL artifact (export, lower)

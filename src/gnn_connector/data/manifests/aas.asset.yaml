@@ -1,0 +1,58 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: aas.asset
+factory: gnn_connector.connectors.aas_asset:AasAssetConnector
+family: systems
+display_name: Asset Administration Shell submodels (JSON, XML, AASX)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Asset Administration Shell metamodel IDTA-01001 3.2 (JSON and XML schemas) and AASX
+    package format IDTA-01005
+  spec_url: https://github.com/admin-shell-io/aas-specs/tree/ecd191273a28dd9c4e7bb75e923f0f0fe5da444e/schemas
+  license: CC-BY-4.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- structural
+- multi_agent
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: shells and submodels as agents, numeric and boolean properties as observations (or
+      parameters), ranges as bounded parameters, units through IEC 61360 data specifications and
+      concept descriptions, operations as action values; text, files, references, events, lists,
+      qualifiers and operation variables are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+- media_type: application/xml
+  extensions:
+  - .xml
+- media_type: application/aas+zip
+  extensions:
+  - .aasx
+evidence:
+- source_hash
+- loss_report
+notes: Pure data. AASX packages are read in memory with path, size and ratio checks; relationship
+  targets must stay inside the package; supplementary files are never opened and operations are
+  never invoked.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties: {}

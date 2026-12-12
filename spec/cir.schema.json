@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:cir.schema.json",
+  "title": "GNN-CIR graph (SPEC 4)",
+  "type": "object",
+  "required": [
+    "cir_version",
+    "nodes",
+    "edges",
+    "loss",
+    "metadata"
+  ],
+  "properties": {
+    "@context": {},
+    "cir_version": {
+      "const": "0.1"
+    },
+    "graph_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "Variable",
+              "Distribution",
+              "Process",
+              "Control",
+              "Event",
+              "Agent",
+              "Resource",
+              "Constraint",
+              "Artifact",
+              "Annotation",
+              "Provenance"
+            ]
+          },
+          "origin": {
+            "type": "object",
+            "required": [
+              "connector"
+            ],
+            "properties": {
+              "connector": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_hash": {
+                "type": "string"
+              },
+              "span": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "role": {
+            "enum": [
+              "hidden_state",
+              "observation",
+              "action",
+              "parameter",
+              "auxiliary"
+            ]
+          },
+          "domain": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "categorical",
+                  "continuous"
+                ]
+              }
+            }
+          },
+          "normalization": {
+            "enum": [
+              "column",
+              "sum",
+              "none"
+            ]
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "origin"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "flows_to",
+              "depends_on",
+              "observes",
+              "controls",
+              "contains",
+              "maps_to",
+              "derived_from",
+              "constrained_by",
+              "communicates_with",
+              "annotated_by",
+              "attested_by",
+              "loses"
+            ]
+          },
+          "origin": {
+            "type": "object",
+            "required": [
+              "connector"
+            ],
+            "properties": {
+              "connector": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_hash": {
+                "type": "string"
+              },
+              "span": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "loss": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "severity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^LOSS-[A-Z0-9]+(-[A-Z0-9]+)*$"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "recoverable_via": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "agents": {
+          "description": "Multi-agent move convention (#144).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "moves": {
+              "enum": [
+                "simultaneous",
+                "sequential"
+              ]
+            },
+            "order": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object"
+    },
+    "annotations": {
+      "description": "Traces, strategies, values and plans about this model (spec/cir-annotations.schema.json), bound to graph_id and excluded from it",
+      "type": "object"
+    }
+  }
+}

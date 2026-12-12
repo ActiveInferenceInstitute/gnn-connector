@@ -1,0 +1,88 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: openmetrics.ingest
+factory: gnn_connector.connectors.openmetrics_ingest:OpenmetricsIngestConnector
+family: observation
+display_name: OpenMetrics / Prometheus text exposition
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OpenMetrics 1.0 text format; Prometheus text exposition format 0.0.4
+  spec_url: https://github.com/prometheus/OpenMetrics
+  license: Apache-2.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: samples of declared series binned by declared core.discretize strategies, one stream per
+      series (sample name and label set); exemplars kept as metadata; undeclared series reported
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/openmetrics-text
+  extensions:
+  - .txt
+  - .om
+- media_type: text/plain
+  extensions:
+  - .prom
+  - .txt
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- loss_report
+notes: Scraped files only (S0); live scraping would be network access and a separate S1 option.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      metric_map:
+        type: object
+        description: '{sample name: {factor, discretize, labels?} or a list of them}: the series to
+          observe, each binned by a core.discretize strategy (labels selects series by label values)'
+      format:
+        type: string
+        enum:
+        - openmetrics
+        - prometheus
+        description: text format (default OpenMetrics when the file ends with # EOF)
+      scrape_time:
+        type: string
+        description: ISO 8601 time of the scrape, for samples without a timestamp
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      trust_mapping:
+        type: string
+        description: mapping table of the trust profile (default generic)
+      native_trust:
+        type: string
+        description: native trust level of the exposition (default T0)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration (drift of the exporter's clock)
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

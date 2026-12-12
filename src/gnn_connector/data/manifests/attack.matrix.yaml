@@ -1,0 +1,64 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: attack.matrix
+factory: gnn_connector.connectors.stix.attack:AttackMatrixConnector
+family: security
+display_name: MITRE ATT&CK tactics and techniques as a hidden-state taxonomy
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: MITRE ATT&CK STIX 2.1 data (mitre-attack/attack-stix-data; pinned release Enterprise 20.1,
+    .github/attack-data-pin.json)
+  spec_url: https://github.com/mitre-attack/attack-stix-data
+  license: ATT&CK Terms of Use (royalty-free with MITRE's copyright designation); data not vendored
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: a matrix's tactics in matrix order as a factor with declared order support (stay or
+      advance), its techniques as a factor with tactic membership; versioned, stable identifiers
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/stix+json
+  extensions:
+  - .json
+evidence:
+- source_hash
+- loss_report
+notes: Defensive use only (SPEC 23.7). Taxonomy only; objects are validated with the vendored OASIS
+  STIX 2.1 schemas (the pinned Enterprise 20.1 release validates without errors).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      matrix:
+        type: string
+        description: matrix name or ATT&CK id when the bundle holds several (e.g. enterprise-attack)
+      label_by:
+        enum:
+        - external_id
+        - name
+        description: factor labels (default external_id, e.g. TA0001 and T1566)
+      subtechniques:
+        enum:
+        - exclude
+        - include
+        description: whether sub-techniques are values of the technique factor (default exclude)
+      validate:
+        type: boolean
+        description: validate every object against the STIX 2.1 schemas (default true)

@@ -1,0 +1,139 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: opcua.nodeset
+factory: gnn_connector.connectors.opcua_nodeset:OpcuaNodesetConnector
+family: systems
+display_name: OPC UA information models (NodeSet2 XML)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OPC UA NodeSet2 XML (UANodeSet.xsd, UA-Nodeset repository)
+  spec_url: https://github.com/OPCFoundation/UA-Nodeset/blob/ed0b821f6a6f1f0c440c442ed95a9146ae8b7f8d/Schema/UANodeSet.xsd
+  license: MIT
+  verified: true
+  tool_requirements:
+  - name: opcua
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('asyncua'))
+    min_version: 2.1.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- ingest
+model_kinds:
+- structural
+- multi_agent
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: object types and objects as agents, scalar variables as observations, properties as
+      parameters, writable variables as actions, enumerations and booleans categorical, engineering
+      units and EU ranges as units and bounds, methods as action values; arrays, structures,
+      strings, views, reference and variable types and method arguments are loss
+  ingest:
+    level: L1
+    notes: the NodeSet's variables read through an asyncua client from asyncua's server loaded
+      with the NodeSet on the loopback interface in a lease (a local test server, set per sample);
+      Good readings become observation records stamped with their source timestamp, categorical
+      values as state indices and numbers as vectors or discretized magnitudes; status codes and
+      server timestamps are loss
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 60
+    memory_mb: 1024
+    wall_seconds: 120
+inputs:
+- media_type: application/xml
+  extensions:
+  - .xml
+  - .NodeSet2.xml
+outputs:
+- media_type: application/x-ndjson
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: >-
+  Import is pure data. Ingest runs the pinned asyncua 2.1.0 (LGPL-3.0-or-later; .tools/opcua,
+  ./run.sh tool-env opcua; docs/audits/opcua.nodeset.md) in a lease without network: asyncua's
+  server, loaded with the NodeSet, listens on the loopback interface, each sample sets its values
+  on that server only, and the asyncua client reads them back over OPC UA. No other server is
+  contacted and no method is called. Reading a remote endpoint (S1, read-only) is not
+  implemented.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      samples:
+        type: array
+        minItems: 1
+        maxItems: 1000
+        description: ingest - the local test server's states in increasing time order; each sets
+          the listed variables (CIR names) and stamps every variable read with its time
+        items:
+          type: object
+          additionalProperties: false
+          required:
+          - time
+          properties:
+            time:
+              type: string
+              minLength: 1
+              description: ISO-8601 time of the sample (core.time, normalized to UTC)
+            values:
+              type: object
+              description: variable name to value (a number, a boolean, or a state label or
+                enumeration value); unset variables keep their previous value
+              additionalProperties:
+                type:
+                - number
+                - boolean
+                - string
+      variables:
+        type: array
+        minItems: 1
+        description: ingest - CIR names of the variables to read (default every observation
+          variable of an object instance)
+        items:
+          type: string
+          minLength: 1
+      observation_map:
+        type: object
+        description: ingest - per variable, discretize (bin edges or a core.discretize strategy)
+          for numeric readings, units and trust_mapping (CLI --map)
+      trust_mapping:
+        type: string
+        minLength: 1
+        description: ingest - trust mapping table inside the profile (default generic)
+      trust_profile:
+        x-python-type: str | Path
+        description: ingest - trust profile name (data/profiles) or YAML path
+      stream:
+        x-python-type: str | Path
+        description: ingest - append-only observation stream to write (idempotent; CLI
+          --append-to)
+      model_cir:
+        x-python-type: CIRGraph
+        description: ingest - single-factor model whose observation factor is filtered exactly
+          (CLI --model)
+      factor:
+        type: string
+        description: ingest - hidden-state factor of model_cir to filter
+      session:
+        x-python-type: str | Path
+        description: ingest - resumable session file (needs model_cir)

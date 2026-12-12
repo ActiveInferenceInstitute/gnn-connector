@@ -1,0 +1,65 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: mermaid.stateDiagram
+factory: gnn_connector.connectors.mermaid.state:MermaidStateConnector
+family: diagram
+display_name: Mermaid stateDiagram-v2 (transition view)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Mermaid
+  spec_url: https://mermaid.js.org/syntax/stateDiagram.html
+  license: MIT
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+  profiles: [core-2026-12-12]
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: one hidden-state factor; deterministic B from labeled transitions; D from [*]
+  export:
+    level: L1
+    notes: support of B (nonzero transitions) for the first hidden-state factor
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/vnd.mermaid
+  extensions:
+  - .mmd
+outputs:
+- media_type: text/vnd.mermaid
+tests:
+  roundtrip: true
+  golden_dir: tests/golden
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      factor:
+        type: string
+        description: categorical hidden-state factor to draw (export; default the first with a matching
+          B)
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

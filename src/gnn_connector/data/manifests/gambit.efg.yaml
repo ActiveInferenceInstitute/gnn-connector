@@ -1,0 +1,91 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: gambit.efg
+factory: gnn_connector.connectors.gambit_efg:GambitEfgConnector
+family: planning
+display_name: Gambit extensive-form games (.efg) for multi-agent models
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Gambit EFG 2 format (Gambit 16.x extensive-form game grammar)
+  spec_url: https://gambitproject.readthedocs.io/en/latest/formats.html
+  license: GPL-2.0-or-later (Gambit; format specification read, not vendored)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+fidelity:
+  import:
+    level: L1
+    notes: >-
+      players as Agent nodes with controls edges to action variables; root chance distribution
+      as D over a hidden state when present; information sets, chance branches and terminal payoffs
+      preserved in gambit metadata (or full CIR restored via sidecar)
+  export:
+    level: L1
+    notes: >-
+      finite-horizon unrolling of multi-agent discrete models into Gambit EFG 2 (exact
+      rational chance probabilities from D/B/A, information sets from agent observation and own
+      action histories, payoffs accumulated from agent C preferences); horizon truncation and
+      epistemic EFE terms are declared loss (LOSS-GAMBIT-HORIZON, LOSS-GAMBIT-PAYOFF)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-gambit-efg
+  extensions:
+  - .efg
+outputs:
+- media_type: text/x-gambit-efg
+  extensions:
+  - .efg
+evidence:
+- source_hash
+- loss_report
+notes: >-
+  Audited against Gambit EFG 2 format (docs/audits/gambit.efg.md). Uses the multi-agent CIR
+  convention (cir/agents.py, issue #144). validate_target checks EFG 2 grammar, player indices,
+  exact chance probability sums, information-set consistency and payoff arity, and computes exact
+  pure-strategy Nash equilibria on bounded games; no Gambit binary is pinned (reported unavailable
+  in data.gambit_cli).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      horizon:
+        type: integer
+        minimum: 1
+        maximum: 8
+        description: >-
+          number of decision steps to unroll (default model num_timesteps clamped to 1..2,
+          else 1)
+      max_nodes:
+        type: integer
+        minimum: 1
+        description: game-tree node cap before export is refused (default 4096)
+      moves:
+        type: string
+        enum: [auto, simultaneous, sequential]
+        description: per-step move order (default auto from metadata.agents.moves, else simultaneous)
+      solve:
+        type: boolean
+        description: >-
+          compute exact pure-strategy Nash equilibria after export and attach them as
+          strategy annotations on the returned CIR (default false)
+      sidecar:
+        x-python-type: bytes | str
+        description: >-
+          the model.cir-sidecar.json exported with this game; restores the full CIR on
+          import when unchanged

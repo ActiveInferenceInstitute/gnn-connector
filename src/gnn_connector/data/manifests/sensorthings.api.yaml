@@ -1,0 +1,132 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: sensorthings.api
+factory: gnn_connector.connectors.sensorthings_api:SensorThingsConnector
+family: observation
+display_name: OGC SensorThings API observations (recorded responses)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OGC SensorThings API Part 1 Sensing 1.0 data model (as tested by the OGC ETS ets-sta10)
+  spec_url: https://github.com/opengeospatial/ets-sta10/blob/f8308be9db8a811e39f61dc49af6fc924dd46ccf/src/main/java/org/opengis/cite/sta10/util/EntityType.java
+  license: Apache-2.0
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- continuous
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: datastreams as modalities, phenomenonTime through the time service, results with units
+      converted through the unit registry, resultQuality to trust tiers through the trust profile;
+      locations, features of interest, structured results and qualities and unfollowed pagination
+      are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- unit_conversions
+- loss_report
+notes: Recorded (exported) responses only; the connector never contacts a server. Reading from a
+  configured endpoint would be S1 and is not implemented. Records go through the observation.jsonl
+  pipeline (values, units, clocks, time steps, trust tiers, streams).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      factors:
+        type: object
+        additionalProperties:
+          type: string
+        description: Datastream name or @iot.id -> factor name (default the name as an identifier)
+      trust_mapping:
+        type: string
+        description: trust profile mapping table for resultQuality values (default generic)
+      signed:
+        type: boolean
+        description: whether the recorded response is signed (unsigned data is capped by the profile)
+      observation_map:
+        type: object
+        description: >-
+          per factor, discretize (bin edges, or a core.discretize strategy declaration:
+          fixed, quantile, ordinal, soft, spatial), units and trust_mapping (CLI --map)
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            discretize:
+              if:
+                type: array
+              then:
+                minItems: 2
+                items:
+                  type: number
+              else:
+                type: object
+                required:
+                - strategy
+                properties:
+                  strategy:
+                    enum:
+                    - fixed
+                    - quantile
+                    - ordinal
+                    - soft
+                    - spatial
+            units:
+              type: string
+            trust_mapping:
+              type: string
+      clock:
+        type: object
+        description: >-
+          core.time clock of the readings' time stamps: zone (UTC or +HH:MM), kind
+          (wall or simulation), source, epoch, drift {reference, offset_s, rate_ppm,
+          measured_at}; stamps are normalized to UTC and the correction recorded
+      time_steps:
+        type: object
+        description: >-
+          core.time discretization of reading times, {kind: fixed_step, start, step_s}
+          or {kind: event_driven}; each record gets time_step
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)
+      predictive:
+        type: object
+        description: per factor, the predictive distribution p(o) for the surprise review flag
+        additionalProperties:
+          type: array
+          items:
+            type: number
+            minimum: 0
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model whose observation factor is filtered exactly (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      session:
+        x-python-type: str | Path
+        description: resumable session file holding the filter belief and input cursor (needs model_cir)

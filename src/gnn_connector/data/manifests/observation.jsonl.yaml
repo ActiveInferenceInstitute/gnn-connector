@@ -1,0 +1,115 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: observation.jsonl
+factory: gnn_connector.connectors.observation:ObservationJsonlConnector
+family: observation
+display_name: Observation records (JSON Lines)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: GNN-Connector observation schema 0.1
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  ingest:
+    level: L2
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/x-ndjson
+  extensions:
+  - .jsonl
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      observation_map:
+        type: object
+        description: >-
+          per factor, discretize (bin edges, or a core.discretize strategy declaration:
+          fixed, quantile, ordinal, soft, spatial), units and trust_mapping (CLI --map)
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            discretize:
+              if:
+                type: array
+              then:
+                minItems: 2
+                items:
+                  type: number
+              else:
+                type: object
+                required:
+                - strategy
+                properties:
+                  strategy:
+                    enum:
+                    - fixed
+                    - quantile
+                    - ordinal
+                    - soft
+                    - spatial
+            units:
+              type: string
+            trust_mapping:
+              type: string
+      clock:
+        type: object
+        description: >-
+          core.time clock of the readings' time stamps: zone (UTC or +HH:MM), kind
+          (wall or simulation), source, epoch, drift {reference, offset_s, rate_ppm,
+          measured_at}; stamps are normalized to UTC and the correction recorded
+      time_steps:
+        type: object
+        description: >-
+          core.time discretization of reading times, {kind: fixed_step, start, step_s}
+          or {kind: event_driven}; each record gets time_step
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)
+      predictive:
+        type: object
+        description: per factor, the predictive distribution p(o) for the surprise review flag
+        additionalProperties:
+          type: array
+          items:
+            type: number
+            minimum: 0
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model whose observation factor is filtered exactly (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      session:
+        x-python-type: str | Path
+        description: resumable session file holding the filter belief and input cursor (needs model_cir)

@@ -1,0 +1,79 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: maude.spec
+factory: gnn_connector.connectors.maude_spec:MaudeSpecConnector
+family: verification
+display_name: Maude rewrite theories of the transition support (search)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Maude 3.5.1 rewriting logic language and interpreter (maude-lang/Maude)
+  spec_url: https://github.com/maude-lang/Maude
+  license: GPL-2.0-or-later
+  verified: true
+  tool_requirements:
+  - name: maude
+    executables:
+    - maude
+    version_probe:
+    - maude
+    - --version
+    min_version: 3.5.1
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: the state as a multiset of factor facts, one rewrite rule per support edge labelled by its
+      joint action, a start state rewriting to the support of D, declared properties as equationally
+      defined predicates; probabilities, A and C dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-maude
+  extensions:
+  - .maude
+tests:
+  golden_dir: tests/golden/files/maude.spec
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Export only. validate_target runs the pinned Maude 3.5.1 in a lease without file, directory or
+  process capabilities, one search per property and show path per solution; only artifacts with
+  the exported shape (one module, no top-level commands) are run.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is refused (default 100000)
+      forbid:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'states that must never be reached, each a conjunction of factor values (index
+          or state label) and LTS propositions; a search finds a counterexample path'
+      goal:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'goal states in the same form; a search finds a witness path'

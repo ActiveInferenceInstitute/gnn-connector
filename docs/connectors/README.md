@@ -1,0 +1,132 @@
+# Connector catalog
+
+Select a connector to read its machine-readable manifest. Run `gnn-connector describe ID` to inspect the installed entry, including its options, fidelity and supported directions. See [fidelity projections](../decisions/0003-fidelity-projections.md) and the [first-use guide](../first_use.md).
+
+## Implemented (124)
+
+| Connector | Directions | Fidelity | Safety | Family | Name |
+| --- | --- | --- | --- | --- | --- |
+| [`aadl.model`](../../src/gnn_connector/data/manifests/aadl.model.yaml) | import | L1 | S0 | systems | AADL components and modes |
+| [`aas.asset`](../../src/gnn_connector/data/manifests/aas.asset.yaml) | import | L1 | S0 | systems | Asset Administration Shell submodels (JSON, XML, AASX) |
+| [`ach.matrix`](../../src/gnn_connector/data/manifests/ach.matrix.yaml) | import, export | L0, L1 | S0 | security | Analysis of Competing Hypotheses matrices |
+| [`agentspeak.bdi`](../../src/gnn_connector/data/manifests/agentspeak.bdi.yaml) | import | L1 | S0 | agents | BDI agents in AgentSpeak(L) (Jason syntax) |
+| [`allotrope.asm`](../../src/gnn_connector/data/manifests/allotrope.asm.yaml) | ingest | L1 | S0 | life-science | Plate-reader results (Allotrope Simple Model JSON) as observations |
+| [`alloy.export`](../../src/gnn_connector/data/manifests/alloy.export.yaml) | export | L1 | S0 | verification | Alloy 6 models of the transition support (mutable fields, temporal checks) |
+| [`arviz.posterior`](../../src/gnn_connector/data/manifests/arviz.posterior.yaml) | ingest | L2 | S0 | pgm | ArviZ InferenceData posteriors |
+| [`asyncapi.events`](../../src/gnn_connector/data/manifests/asyncapi.events.yaml) | import | L1 | S0 | agents | AsyncAPI 3.0 channels as observation modalities |
+| [`attack.matrix`](../../src/gnn_connector/data/manifests/attack.matrix.yaml) | import | L1 | S0 | security | MITRE ATT&CK tactics and techniques as a hidden-state taxonomy |
+| [`autoprotocol.json`](../../src/gnn_connector/data/manifests/autoprotocol.json.yaml) | export | L1 | S0 | life-science | Autoprotocol JSON instructions (through the intent algebra) |
+| [`behaviortree.xml`](../../src/gnn_connector/data/manifests/behaviortree.xml.yaml) | export | L1 | S0 | agents | Plans and policies as behaviour trees (BehaviorTree.CPP 4 XML) |
+| [`bids.events`](../../src/gnn_connector/data/manifests/bids.events.yaml) | ingest | L1 | S0 | neuro-behavior | BIDS task events (events.tsv) |
+| [`bif.bayesnet`](../../src/gnn_connector/data/manifests/bif.bayesnet.yaml) | import, export | L2 | S0 | pgm | Bayesian networks in BIF and XMLBIF |
+| [`bngl.model`](../../src/gnn_connector/data/manifests/bngl.model.yaml) | import | L1 | S0 | life-science | BioNetGen rule-based models (BNGL) via network generation |
+| [`bpl.protocol`](../../src/gnn_connector/data/manifests/bpl.protocol.yaml) | export, lower, dispatch | L1 | S0 (dispatch S2) | lab-protocol | BPL protocol (GNN-BPL) |
+| [`bpl.trace`](../../src/gnn_connector/data/manifests/bpl.trace.yaml) | ingest | L2 | S0 | lab-protocol | BPL state-trace ingest |
+| [`bpmn.engine.history`](../../src/gnn_connector/data/manifests/bpmn.engine.history.yaml) | ingest | L1 | S0 | process | Process-engine history (Camunda 7, Flowable) as observations |
+| [`bpmn.process`](../../src/gnn_connector/data/manifests/bpmn.process.yaml) | import, export | L1 | S0 | process | BPMN 2.0 process (skeleton profile) |
+| [`c2sim.message`](../../src/gnn_connector/data/manifests/c2sim.message.yaml) | import, ingest, export, dispatch | L1 | S2 (export S1, import S1, ingest S1) | exercise | C2SIM messages (simulation and exercise only) |
+| [`cacao.playbook`](../../src/gnn_connector/data/manifests/cacao.playbook.yaml) | import, export | L1 | S0 | security | CACAO 2.0 security playbooks (workflow structure & manual recommendations) |
+| [`capella.arcadia`](../../src/gnn_connector/data/manifests/capella.arcadia.yaml) | import | L1 | S0 | systems | Capella (Arcadia) functional chains, modes and states |
+| [`catlab.acset`](../../src/gnn_connector/data/manifests/catlab.acset.yaml) | import, export | L1 | S0 | category-theory | Catlab wiring diagrams (ACSets JSON) |
+| [`cellml.model`](../../src/gnn_connector/data/manifests/cellml.model.yaml) | import | L1 | S0 | life-science | CellML 2.0 ODE models (linearized) |
+| [`cmmn.case`](../../src/gnn_connector/data/manifests/cmmn.case.yaml) | import | L1 | S0 | process | CMMN 1.1 case models (milestones and plan items) |
+| [`combine.omex`](../../src/gnn_connector/data/manifests/combine.omex.yaml) | import, export | L1, L2 | S0 | life-science | COMBINE archives (OMEX 1) |
+| [`coq.certificate`](../../src/gnn_connector/data/manifests/coq.certificate.yaml) | export | L2 | S0 | proof | Coq/Rocq well-formedness certificates |
+| [`cwl.workflow`](../../src/gnn_connector/data/manifests/cwl.workflow.yaml) | import, export | L1 | S0 | semantic | CWL workflows as process structure |
+| [`darwincore.occ`](../../src/gnn_connector/data/manifests/darwincore.occ.yaml) | ingest | L1 | S1 | ecology | Darwin Core Archive occurrences |
+| [`dmn.decision`](../../src/gnn_connector/data/manifests/dmn.decision.yaml) | import, export | L1 | S0 | process | DMN decision tables |
+| [`dot.graph`](../../src/gnn_connector/data/manifests/dot.graph.yaml) | import, export | L1 | S0 | diagram | Graphviz DOT (dependency graph) |
+| [`dtdl.twin`](../../src/gnn_connector/data/manifests/dtdl.twin.yaml) | import | L1 | S0 | systems | DTDL v3 digital-twin interfaces |
+| [`eventb.machine`](../../src/gnn_connector/data/manifests/eventb.machine.yaml) | export | L1 | S0 | verification | Event-B machines and contexts (Rodin project files) |
+| [`fhir.observation`](../../src/gnn_connector/data/manifests/fhir.observation.yaml) | ingest | L1 | S0 | observation | HL7 FHIR R4 Observation resources (privacy-preserving ingest) |
+| [`fmi.fmu`](../../src/gnn_connector/data/manifests/fmi.fmu.yaml) | import, step | L1 | S1 | systems | FMI 2.0/3.0 FMUs (linearization and co-simulation) |
+| [`frictionless.package`](../../src/gnn_connector/data/manifests/frictionless.package.yaml) | ingest | L1 | S0 | observation | Frictionless Data Packages with Table Schemas |
+| [`gambit.efg`](../../src/gnn_connector/data/manifests/gambit.efg.yaml) | import, export | L1 | S0 | planning | Gambit extensive-form games (.efg) for multi-agent models |
+| [`geojson.features`](../../src/gnn_connector/data/manifests/geojson.features.yaml) | ingest, export | L1 | S0 | observation | GeoJSON features through the spatial service |
+| [`gnn.format`](../../src/gnn_connector/data/manifests/gnn.format.yaml) | import, export | L1 | S0 | gnn | GNN's own format serializers and parsers (20 formats) |
+| [`gnn.model`](../../src/gnn_connector/data/manifests/gnn.model.yaml) | import, export | L2 | S0 | gnn | GNN Markdown model (pinned GNN parser) |
+| [`gnn.render`](../../src/gnn_connector/data/manifests/gnn.render.yaml) | export | L0 | S0 | gnn | GNN's renderers to executable frameworks (12 frameworks) |
+| [`graphml.graph`](../../src/gnn_connector/data/manifests/graphml.graph.yaml) | import, export | L1 | S0 | semantic | GraphML (connection graph) |
+| [`gymnasium.env`](../../src/gnn_connector/data/manifests/gymnasium.env.yaml) | import, step | L1 | S1 | agents | Gymnasium toy-text environments for closed-loop agents |
+| [`hddl.export`](../../src/gnn_connector/data/manifests/hddl.export.yaml) | export | L1 | S0 | planning | HDDL hierarchical task networks (IPC 2020 hierarchical track) |
+| [`hed.tags`](../../src/gnn_connector/data/manifests/hed.tags.yaml) | import | L1 | S0 | neuro-behavior | HED annotations of BIDS events sidecars |
+| [`icd203.lexicon`](../../src/gnn_connector/data/manifests/icd203.lexicon.yaml) | export | L0 | S0 | security | Beliefs as calibrated estimative language (ICD 203 table) |
+| [`jani.model`](../../src/gnn_connector/data/manifests/jani.model.yaml) | import, export | L2 | S0 | verification | JANI model interchange (JSON) |
+| [`jsoncanvas.board`](../../src/gnn_connector/data/manifests/jsoncanvas.board.yaml) | import, export | L1 | S0 | semantic | JSON Canvas board (connections view) |
+| [`jsonld.cir`](../../src/gnn_connector/data/manifests/jsonld.cir.yaml) | import, export | L2 | S0 | semantic | GNN-CIR as JSON-LD 1.1 |
+| [`jspsych.timeline`](../../src/gnn_connector/data/manifests/jspsych.timeline.yaml) | import | L1 | S0 | neuro-behavior | jsPsych timelines (JSON subset) as task models |
+| [`labop.protocol`](../../src/gnn_connector/data/manifests/labop.protocol.yaml) | export, import, ingest | L1 | S0 | life-science | LabOP laboratory protocols and execution records (SBOL 3 / UML Activity RDF) |
+| [`langgraph.export`](../../src/gnn_connector/data/manifests/langgraph.export.yaml) | export | L1 | S0 | agents | Plans and policies as LangGraph workflow skeletons |
+| [`lean.certificate`](../../src/gnn_connector/data/manifests/lean.certificate.yaml) | export | L2 | S0 | proof | Lean 4 well-formedness certificates |
+| [`lts.aut`](../../src/gnn_connector/data/manifests/lts.aut.yaml) | import, export | L1 | S0 | verification | Labeled transition systems in the Aldebaran (.aut) format |
+| [`lustre.kind2`](../../src/gnn_connector/data/manifests/lustre.kind2.yaml) | export | L1 | S0 | verification | Lustre synchronous dataflow and policy controllers for Kind 2 |
+| [`maude.spec`](../../src/gnn_connector/data/manifests/maude.spec.yaml) | export | L1 | S0 | verification | Maude rewrite theories of the transition support (search) |
+| [`mcp.tools`](../../src/gnn_connector/data/manifests/mcp.tools.yaml) | import | L1 | S0 | agents | Model Context Protocol tool listings as safety-classified actions |
+| [`mcrl2.spec`](../../src/gnn_connector/data/manifests/mcrl2.spec.yaml) | export | L1 | S0 | verification | mCRL2 process specifications of the transition support (agents in parallel) |
+| [`mermaid.er`](../../src/gnn_connector/data/manifests/mermaid.er.yaml) | import, export | L0 | S0 | diagram | Mermaid ER diagram (variable, distribution and tensor-shape schema view) |
+| [`mermaid.flowchart`](../../src/gnn_connector/data/manifests/mermaid.flowchart.yaml) | import, export | L1 | S0 | diagram | Mermaid flowchart (connections view) |
+| [`mermaid.gantt`](../../src/gnn_connector/data/manifests/mermaid.gantt.yaml) | import, export | L0 | S0 | diagram | Mermaid Gantt diagram (session, plan and horizon timeline view) |
+| [`mermaid.mindmap`](../../src/gnn_connector/data/manifests/mermaid.mindmap.yaml) | import, export | L0 | S0 | diagram | Mermaid mindmap (hierarchical model-structure overview) |
+| [`mermaid.sequence`](../../src/gnn_connector/data/manifests/mermaid.sequence.yaml) | import, export | L0 | S0 | diagram | Mermaid sequence diagram (perception-action loop view) |
+| [`mermaid.stateDiagram`](../../src/gnn_connector/data/manifests/mermaid.stateDiagram.yaml) | import, export | L1 | S0 | diagram | Mermaid stateDiagram-v2 (transition view) |
+| [`midi.export`](../../src/gnn_connector/data/manifests/midi.export.yaml) | export | L0 | S0 | semantic | Belief trajectories as Standard MIDI Files (sonification) |
+| [`modelica.linearize`](../../src/gnn_connector/data/manifests/modelica.linearize.yaml) | import | L1 | S0 | systems | Modelica models linearized by OpenModelica |
+| [`modest.model`](../../src/gnn_connector/data/manifests/modest.model.yaml) | export | L2 | S0 | verification | Modest process-algebraic probabilistic timed models (Modest Toolset) |
+| [`msdl.scenario`](../../src/gnn_connector/data/manifests/msdl.scenario.yaml) | import | L1 | S0 | simulation | MSDL scenario initialization as factored priors |
+| [`neo4j.cypher`](../../src/gnn_connector/data/manifests/neo4j.cypher.yaml) | export | L2 | S0 | semantic | CIR as an openCypher property-graph script (Neo4j) |
+| [`neuroml.model`](../../src/gnn_connector/data/manifests/neuroml.model.yaml) | import | L0 | S0 | neuro-behavior | NeuroML v2 network structure |
+| [`nwb.ingest`](../../src/gnn_connector/data/manifests/nwb.ingest.yaml) | ingest | L1 | S0 | neuro-behavior | NWB trials and behavioural time series (PyNWB in a lease) |
+| [`observation.jsonl`](../../src/gnn_connector/data/manifests/observation.jsonl.yaml) | ingest | L2 | S0 | observation | Observation records (JSON Lines) |
+| [`ocel.log`](../../src/gnn_connector/data/manifests/ocel.log.yaml) | ingest | L1 | S0 | observation | OCEL 2.0 object-centric event logs |
+| [`ocsf.events`](../../src/gnn_connector/data/manifests/ocsf.events.yaml) | ingest | L1 | S0 | security | OCSF normalized security events as observations |
+| [`opcua.nodeset`](../../src/gnn_connector/data/manifests/opcua.nodeset.yaml) | import, ingest | L1 | S0 | systems | OPC UA information models (NodeSet2 XML) |
+| [`openapi.actions`](../../src/gnn_connector/data/manifests/openapi.actions.yaml) | import | L1 | S0 | agents | OpenAPI 3.0/3.1 operations as action catalogs |
+| [`openmetrics.ingest`](../../src/gnn_connector/data/manifests/openmetrics.ingest.yaml) | ingest | L1 | S0 | observation | OpenMetrics / Prometheus text exposition |
+| [`opentelemetry.traces`](../../src/gnn_connector/data/manifests/opentelemetry.traces.yaml) | ingest | L1 | S0 | observation | OpenTelemetry traces (OTLP JSON) |
+| [`opentrons.sim`](../../src/gnn_connector/data/manifests/opentrons.sim.yaml) | export, lower, dispatch | L1 | S2 (export S0, lower S0) | lab-protocol | Opentrons Python Protocol API v2 (simulation only) |
+| [`owl.ontology`](../../src/gnn_connector/data/manifests/owl.ontology.yaml) | import | L0 | S0 | semantic | OWL ontologies as a term index for annotation alignment |
+| [`pddl.export`](../../src/gnn_connector/data/manifests/pddl.export.yaml) | export, import | L1 | S0 | planning | PDDL domain/problem export (all-outcomes determinization) |
+| [`petab.problem`](../../src/gnn_connector/data/manifests/petab.problem.yaml) | import, ingest | L1 | S0 | life-science | PEtab 1 parameter-estimation problems |
+| [`pettingzoo.env`](../../src/gnn_connector/data/manifests/pettingzoo.env.yaml) | import, step | L1 | S1 | agents | PettingZoo multi-agent environments for closed-loop agents |
+| [`plantuml.activity`](../../src/gnn_connector/data/manifests/plantuml.activity.yaml) | import, export | L1 | S0 | process | PlantUML activity diagram (process structure) |
+| [`plantuml.state`](../../src/gnn_connector/data/manifests/plantuml.state.yaml) | import, export | L1 | S0 | diagram | PlantUML state diagram (transition view) |
+| [`pnml.colored`](../../src/gnn_connector/data/manifests/pnml.colored.yaml) | import | L1 | S0 | process | High-level PNML with finite colour sets (symmetric nets) |
+| [`pnml.petri`](../../src/gnn_connector/data/manifests/pnml.petri.yaml) | import, export | L1 | S0 | process | PNML place/transition nets (ISO/IEC 15909-2) |
+| [`pomdp.cassandra`](../../src/gnn_connector/data/manifests/pomdp.cassandra.yaml) | import, export | L2 | S0 | planning | Cassandra .POMDP files (pomdp-solve, SARSOP, POMDPs.jl) |
+| [`pomdpx.appl`](../../src/gnn_connector/data/manifests/pomdpx.appl.yaml) | import, export | L2 | S0 | planning | POMDPX (APPL toolkit, SARSOP) with policy import |
+| [`ppddl.export`](../../src/gnn_connector/data/manifests/ppddl.export.yaml) | export | L2 | S0 | planning | PPDDL probabilistic planning tasks (exact probabilities from B) |
+| [`prism.export`](../../src/gnn_connector/data/manifests/prism.export.yaml) | export | L2 | S0 | verification | PRISM language (DTMC/MDP/POMDP) with properties |
+| [`prismgames.export`](../../src/gnn_connector/data/manifests/prismgames.export.yaml) | export | L2 | S0 | verification | PRISM-games concurrent stochastic games with rPATL properties |
+| [`promela.export`](../../src/gnn_connector/data/manifests/promela.export.yaml) | export | L1 | S0 | verification | Promela models of the transition support (SPIN), agents as processes |
+| [`prov.o`](../../src/gnn_connector/data/manifests/prov.o.yaml) | export | L0 | S0 | provenance | W3C PROV-O (JSON-LD) |
+| [`psychopy.experiment`](../../src/gnn_connector/data/manifests/psychopy.experiment.yaml) | import | L1 | S0 | neuro-behavior | PsychoPy Builder experiments (.psyexp) as task models |
+| [`pylabrobot.sim`](../../src/gnn_connector/data/manifests/pylabrobot.sim.yaml) | export, lower, dispatch | L1 | S2 (export S0, lower S0) | lab-protocol | PyLabRobot LiquidHandler (Chatterbox simulation only) |
+| [`rddl.ippc`](../../src/gnn_connector/data/manifests/rddl.ippc.yaml) | import, export | L1 | S0 | planning | RDDL domains and instances (IPPC), checked by pyRDDLGym |
+| [`rdf.turtle`](../../src/gnn_connector/data/manifests/rdf.turtle.yaml) | import, export | L2 | S0 | semantic | GNN-CIR as RDF 1.1 Turtle with SHACL shapes |
+| [`rocrate.package`](../../src/gnn_connector/data/manifests/rocrate.package.yaml) | export | L0 | S0 | provenance | RO-Crate 1.1 package |
+| [`ros2.node`](../../src/gnn_connector/data/manifests/ros2.node.yaml) | import, step | L1 | S2 (import S1) | embodiment | ROS 2 node (simulation and recorded bag replay) |
+| [`sbgn.ml`](../../src/gnn_connector/data/manifests/sbgn.ml.yaml) | import, export | L1 | S0 | life-science | SBGN-ML 0.3 maps (activity flow, process description) |
+| [`sbml.model`](../../src/gnn_connector/data/manifests/sbml.model.yaml) | import | L1 | S0 | life-science | SBML Level 3 reaction networks (linearized) |
+| [`sbol.design`](../../src/gnn_connector/data/manifests/sbol.design.yaml) | import, export | L0, L1 | S0 | life-science | SBOL 3 genetic designs |
+| [`scxml.statechart`](../../src/gnn_connector/data/manifests/scxml.statechart.yaml) | import, export | L1 | S0 | process | SCXML statecharts (W3C SCXML 1.0) |
+| [`sedml.experiment`](../../src/gnn_connector/data/manifests/sedml.experiment.yaml) | import, export | L1 | S0 | life-science | SED-ML simulation experiment descriptions |
+| [`sensorthings.api`](../../src/gnn_connector/data/manifests/sensorthings.api.yaml) | ingest | L1 | S0 | observation | OGC SensorThings API observations (recorded responses) |
+| [`smtlib.check`](../../src/gnn_connector/data/manifests/smtlib.check.yaml) | export | L2 | S0 | verification | SMT-LIB 2.6 certificates checked by z3 and cvc5 |
+| [`smv.export`](../../src/gnn_connector/data/manifests/smv.export.yaml) | export | L1 | S0 | verification | SMV models of the transition support (NuSMV, CTL and LTL) |
+| [`sosa.observations`](../../src/gnn_connector/data/manifests/sosa.observations.yaml) | ingest | L1 | S0 | observation | SOSA/SSN observations (RDF) as observation streams |
+| [`spm.mdp`](../../src/gnn_connector/data/manifests/spm.mdp.yaml) | import, export | L2 | S0 | pgm | SPM MDP structure (MATLAB .mat) |
+| [`ssp.system`](../../src/gnn_connector/data/manifests/ssp.system.yaml) | import | L1 | S0 | systems | SSP system structure (components, connectors, connections) |
+| [`stix.bundle`](../../src/gnn_connector/data/manifests/stix.bundle.yaml) | ingest, import | L1 | S1 | security | STIX 2.1 bundles as observations and taxonomy |
+| [`storm.check`](../../src/gnn_connector/data/manifests/storm.check.yaml) | export | L0 | S0 | verification | Storm model checking and POMDP belief analysis |
+| [`sysml.v2.api`](../../src/gnn_connector/data/manifests/sysml.v2.api.yaml) | import | L1 | S0 | systems | SysML v2 API and Services (recorded element responses) |
+| [`sysml.v2.text`](../../src/gnn_connector/data/manifests/sysml.v2.text.yaml) | import, export | L1 | S0 | systems | SysML v2 textual notation |
+| [`tapaal.net`](../../src/gnn_connector/data/manifests/tapaal.net.yaml) | export | L1 | S0 | verification | TAPAAL timed-arc Petri nets with deadline queries |
+| [`tla.export`](../../src/gnn_connector/data/manifests/tla.export.yaml) | export | L1 | S0 | verification | TLA+ specifications of the transition support (SANY, TLC) |
+| [`uai.pgm`](../../src/gnn_connector/data/manifests/uai.pgm.yaml) | import, export | L2 | S0 | pgm | UAI inference-competition format |
+| [`uml.xmi.statemachine`](../../src/gnn_connector/data/manifests/uml.xmi.statemachine.yaml) | import | L1 | S0 | process | UML 2 state machines (XMI) |
+| [`uppaal.xml`](../../src/gnn_connector/data/manifests/uppaal.xml.yaml) | export | L1 | S0 | verification | UPPAAL timed-automata XML of the transition support (structural validation) |
+| [`urdf.robot`](../../src/gnn_connector/data/manifests/urdf.robot.yaml) | import | L1 | S0 | agents | URDF robot descriptions (joint state and action schemas) |
+| [`xapi.statements`](../../src/gnn_connector/data/manifests/xapi.statements.yaml) | ingest | L1 | S0 | observation | xAPI statements as pseudonymous learner observation streams |
+| [`xes.log`](../../src/gnn_connector/data/manifests/xes.log.yaml) | ingest | L1 | S0 | process | XES event logs (IEEE 1849) |
+| [`xstate.machine`](../../src/gnn_connector/data/manifests/xstate.machine.yaml) | import, export | L1 | S0 | process | XState machine configuration (JSON subset) |
+| [`yawl.spec`](../../src/gnn_connector/data/manifests/yawl.spec.yaml) | import | L1 | S0 | process | YAWL workflow specifications (root net, Petri-net semantics) |

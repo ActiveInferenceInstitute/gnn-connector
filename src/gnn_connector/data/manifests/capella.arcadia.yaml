@@ -1,0 +1,54 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: capella.arcadia
+factory: gnn_connector.connectors.capella_arcadia:CapellaArcadiaConnector
+family: systems
+display_name: Capella (Arcadia) functional chains, modes and states
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Capella model files (.capella, Capella 1.x .melodymodeller), XMI with capellamodeller:Project
+  spec_url: https://github.com/eclipse-capella/capella
+  license: EPL-2.0 (Capella; models read for the format, not vendored)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: functional chains (functions and exchanges) as process CIR; the modes and states of one
+      state machine through the statechart service (states, initial and final states, composite
+      states as gated child factors, transitions by trigger); everything else (architecture,
+      components, data, other state machines, choice and history pseudo-states, guards, effects) is
+      reported as loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .capella
+  - .melodymodeller
+evidence:
+- source_hash
+- loss_report
+notes: Pure data, read through connectors.xmlsafe (DTDs and entities forbidden, element cap). Audited
+  against Capella's own sample and test models (docs/audits/capella.arcadia.md).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      state_machine:
+        type: string
+        description: the state machine to read, by name or id (default the first with states)

@@ -1,0 +1,117 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: stix.bundle
+factory: gnn_connector.connectors.stix.connector:StixBundleConnector
+family: security
+display_name: STIX 2.1 bundles as observations and taxonomy
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: STIX 2.1 (OASIS Standard), validated with the OASIS CTI STIX 2.1 JSON schemas
+    (oasis-open/cti-stix2-json-schemas 9af1db4)
+  spec_url: https://github.com/oasis-open/cti-stix2-json-schemas
+  license: BSD-3-Clause (JSON schemas, vendored); OASIS IPR policy (specification)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+- P4
+directions:
+- ingest
+- import
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+fidelity:
+  ingest:
+    level: L1
+    notes: sightings (labelled by what they sighted) and observed data (by observable types) as
+      events per sighter, filtered against a model; STIX confidence mapped to trust tiers
+  import:
+    level: L1
+    notes: SDOs as nodes, relationships as edges, attack patterns and kill-chain phases as the values of
+      technique and stage factors; free text, external references and extensions are metadata
+safety_class: S1
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/stix+json
+  extensions:
+  - .json
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- surprise
+- trace_log_likelihood
+- loss_report
+notes: Local bundles only, defensive use (SPEC 23.7). The class stays S1 as planned; the issue's S0
+  needs a GC-SAF-013 safety review. TAXII retrieval is not implemented.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      label_by:
+        enum:
+        - name
+        - external_id
+        description: label of a sighted object or attack pattern (default name; external_id is its
+          first external reference id)
+      stream_by:
+        enum:
+        - sighter
+        - bundle
+        description: ingest; one stream per sighter (where_sighted_refs, default) or one for the bundle
+      kill_chain_name:
+        type: string
+        description: import; read only this kill chain's phases (default every kill chain)
+      phase_order:
+        type: array
+        items:
+          type: string
+        description: import; the stage factor's labels in this order (default sorted)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      trust_mapping:
+        type: string
+        description: profile mapping table for confidence (default stix_confidence)
+      native_trust:
+        type: string
+        description: native trust of objects without confidence (default unknown, mapped to T0)
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model each stream is filtered against (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      observation_labels:
+        type: array
+        items:
+          type: string
+        description: activities to index events by when no model is given
+      factor_name:
+        type: string
+        description: observation factor name used with observation_labels (default stix)
+      signed:
+        type: boolean
+        description: whether the bundle is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

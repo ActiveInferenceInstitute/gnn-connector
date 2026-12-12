@@ -1,0 +1,58 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: urdf.robot
+factory: gnn_connector.connectors.urdf_robot:UrdfRobotConnector
+family: agents
+display_name: URDF robot descriptions (joint state and action schemas)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: URDF 1.0-1.2 (urdfdom 6.0.2, xsd/urdf.xsd)
+  spec_url: https://github.com/ros/urdfdom/blob/5c261d6d9a66c55b696ab8fa5ed08fb7d2a1b251/xsd/urdf.xsd
+  license: BSD-3-Clause
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- continuous
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: movable joints as bounded continuous states (rad, m), actuated joints as effort-bounded
+      controls, mimic joints as dependencies; kinematic tree and inertia as metadata; geometry,
+      calibration, safety controllers, transmission details and extensions are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .urdf
+evidence:
+- source_hash
+- loss_report
+notes: Pure data through defusedxml; xacro macros are not expanded (run xacro first). Meshes and
+  package:// references are never followed. The result is a schema; joint dynamics are completion.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      actuated:
+        type: string
+        enum:
+        - auto
+        - transmissions
+        - all
+        - none
+        description: which joints get control variables (default auto - the joints named by a
+          transmission when the document has any, otherwise every movable joint that does not
+          mimic another)

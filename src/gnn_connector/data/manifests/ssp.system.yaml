@@ -1,0 +1,53 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: ssp.system
+factory: gnn_connector.connectors.ssp_system:SspSystemConnector
+family: systems
+display_name: SSP system structure (components, connectors, connections)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SSP 2.0 System Structure Description (schema 2.0.1; SSD versions 1.0 and 2.0)
+  spec_url: https://github.com/modelica/ssp-standard/tree/09d3e894e1cfe61d044c5000b3005a47c9aa0153/schema
+  license: BSD-2-Clause
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- structural
+- multi_agent
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: systems, subsystems and components as agents, typed connectors as variables (system
+      inputs as actions, outputs as observations, parameters with bound values), connections as
+      directed edges with linear transformations, units through the registry or BaseUnit
+      exponents; arrays, signal dictionaries, mappings, external references and geometry are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .ssd
+- media_type: application/zip
+  extensions:
+  - .ssp
+evidence:
+- source_hash
+- loss_report
+notes: Pure data. .ssp packages are read in memory with path, size and ratio checks; the FMUs they
+  contain are never opened or run (fmi.fmu does that). The result is structure without dynamics.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties: {}

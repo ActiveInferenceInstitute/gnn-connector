@@ -1,0 +1,95 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: lustre.kind2
+factory: gnn_connector.connectors.lustre_kind2:LustreKind2Connector
+family: verification
+display_name: Lustre synchronous dataflow and policy controllers for Kind 2
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Lustre v6 / Kind 2 2.x synchronous dataflow and contract syntax
+  spec_url: https://kind.cs.uiowa.edu/kind2_user_doc/
+  license: Apache-2.0 (Kind 2; syntax specification read, not vendored)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L1
+    notes: >-
+      qualitative support abstraction of D, B and A as a nondeterministic plant node,
+      closed-loop finite-memory controller node (shift register over observation window
+      from CIR controller annotation), and safety/reachability observers with Kind 2
+      pragmas (--%MAIN;, --%PROPERTY); probabilities and full belief state are declared
+      loss (LOSS-LTS-PROBABILITIES, LOSS-CONTROLLER-WINDOW)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-lustre
+  extensions:
+  - .lus
+evidence:
+- source_hash
+- loss_report
+notes: >-
+  Audited against Lustre v6 and Kind 2 2.x syntax (docs/audits/lustre.kind2.md). Consumes
+  finite-memory controller annotations (cir/annotations.py, issue #145). validate_target checks
+  Lustre node/pragma structure and runs exact bounded closed-loop reachability over the embedded
+  plant+controller support model, returning counterexample and witness paths as validated CIR trace
+  annotations; no Kind 2 binary is pinned (reported unavailable in data.kind2_cli).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      controller:
+        type: string
+        description: >-
+          annotation id of a controller annotation attached to CIR (default: first controller
+          annotation on the graph, or open-loop plant when none exists)
+      controller_data:
+        type: object
+        description: >-
+          optional inline controller annotation object (validated against
+          spec/cir-annotations.schema.json) used instead of reading cir.annotations
+      forbid:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: >-
+          forbidden state predicates (factor values or LTS propositions); each becomes a
+          Kind 2 --%PROPERTY safety invariant observer
+      goal:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: >-
+          goal reachability predicates (factor values or LTS propositions); checked for
+          witness paths in closed loop
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint plant states before export is refused (default 4096)
+      max_depth:
+        type: integer
+        minimum: 1
+        maximum: 256
+        description: closed-loop BFS depth bound for validate_target / check (default 64)
+      check:
+        type: boolean
+        description: >-
+          run structural and bounded closed-loop verification after export and attach
+          counterexample/witness traces as validated CIR annotations (default false)

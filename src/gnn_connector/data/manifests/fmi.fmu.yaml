@@ -1,0 +1,114 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: fmi.fmu
+factory: gnn_connector.connectors.fmi.connector:FmiFmuConnector
+family: systems
+display_name: FMI 2.0/3.0 FMUs (linearization and co-simulation)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: FMI 2.0 and 3.0 (Modelica Association) through FMPy 0.3.32
+  spec_url: https://github.com/modelica/fmi-standard
+  license: BSD-2-Clause
+  verified: true
+  tool_requirements:
+  - name: fmi
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('fmpy'))
+    version_pattern: ^(\d+\.\d+\.\d+)$
+    min_version: 0.3.32
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P6
+directions:
+- import
+- step
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- hybrid
+- continuous
+- nonstationary
+fidelity:
+  import:
+    level: L1
+    notes: linearization of a model-exchange FMU around an operating point (finite-difference
+      Jacobians, zero-order hold, measured validity) with declared noise; names and units kept;
+      events, feedthrough and non-real signals are loss
+    per_model_kind:
+      continuous: L1
+  step:
+    level: L1
+    notes: co-simulation exchanges input and output values per fixed step; deterministic replay of
+      the session's input history
+safety_class: S1
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 120
+    memory_mb: 2048
+    wall_seconds: 300
+inputs:
+- media_type: application/x-fmu
+  extensions:
+  - .fmu
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: FMUs contain third-party native code. They run only in leases (no network, CPU, memory and
+  wall-clock limits) through the pinned FMPy, and only when their sha256 is listed in
+  trusted_sha256. The model description is read in process with defusedxml from a checked archive.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      trusted_sha256:
+        type: array
+        items:
+          type: string
+        description: sha256 digests of FMUs allowed to run (any other FMU is refused)
+      dt:
+        type: number
+        exclusiveMinimum: 0
+        description: sampling interval of the linear model in seconds (default 0.1)
+      start_time:
+        type: number
+        description: time of the operating point (default 0)
+      parameters:
+        type: object
+        description: FMU parameter values by variable name (arrays as flat lists)
+      x0:
+        type: object
+        additionalProperties:
+          type: number
+        description: operating-point states by name (default the FMU's initial state)
+      u0:
+        type: object
+        additionalProperties:
+          type: number
+        description: operating-point inputs by name (default the input start values)
+      fd_step:
+        type: number
+        exclusiveMinimum: 0
+        description: relative step of the central finite differences (default 1e-6)
+      noise:
+        type: object
+        description: NoiseAssumption {q, r, q_kind, prior_cov, basis} (defaults are declared and
+          reported as LOSS-LIN-NOISE-ASSUMED)
+      validity:
+        type: object
+        description: validity measurement {radius (0.01), horizon (10 steps), substeps (32)}

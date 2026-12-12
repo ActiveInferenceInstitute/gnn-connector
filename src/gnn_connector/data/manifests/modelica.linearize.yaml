@@ -1,0 +1,63 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: modelica.linearize
+factory: gnn_connector.connectors.modelica_linearize:ModelicaLinearizeConnector
+family: systems
+display_name: Modelica models linearized by OpenModelica
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OpenModelica linearize and its Modelica dump (linear_model_frame, CodegenC.tpl at 705f982)
+  spec_url: https://github.com/OpenModelica/OpenModelica/blob/705f982ebfb251fa3749b427a99e74e0ba6e9edd/OMCompiler/Compiler/Template/CodegenC.tpl
+  license: OSMC-PL-1.8 or AGPL-3.0
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- continuous
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: OpenModelica's linear model (A, B, C, D, operating point, state/input/output names) to
+      F, G, H through the linearization service with declared noise; without omc, a structural scan
+      of declarations (structure_only) or unavailable
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-modelica
+  extensions:
+  - .mo
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: OpenModelica is optional and not pinned (no conda or apt toolchain in the tool builder); a
+  model needs omc (GNN_CONNECTOR_MODELICA or PATH), an OpenModelica linearized_model dump does not.
+  Models are never evaluated in this process.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      dt:
+        type: number
+        exclusiveMinimum: 0
+        description: sampling interval of the discrete linear model in seconds (default 0.1)
+      stop_time:
+        type: number
+        description: time at which OpenModelica linearizes (linearize(..., stopTime); default 0)
+      noise:
+        type: object
+        description: NoiseAssumption {q, r, q_kind, prior_cov, basis} (reported as assumed)
+      structure_only:
+        type: boolean
+        description: without omc, return the structural scan as a schema CIR instead of unavailable

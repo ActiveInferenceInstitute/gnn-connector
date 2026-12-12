@@ -1,0 +1,60 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: mcp.tools
+factory: gnn_connector.connectors.mcp_tools:McpToolsConnector
+family: agents
+display_name: Model Context Protocol tool listings as safety-classified actions
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: Apache-2.0
+upstream:
+  name: Model Context Protocol, schema 2026-07-28 (Tool, ToolAnnotations, CallToolResult)
+  spec_url: https://github.com/modelcontextprotocol/modelcontextprotocol
+  license: Apache-2.0 OR MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: tools as values of one action factor with finite input properties as argument factors;
+      the call outcome (isError) and finite structured-output fields as observation modalities;
+      annotations as safety-class suggestions recorded as untrusted data
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+outputs:
+- media_type: application/json
+evidence:
+- source_hash
+- loss_report
+notes: Import of recorded tools/list responses only; tools are never called and the connector has no
+  dispatch direction. Suggestions S0 (read-only, closed world), S1 (read-only, open world) or S2
+  (anything else, destructive by default) never lower a policy's class.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      action_factor:
+        type: string
+        pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+        description: name of the action factor whose values are the tools (default u)
+      server_name:
+        type: string
+        description: model name for the imported catalog (the listing does not name its server)

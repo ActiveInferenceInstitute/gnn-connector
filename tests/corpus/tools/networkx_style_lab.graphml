@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="d0" for="node" attr.name="role" attr.type="string" />
+  <key id="d1" for="node" attr.name="name" attr.type="string" />
+  <key id="d2" for="edge" attr.name="directed" attr.type="boolean" />
+  <graph id="G" edgedefault="directed">
+    <node id="s"><data key="d1">s</data><data key="d0">hidden_state</data></node>
+    <node id="o"><data key="d1">o</data><data key="d0">observation</data></node>
+    <node id="u"><data key="d1">u</data><data key="d0">action</data></node>
+    <edge source="s" target="o"><data key="d2">true</data></edge>
+    <edge source="u" target="s"><data key="d2">true</data></edge>
+  </graph>
+</graphml>

@@ -1,0 +1,68 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: graphml.graph
+factory: gnn_connector.connectors.graphml:GraphmlConnector
+family: semantic
+display_name: GraphML (connection graph)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: GraphML 1.0 (graphml.graphdrawing.org)
+  spec_url: http://graphml.graphdrawing.org/specification.html
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+  profiles: [core-2026-12-12]
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L1
+    notes: nodes with name, role and declaration data (or GraphML-native forms); nested graphs and
+      agent data as containment; L2 with the sidecar
+  export:
+    level: L1
+    notes: variables, distributions, connections and agents as typed GraphML data, NetworkX-loadable;
+      tensors in the sidecar
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/graphml+xml
+  extensions:
+  - .graphml
+outputs:
+- media_type: application/graphml+xml
+  extensions:
+  - .graphml
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+tests:
+  roundtrip: true
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

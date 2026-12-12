@@ -1,0 +1,53 @@
+digraph "Appendix E" {
+	graph [bb="0,0,535.87,153",
+		rankdir=LR
+	];
+	node [label="\N",
+		shape=ellipse
+	];
+	subgraph cluster_agent {
+		graph [bb="155,8,354.87,145",
+			label=agent,
+			lheight=0.21,
+			lp="254.94,133.5",
+			lwidth=0.57
+		];
+		s	[height=0.5,
+			label="s[2,1,type=float]",
+			pos="254.94,34",
+			width=2.4734];
+		o	[height=0.61111,
+			label="o[2,1,type=int]",
+			pos="254.94,92",
+			shape=doubleoctagon,
+			width=2.5538];
+	}
+	A	[height=0.5,
+		label="A[2,2,type=float]",
+		pos="459.37,90",
+		shape=cylinder,
+		width=1.9306];
+	s -> A	[dir=none,
+		pos="308.84,48.367 323.73,52.43 339.94,56.871 354.87,61 368.9,64.88 383.99,69.087 398.19,73.063"];
+	B	[height=0.5,
+		label="B[2,2,1,type=float]",
+		pos="459.37,34",
+		shape=cylinder,
+		width=2.125];
+	s -> B	[pos="e,382.75,27.446 337.98,27.359 349.43,27.227 361.21,27.215 372.72,27.321"];
+	A -> o	[dir=none,
+		pos="389.86,90.677 376.12,90.813 361.46,90.957 347.09,91.099"];
+	B -> s	[pos="e,337.98,40.641 382.75,40.554 371.45,40.73 359.7,40.788 348.11,40.726"];
+	C	[height=0.5,
+		label="C[2,type=float]",
+		pos="63.5,92",
+		shape=cylinder,
+		width=1.75];
+	C -> o	[pos="e,162.91,92 126.53,92 135,92 143.86,92 152.8,92"];
+	D	[height=0.5,
+		label="D[2,type=float]",
+		pos="63.5,34",
+		shape=cylinder,
+		width=1.7639];
+	D -> s	[pos="e,165.74,34 127.05,34 136.25,34 145.91,34 155.62,34"];
+}

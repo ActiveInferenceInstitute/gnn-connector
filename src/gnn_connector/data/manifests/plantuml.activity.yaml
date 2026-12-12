@@ -1,0 +1,64 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: plantuml.activity
+factory: gnn_connector.connectors.plantuml_activity:PlantUmlActivityConnector
+family: process
+display_name: PlantUML activity diagram (process structure)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PlantUML activity diagrams (new syntax)
+  spec_url: https://github.com/plantuml/plantuml/tree/master/src/main/java/net/sourceforge/plantuml/activitydiagram3/command
+  license: GPL-3.0-or-later
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: start, activities, if/else/elseif, switch/case, fork, stop/end and swimlanes as a
+      bpmn.process-style process; the GNN model from a bpmn.process mapping profile; L2 with the
+      sidecar
+  export:
+    level: L1
+    notes: block-structured (acyclic) BPMN-style processes; the block tree is the round-trip view
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/vnd.plantuml
+  extensions:
+  - .puml
+  - .plantuml
+outputs:
+- media_type: text/vnd.plantuml
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+notes: Loops (while, repeat), gotos and split are not drawn or read in v1. Process CIR from pnml.petri,
+  yawl.spec or cacao.playbook (non-BPMN conventions) is not drawn yet.
+options:
+  profiles:
+  - bpmn.skeleton
+  - bpmn.reactive
+  - bpmn.agentic
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

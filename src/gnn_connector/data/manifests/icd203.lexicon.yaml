@@ -1,0 +1,62 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: icd203.lexicon
+factory: gnn_connector.connectors.icd203:Icd203LexiconConnector
+family: security
+display_name: Beliefs as calibrated estimative language (ICD 203 table)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: Apache-2.0
+upstream:
+  name: ODNI Intelligence Community Directive 203, Analytic Standards (2015)
+  spec_url: https://www.dni.gov/files/documents/ICD/ICD-203.pdf
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P4
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+fidelity:
+  export:
+    level: L0
+    notes: each probability as the one lexicon band containing it (term, alternative, printed
+      range) with the value kept; the table is versioned data, attested as the mapping profile
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/json
+- media_type: text/markdown
+evidence:
+- loss_report
+- mapping_profile
+notes: The lexicon table (data/calibrations/icd203.lexicon.yaml) was transcribed, not re-read from
+  ICD 203 (a public-domain US government work) in this session; see docs/audits/icd203.lexicon.md.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      beliefs:
+        type: object
+        additionalProperties:
+          type: array
+          items:
+            type: number
+        description: factor name -> probabilities (export; default the model's posteriors, else
+          its D priors)
+      factor:
+        type: string
+        description: report only this factor (export)

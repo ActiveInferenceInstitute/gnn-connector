@@ -1,0 +1,118 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: cellml.model
+factory: gnn_connector.connectors.cellml.connector:CellmlModelConnector
+family: life-science
+display_name: CellML 2.0 ODE models (linearized)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: CellML 2.0 (cellml/cellml-specification)
+  spec_url: https://github.com/cellml/cellml-specification
+  license: Apache-2.0 (libCellML)
+  verified: true
+  tool_requirements:
+  - name: cellml
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('libcellml'))
+    version_pattern: ^(\d+\.\d+\.\d+)$
+    min_version: 0.7.2
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+model_kinds:
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: components, equivalent variables, explicit algebraic equations and ODEs linearized
+      around a declared operating point (zero-order hold, measured validity, declared noise);
+      units kept as UCUM codes; resets are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/cellml+xml
+  extensions:
+  - .cellml
+  - .xml
+evidence:
+- source_hash
+- tool_version
+- loss_report
+- linearization_validity
+notes: Model math is parsed into expression trees and evaluated with a fixed operator set, never
+  executed here. With the pinned cellml tool (./run.sh tool-env cellml), libCellML validates
+  and analyses the model in a lease, and the Jacobian of its generated rates must match.
+tests:
+  golden_dir: tests/fixtures/cellml.model
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      dt:
+        type: number
+        exclusiveMinimum: 0
+        description: sampling interval of the discrete-time model in seconds (default 1)
+      operating_point:
+        enum:
+        - initial
+        - steady_state
+        - declared
+        description: linearize at the initial values (default), a steady state or x0
+      x0:
+        type: object
+        additionalProperties:
+          type: number
+        description: declared operating point per state (component.variable)
+      process_noise:
+        description: Q per step (scalar times I or a matrix); default 1e-6
+        oneOf:
+        - type: number
+        - type: array
+      process_noise_kind:
+        enum:
+        - discrete
+        - continuous
+        description: whether process_noise is per step or a continuous intensity (Van Loan)
+      observation_noise:
+        description: R (scalar times I or a matrix); default 1e-4
+        oneOf:
+        - type: number
+        - type: array
+      prior_cov:
+        description: prior covariance of the state deviation (scalar times I or a matrix)
+        oneOf:
+        - type: number
+        - type: array
+      noise_basis:
+        type: string
+        description: where the declared noise numbers come from (recorded with the model)
+      validity_radius:
+        type: number
+        exclusiveMinimum: 0
+        description: perturbation radius of the validity measurement (default 5% of the point)
+      validity_horizon:
+        type: integer
+        minimum: 1
+        description: steps of the validity measurement (default 10)
+      tool_checks:
+        enum:
+        - auto
+        - required
+        - 'off'
+        description: run libCellML checks when the cellml tool is present (auto), always
+          (required; unavailable without it), or never

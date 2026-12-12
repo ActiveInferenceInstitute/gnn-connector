@@ -1,0 +1,99 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: opentelemetry.traces
+factory: gnn_connector.connectors.opentelemetry_traces:OpentelemetryTracesConnector
+family: observation
+display_name: OpenTelemetry traces (OTLP JSON)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OpenTelemetry Protocol (OTLP) 1.11, JSON Protobuf encoding
+  spec_url: https://github.com/open-telemetry/opentelemetry-proto
+  license: Apache-2.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: span activities per trace in start-time order, filtered against a process model; status,
+      durations and declared attributes as further factors; hierarchy, events and links are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+- media_type: application/x-ndjson
+  extensions:
+  - .jsonl
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- surprise
+- trace_log_likelihood
+- loss_report
+notes: Local OTLP JSON files only; a live collector receiver would be a separate S1 connector.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      activity_attribute:
+        type: string
+        description: span attribute holding the activity (spans without it are silent); default the
+          span name
+      status_factor:
+        type: string
+        description: also observe each span's status (0 unset, 1 ok, 2 error) under this factor
+      duration:
+        type: object
+        description: '{factor, discretize}: also observe span durations in seconds, binned with a
+          core.discretize strategy'
+      attribute_map:
+        type: object
+        description: '{attribute key: {factor, discretize}}: also observe declared span attributes'
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default event_log)
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor process model each trace is filtered against (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      observation_labels:
+        type: array
+        items:
+          type: string
+        description: activities to index spans by when no model is given
+      factor_name:
+        type: string
+        description: observation factor name used with observation_labels (default activity)
+      native_trust:
+        type: string
+        description: native trust level of the traces (default system_of_record)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration (drift of the instrumented clock)
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

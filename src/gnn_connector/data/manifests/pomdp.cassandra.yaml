@@ -1,0 +1,97 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: pomdp.cassandra
+factory: gnn_connector.connectors.pomdp.connector:PomdpCassandraConnector
+family: planning
+display_name: Cassandra .POMDP files (pomdp-solve, SARSOP, POMDPs.jl)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Cassandra POMDP file format (pomdp-solve pomdp_spec.y grammar, as shipped in SARSOP 0.96)
+  spec_url: https://github.com/AdaCompNUS/sarsop/blob/master/doc/POMDP/PomdpFileFormat.html
+  license: format documentation (c) Anthony R. Cassandra; SARSOP GPL-2.0; no upstream code vendored
+  verified: true
+  tool_requirements:
+  - name: sarsop
+    executables:
+    - pomdpsol
+    version_probe:
+    - pomdpsol
+    - --version
+    version_pattern: APPL\) Toolkit Version ([0-9.]+)
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- structural
+- nonstationary
+fidelity:
+  import:
+    level: L2
+    notes: states, actions and observations (names or counts), T as B, O under one action as A, start
+      as D, observation-only rewards as C; the discount, action-dependent O and other rewards kept
+      in metadata.pomdp (loss items)
+  export:
+    level: L2
+    notes: the flat (PO)MDP of the model; factored models flattened (LOSS-FACTOR-FLATTENED); C as
+      observation rewards; models without A as MDP files; the discount from an option
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/plain
+  extensions:
+  - .pomdp
+outputs:
+- media_type: text/plain
+  extensions:
+  - .pomdp
+tests:
+  roundtrip: true
+  golden_dir: tests/fixtures/pomdp.cassandra
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+- tool_version
+notes: Discrete models only. validate_target solves the document with the pinned SARSOP (pomdpsol)
+  through its --fast reader and returns the policy as value and strategy annotations.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      discount:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 1
+        description: discount factor written on export (default metadata.pomdp.discount from an
+          import, else 0.95); GNN has no discount
+      max_states:
+        type: integer
+        minimum: 1
+        description: states (flat, after flattening) above which import and export are unsupported
+          (default 512)
+      max_observations:
+        type: integer
+        minimum: 1
+        description: observations above which import is unsupported (default 4096)
+      observation_action:
+        type:
+        - string
+        - integer
+        description: action (name or index) whose O becomes A when O depends on the action
+          (import; default the first action)
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the flat (PO)MDP is unchanged (import; CLI sidecar=@FILE)

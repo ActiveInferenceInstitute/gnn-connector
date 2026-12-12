@@ -1,0 +1,96 @@
+# GitHub source downloads contain the reviewed software, manuscript and examples.
+# Add new release paths explicitly when reviewing their licensing and provenance.
+# Parent exceptions let Git descend into selected files without including their siblings.
+* export-ignore
+
+/.gitattributes -export-ignore
+/.github -export-ignore
+/.github/gnn-pin.json -export-ignore
+/.gitignore -export-ignore
+/CITATION.cff -export-ignore
+/LICENSE -export-ignore
+/LICENSES -export-ignore
+/LICENSES/Apache-2.0.txt -export-ignore
+/LICENSES/BSD-3-Clause.txt -export-ignore
+/LICENSES/CC-BY-4.0.txt -export-ignore
+/LICENSES/LGPL-2.1-or-later.txt -export-ignore
+/LICENSES/MIT.txt -export-ignore
+/LICENSES/Unlicense.txt -export-ignore
+/NOTICE -export-ignore
+/REUSE.toml -export-ignore
+/SECURITY.md -export-ignore
+/docs -export-ignore
+/docs/README.md -export-ignore
+/docs/connectors -export-ignore
+/docs/connectors/README.md -export-ignore
+/docs/decisions -export-ignore
+/docs/decisions/0003-fidelity-projections.md -export-ignore
+/docs/distribution.md -export-ignore
+/docs/first_use.md -export-ignore
+/docs/gallery.md -export-ignore
+/docs/manuscript -export-ignore
+/docs/manuscript/00_abstract.md -export-ignore
+/docs/manuscript/01_methods.md -export-ignore
+/docs/manuscript/02_results.md -export-ignore
+/docs/manuscript/03_reproducibility.md -export-ignore
+/docs/manuscript/README.md -export-ignore
+/docs/manuscript/calendar-reader-main.json -export-ignore
+/docs/manuscript/calendar-reader.json -export-ignore
+/docs/manuscript/config.yaml -export-ignore
+/docs/manuscript/evidence.json -export-ignore
+/docs/manuscript/figures -export-ignore
+/docs/manuscript/figures/native-roundtrip.dot -export-ignore
+/docs/manuscript/figures/native-roundtrip.png -export-ignore
+/docs/manuscript/reference-readers.json -export-ignore
+/docs/manuscript/references.bib -export-ignore
+/docs/manuscript/variables.json -export-ignore
+/docs/reference-readers.md -export-ignore
+/examples -export-ignore
+/examples/bpmn -export-ignore
+/examples/bpmn/order_to_cash.bpmn -export-ignore
+/examples/models -export-ignore
+/examples/models/two_armed_bandit.gnn.md -export-ignore
+/examples/sysml -export-ignore
+/examples/sysml/vehicle.sysml -export-ignore
+/pyproject.toml -export-ignore
+/run.sh -export-ignore
+/scripts -export-ignore
+/scripts/check_calendar_reader.py -export-ignore
+/scripts/check_distribution.py -export-ignore
+/scripts/manuscript_evidence.py -export-ignore
+/scripts/reference -export-ignore
+/scripts/reference/CypherGraph.java -export-ignore
+/scripts/reference/SysmlSyntax.java -export-ignore
+/scripts/reference_readers.py -export-ignore
+/spec -export-ignore
+/src -export-ignore
+/src/gnn_connector -export-ignore
+/tests -export-ignore
+/tests/contract -export-ignore
+/tests/contract/test_source_archive.py -export-ignore
+/tests/corpus -export-ignore
+/tests/corpus/tools -export-ignore
+/tests/corpus/tools/graphviz_appendix_e.dot -export-ignore
+/tests/corpus/tools/networkx_style_lab.graphml -export-ignore
+/uv.lock -export-ignore
+/uv.toml -export-ignore
+
+# Published package and schema sources.
+/src/gnn_connector/** -export-ignore
+/spec/** -export-ignore
+
+# Admit additional vendored packages only with a recorded upstream grant and notices.
+/src/gnn_connector/data/vendor/* export-ignore
+/src/gnn_connector/data/vendor/asyncapi -export-ignore
+/src/gnn_connector/data/vendor/c2sim -export-ignore
+/src/gnn_connector/data/vendor/hed -export-ignore
+/src/gnn_connector/data/vendor/mcp -export-ignore
+/src/gnn_connector/data/vendor/openapi -export-ignore
+/src/gnn_connector/data/vendor/petab -export-ignore
+/src/gnn_connector/data/vendor/sbgn -export-ignore
+
+# Setup, interoperability and documentation.
+/README.md -export-ignore
+/.github/GNN.md -export-ignore
+/tests/contract/test_public_examples.py -export-ignore
+/scripts/check_gnn_reader.py -export-ignore

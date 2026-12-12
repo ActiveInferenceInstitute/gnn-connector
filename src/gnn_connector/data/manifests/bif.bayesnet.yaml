@@ -1,0 +1,111 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: bif.bayesnet
+factory: gnn_connector.connectors.bif.connector:BifBayesnetConnector
+family: pgm
+display_name: Bayesian networks in BIF and XMLBIF
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: BIF (Interchange Format for Bayesian Networks) and XMLBIF 0.3, the subset read and written by
+    pgmpy 1.1.2
+  spec_url: https://github.com/pgmpy/pgmpy/blob/dev/pgmpy/readwrite/BIF.py
+  license: MIT (pgmpy)
+  verified: true
+  tool_requirements:
+  - name: pgmpy
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('pgmpy'))
+    min_version: 1.1.2
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  import:
+    level: L2
+    notes: every variable, state, parent order and CPT; a two-slice network (_t0/_t1 twins) becomes
+      D, B, A (and E for a non-uniform control prior); a static network D, A and generic conditionals
+  export:
+    level: L2
+    notes: the network the CIR denotes (2TBN for models with B, else variable by variable), CPTs exact;
+      preferences, auxiliary variables and GNN metadata are loss; pgmpy reads it back (validate_target)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-bif
+  extensions:
+  - .bif
+- media_type: application/xml
+  extensions:
+  - .xmlbif
+  - .xml
+outputs:
+- media_type: text/x-bif
+  extensions:
+  - .bif
+- media_type: application/xml
+  extensions:
+  - .xmlbif
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: Parsing and writing are pure Python (XML through defusedxml); pgmpy runs only in the pinned pgmpy
+  tool environment (.tools/pgmpy, ./run.sh tool-env pgmpy), in a lease, to validate exports. Decision and
+  utility nodes, continuous variables and networks deeper than two slices are reported, not modeled.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      format:
+        type: string
+        enum:
+        - bif
+        - xmlbif
+        description: BIF text or XMLBIF 0.3 (export default bif; import detects XML)
+      observations:
+        type: array
+        items:
+          type: string
+        description: variables of a static network that are observed (import; default those named o or
+          o_*)
+      slices:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        minItems: 2
+        maxItems: 2
+        description: name suffixes of the two slices of a dynamic network (import; default [_t0, _t1])
+      model_name:
+        type: string
+        minLength: 1
+        description: model name of the imported CIR (default the network name)
+      max_bytes:
+        type: integer
+        minimum: 1
+        description: largest file accepted (import; default 8 MiB)
+      name:
+        type: string
+        minLength: 1
+        description: file name of the exported artifact (export; default model.bif or model.xmlbif)

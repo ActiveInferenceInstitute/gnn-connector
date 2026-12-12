@@ -1,0 +1,87 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: bpl.trace
+factory: gnn_connector.connectors.bpl.trace:BplTraceConnector
+family: lab-protocol
+display_name: BPL state-trace ingest
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: BPL bplc simulate traces (Bota Biosciences)
+  spec_url: https://gitlab.com/bota-biosciences-public/bpl-code
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+fidelity:
+  ingest:
+    level: L2
+    notes: bplc simulate trace values mapped by the BPLBinding observation_trace_map, discretized
+      and tiered through the observation.jsonl pipeline; trace shape from the audited catalog
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+notes: Reads trace JSON only; BPL is never run or imported. bplc traces carry no trust tier, so
+  readings are Declared (BPL TrustSource.COMPILER) and BPL's own compliance rule refuses them where
+  the context requires Calibrated or Verified (docs/bpl_audit.md).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      binding:
+        type:
+        - string
+        - object
+        description: BPLBinding section (text, or a mapping of its keys) that maps trace fields to
+          observation factors
+      model_cir:
+        x-python-type: CIRGraph
+        description: model whose BPLBinding section maps the trace (also filtered exactly when it
+          has a single factor; CLI --model)
+      observation_trace_map:
+        type: array
+        description: the trace map directly, a list of {factor, field, ...} entries
+        items:
+          type: object
+          required:
+          - factor
+          - field
+      compliance:
+        type: string
+        description: compliance context with observation_trace_map (Research, GLP or GMP)
+      trace_timezone:
+        type: string
+        description: timezone of naive trace timestamps (UTC default, or +HH:MM)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent)
+      session:
+        x-python-type: str | Path
+        description: resumable session file holding the filter belief and input cursor
+      predictive:
+        type: object
+        description: per factor, the predictive distribution p(o) for the surprise review flag
+        additionalProperties:
+          type: array
+          items:
+            type: number
+            minimum: 0

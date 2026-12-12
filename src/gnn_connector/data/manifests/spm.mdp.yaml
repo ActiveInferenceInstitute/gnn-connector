@@ -1,0 +1,115 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: spm.mdp
+factory: gnn_connector.connectors.spm.connector:SpmMdpConnector
+family: pgm
+display_name: SPM MDP structure (MATLAB .mat)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SPM12 / SPM25 discrete active inference MDP structure (spm_MDP_VB_X, spm_MDP_check), read
+    from github.com/spm/spm main; MAT-file v5 and v7.3 through scipy 1.18.1 and h5py 3.16.0
+  spec_url: https://github.com/spm/spm/blob/main/toolbox/DEM/spm_MDP_VB_X.m
+  license: GPL-2.0-or-later (SPM; no SPM code is used or shipped); BSD-3-Clause (scipy, h5py)
+  verified: true
+  tool_requirements:
+  - name: spm
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import scipy; print(scipy.__version__)
+    min_version: 1.18.1
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- learning
+fidelity:
+  import:
+    level: L2
+    notes: B{f}, D{f}, A{g} (over all factors or the factors in MDP.id.A), C{g}, E, Dirichlet counts
+      a b c d e, T, control groups from U and labels; tensors normalized as spm_norm does; time-varying
+      C, multi-step policies, settings, outputs and hierarchical fields are loss
+  export:
+    level: L2
+    notes: every factor, modality and control group with its tensors, the horizon and names (MDP.label);
+      the file is loaded back by scipy and compared array by array; auxiliary variables and GNN metadata
+      are loss
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 60
+    memory_mb: 2048
+    wall_seconds: 120
+inputs:
+- media_type: application/x-matlab-data
+  extensions:
+  - .mat
+outputs:
+- media_type: application/x-matlab-data
+  extensions:
+  - .mat
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: MAT files are decoded only in the pinned spm tool environment (.tools/spm, ./run.sh tool-env spm)
+  in a lease; no MATLAB or SPM code runs and function handles are never evaluated. Struct arrays need the
+  index option; hierarchical MDP.MDP nesting is reported, not imported.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      variable:
+        type: string
+        pattern: ^[A-Za-z][A-Za-z0-9_]{0,62}$
+        description: MAT variable holding the MDP struct (import default MDP, else the only struct;
+          export default MDP)
+      index:
+        type: integer
+        minimum: 1
+        description: 1-based element of an MDP struct array to import (several models or epochs)
+      reduce:
+        type: boolean
+        description: drop factor axes along which an A{g} is constant, so A depends only on the factors
+          it varies with (import; default true)
+      model_name:
+        type: string
+        minLength: 1
+        description: model name of the imported CIR (default <file> (SPM MDP))
+      max_bytes:
+        type: integer
+        minimum: 128
+        description: largest .mat accepted (import; default 16 MiB)
+      layout:
+        type: string
+        enum:
+        - full
+        - domain
+        description: A{g} over every factor (full, spm_MDP_VB_X) or over its factors with MDP.id.A
+          (domain, spm_MDP_VB_XXX) (export; default full)
+      horizon:
+        type: integer
+        minimum: 1
+        description: MDP.T when the model declares no integer time horizon (export)
+      name:
+        type: string
+        minLength: 1
+        description: file name of the exported artifact (export; default model.mat)

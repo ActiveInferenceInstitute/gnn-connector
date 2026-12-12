@@ -1,0 +1,125 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: petab.problem
+factory: gnn_connector.connectors.petab.connector:PetabProblemConnector
+family: life-science
+display_name: PEtab 1 parameter-estimation problems
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: MIT
+upstream:
+  name: PEtab 1.0 (PEtab-dev/PEtab, commit fbb47ab)
+  spec_url: https://github.com/PEtab-dev/PEtab/blob/main/doc/v1/documentation_data_format.rst
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P2
+directions:
+- import
+- ingest
+model_kinds:
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: one condition of the problem as a linearized continuous model of its SBML model;
+      observables as H rows (exact when affine), the noise model as R, priors and
+      estimation settings as declarations
+  ingest:
+    level: L1
+    notes: measurement rows as continuous observation records (observable, condition, time);
+      steady-state rows and extra columns are not records
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/yaml
+  extensions:
+  - .yaml
+  - .yml
+- media_type: text/tab-separated-values
+  extensions:
+  - .tsv
+observation_schema: spec/observation.schema.json
+evidence:
+- source_hash
+- loss_report
+- linearization_validity
+- trust_tier
+notes: The SBML model goes through the sbml.model reader and the shared linearization service.
+  Files named by the problem come from the files option or below base_dir; URLs are never
+  fetched.
+tests:
+  golden_dir: tests/fixtures/petab.problem
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      files:
+        x-python-type: list[Artifact]
+        description: the files the problem names, by name (instead of base_dir)
+      base_dir:
+        x-python-type: str | Path
+        description: directory the problem's relative file names resolve against
+      condition:
+        type: string
+        description: simulation condition to linearize (default the first measured one)
+      dt:
+        type: number
+        exclusiveMinimum: 0
+        description: sampling interval of the discrete-time model in seconds (default 1)
+      operating_point:
+        enum:
+        - initial
+        - steady_state
+        - declared
+        description: linearize at the condition's initial state (default), a steady state or x0
+      x0:
+        type: object
+        additionalProperties:
+          type: number
+        description: declared operating point per state id
+      process_noise:
+        description: Q per step (scalar times I or a matrix); default 1e-6
+        oneOf:
+        - type: number
+        - type: array
+      prior_cov:
+        description: prior covariance of the state deviation (scalar times I or a matrix)
+        oneOf:
+        - type: number
+        - type: array
+      time_unit:
+        type: string
+        description: UCUM code of the measurement table's time column (ingest; default the
+          model_cir's time unit, else s)
+      t0:
+        type: string
+        description: ISO-8601 instant of model time 0 (ingest; default 1970-01-01T00:00:00Z)
+      observables:
+        type: array
+        items:
+          type: string
+        description: observables to keep (ingest; default all, or the model_cir's outputs)
+      model_cir:
+        x-python-type: CIRGraph
+        description: a petab.problem or sbml.model import, for time units and output ids (ingest)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name or path (ingest; default default)
+      native_trust:
+        type: string
+        description: native trust of the table in the profile's generic mapping (default T0)
+      signed:
+        type: boolean
+        description: whether the table is signed
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent)

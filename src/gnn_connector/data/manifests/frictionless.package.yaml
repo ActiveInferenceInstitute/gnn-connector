@@ -1,0 +1,97 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: frictionless.package
+factory: gnn_connector.connectors.frictionless:FrictionlessPackageConnector
+family: observation
+display_name: Frictionless Data Packages with Table Schemas
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Data Package Standard 2.0 (Data Package, Data Resource, Table Schema, Table Dialect;
+    frictionlessdata/datapackage v2.0, 0a00d02)
+  spec_url: https://github.com/frictionlessdata/datapackage
+  license: Unlicense (public domain)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: declared fields of tabular resources, cast by their Table Schema types and checked against
+      their constraints, as modalities through declared or schema-derived discretization (categories,
+      enum, boolean, minimum/maximum with bins)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+- media_type: application/zip
+  extensions:
+  - .zip
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- loss_report
+notes: Descriptors validate against the vendored Data Package 2.0 JSON Schema
+  (data/schemas/frictionless.datapackage-2.0.schema.json, public domain); remote resources are
+  never fetched.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      field_map:
+        type: object
+        description: '{field or resource/field: {factor, discretize?, bins?}}: the modalities; without
+          discretize the strategy comes from categories, an enum, a boolean type, or minimum/maximum
+          with bins'
+      resources:
+        type: array
+        items:
+          type: string
+        description: resource names to read (default all)
+      time_field:
+        type: string
+        description: field holding each row's time (default the resource's first datetime or date
+          field)
+      default_time:
+        type: string
+        description: time of rows without one
+      source_field:
+        type: string
+        description: field naming each row's source (default the resource name)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      trust_mapping:
+        type: string
+        description: trust mapping table of the profile (default generic)
+      native_trust:
+        type: string
+        description: native trust level of the data (default T0)
+      signed:
+        type: boolean
+        description: whether the package is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

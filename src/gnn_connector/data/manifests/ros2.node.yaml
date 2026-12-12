@@ -1,0 +1,67 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: ros2.node
+factory: gnn_connector.connectors.ros2_node:Ros2NodeConnector
+family: embodiment
+display_name: ROS 2 node (simulation and recorded bag replay)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: ROS 2 / rosbag2 (Apache-2.0, rolling 11104532)
+  spec_url: https://github.com/ros2/rosbag2
+  license: Apache-2.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+- P3
+- P6
+directions:
+- import
+- step
+model_kinds:
+- flat
+- factored
+- continuous
+- hybrid
+- multi_agent
+fidelity:
+  import:
+    level: L1
+    notes: node binding (subscribed topics as observation modalities, published topics as
+      action factors) to CIR; middleware QoS and plant dynamics are declared loss
+  step:
+    level: L1
+    notes: S2-gated deterministic replay of recorded rosbag2 SQLite3 (.db3) or JSON/YAML
+      bags driving observations and simulated published actions; non-simulation targets refused
+safety_class: S2
+safety_class_by_direction:
+  import: S1
+  step: S2
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/yaml
+  extensions:
+  - .yaml
+  - .yml
+- media_type: application/json
+  extensions:
+  - .json
+evidence:
+- source_hash
+- loss_report
+- approval
+notes: >-
+  Audited against Apache-2.0 ros2/rosbag2 (11104532; docs/audits/ros2.node.md).
+  Simulation and recorded-bag replay only (SPEC 23.9) — S2 step approval required;
+  hardware targets and simulation_only=false bindings are refused in admission and step.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties: {}

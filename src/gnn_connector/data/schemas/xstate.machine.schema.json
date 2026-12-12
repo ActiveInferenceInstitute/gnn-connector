@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:xstate.machine.schema.json",
+  "title": "XState 5 machine configuration: the JSON subset gnn-connector writes and reads",
+  "description": "Derived from the StateNodeConfig, TransitionConfig and MachineConfig types of the xstate 5.33.4 npm package (MIT). Functions cannot occur in JSON; named actions, guards and actors are strings or {type} objects and are never evaluated.",
+  "$ref": "#/$defs/node",
+  "$defs": {
+    "target": {
+      "oneOf": [
+        {"type": "string"},
+        {"type": "array", "items": {"type": "string"}},
+        {"type": "null"}
+      ]
+    },
+    "named": {
+      "oneOf": [
+        {"type": "string"},
+        {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}}},
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {"type": "string"},
+              {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}}}
+            ]
+          }
+        }
+      ]
+    },
+    "transition": {
+      "oneOf": [
+        {"type": "string"},
+        {"type": "null"},
+        {
+          "type": "object",
+          "properties": {
+            "target": {"$ref": "#/$defs/target"},
+            "guard": {"$ref": "#/$defs/named"},
+            "actions": {"$ref": "#/$defs/named"},
+            "reenter": {"type": "boolean"},
+            "meta": {"type": "object"},
+            "description": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "transitions": {
+      "oneOf": [
+        {"$ref": "#/$defs/transition"},
+        {"type": "array", "items": {"$ref": "#/$defs/transition"}}
+      ]
+    },
+    "node": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "type": {"enum": ["atomic", "compound", "parallel", "final", "history"]},
+        "initial": {
+          "oneOf": [
+            {"type": "string"},
+            {"type": "object", "required": ["target"], "properties": {"target": {"type": "string"}}}
+          ]
+        },
+        "history": {"oneOf": [{"enum": ["shallow", "deep"]}, {"type": "boolean"}]},
+        "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/node"}},
+        "on": {"type": "object", "additionalProperties": {"$ref": "#/$defs/transitions"}},
+        "always": {"$ref": "#/$defs/transitions"},
+        "after": {"type": "object", "additionalProperties": {"$ref": "#/$defs/transitions"}},
+        "onDone": {"$ref": "#/$defs/transitions"},
+        "entry": {"$ref": "#/$defs/named"},
+        "exit": {"$ref": "#/$defs/named"},
+        "target": {"type": "string"},
+        "tags": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+        "meta": {"type": "object"},
+        "description": {"type": "string"},
+        "context": {"type": "object"},
+        "version": {"type": "string"}
+      }
+    }
+  }
+}

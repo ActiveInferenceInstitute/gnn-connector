@@ -1,0 +1,91 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: cacao.playbook
+factory: gnn_connector.connectors.cacao:CacaoPlaybookConnector
+family: security
+display_name: CACAO 2.0 security playbooks (workflow structure & manual recommendations)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OASIS CACAO Security Playbooks 2.0 (JSON schemas)
+  spec_url: https://github.com/oasis-open/cacao-json-schemas
+  license: Apache-2.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P3
+directions:
+- import
+- export
+model_kinds:
+- flat
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: workflow steps as process CIR and a reactive single-factor model through the shared
+      Petri-net service; conditions are data; commands are never executed
+  export:
+    level: L1
+    notes: deterministic CACAO 2.0 recommendation playbook containing manual non-executable
+      action descriptions only (zero shell/script command payloads); probabilistic beliefs stay
+      GNN-side
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+outputs:
+- media_type: application/json
+evidence:
+- source_hash
+- loss_report
+notes: Defensive analysis import and manual-only recommendation export (S0). Executing commands
+  would be S2 and is out of scope; validate_target refuses executable command bodies.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: largest number of reachable states before the import is unsupported (default 512)
+      max_tokens:
+        type: integer
+        minimum: 1
+        description: most tokens on one step place before the playbook counts as unbounded (default 3)
+      observation_noise:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: probability mass A spreads over the other action names (default 0.02)
+      name:
+        type: string
+        minLength: 1
+        description: exported recommendation playbook file stem (default recommendations)
+      recommendations:
+        type: array
+        description: optional explicit manual recommendation items (strings or {name, description})
+      plan:
+        type: array
+        description: optional action-index sequence to render as manual recommendation steps
+        items:
+          type: integer
+          minimum: 0
+      action_labels:
+        type: array
+        description: optional labels for plan action indices
+        items:
+          type: string
+      timestamp:
+        type: string
+        minLength: 1
+        description: deterministic ISO-8601 timestamp for created/modified (default 2026-01-01T00:00:00Z)

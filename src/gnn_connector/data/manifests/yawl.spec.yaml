@@ -1,0 +1,59 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: yawl.spec
+factory: gnn_connector.connectors.yawl:YawlConnector
+family: process
+display_name: YAWL workflow specifications (root net, Petri-net semantics)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: YAWL 4.0 specification schema
+  spec_url: https://github.com/yawlfoundation/yawl/blob/master/schema/YAWL_Schema4.0.xsd
+  license: LGPL-3.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: conditions as places, tasks with join/split codes as steps of the shared Petri-net
+      service; reactive single-factor model as pnml.petri; OR-joins unsupported, cancellation
+      regions reported
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .yawl
+evidence:
+- source_hash
+- loss_report
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: largest number of reachable states before the import is unsupported (default 512)
+      max_tokens:
+        type: integer
+        minimum: 1
+        description: most tokens on one condition before the net counts as unbounded (default 3)
+      observation_noise:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: probability mass A spreads over the other task labels (default 0.02)

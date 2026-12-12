@@ -1,0 +1,102 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: nwb.ingest
+factory: gnn_connector.connectors.nwb.connector:NwbIngestConnector
+family: neuro-behavior
+display_name: NWB trials and behavioural time series (PyNWB in a lease)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Neurodata Without Borders 2 (files read by PyNWB 4.2.0)
+  spec_url: https://github.com/NeurodataWithoutBorders/pynwb/tree/4.2.0
+  license: BSD-3-Clause
+  verified: true
+  tool_requirements:
+  - name: nwb
+    executables:
+    - python
+    version_probe:
+    - -I
+    - -c
+    - import pynwb; print(pynwb.__version__)
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+fidelity:
+  ingest:
+    level: L1
+    notes: the trials table through the trial mapping (one time step per trial) and selected
+      one-dimensional time series, discretized and declared; objects not selected are never read
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 120
+    memory_mb: 2048
+    wall_seconds: 300
+inputs:
+- media_type: application/x-hdf5
+  extensions:
+  - .nwb
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- tool_version
+- trace_log_likelihood
+notes: HDF5 is read only by the pinned PyNWB in a lease (./run.sh tool-env nwb); files with HDF5
+  external links are refused. Without the tool, ingest is unavailable.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      observation_map:
+        type: object
+        description: >-
+          trial mapping (as bids.events, CLI --map): observations and actions, each factor ->
+          {column, levels | discretize, units}; optional trials {column, values}
+      timeseries:
+        type: object
+        description: >-
+          time series to read, by path (acquisition/<name> or processing/<module>/<name>) ->
+          {factor, discretize (core.discretize declaration), units}
+        additionalProperties:
+          type: object
+      time_steps:
+        type: object
+        description: core.time discretization of time-series sample times (fixed_step or event_driven)
+      max_samples:
+        type: integer
+        minimum: 1
+        description: samples read per time series (default 100000); the rest is reported as loss
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model the session's trials are filtered with (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default task_events)
+      trust_mapping:
+        type: string
+        description: mapping table of the trust profile (default task_events)
+      native_trust:
+        type: string
+        description: native trust of the file (default task_software)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

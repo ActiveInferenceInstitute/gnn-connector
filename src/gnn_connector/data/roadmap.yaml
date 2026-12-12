@@ -1,0 +1,546 @@
+# Backlog scoring (SPEC 25.3, issue #27): one entry per connector issue (#35..#111).
+# score = value (1-5) x feasibility (1-5) x safety headroom (1-3) / maintenance burden (1-3).
+# safety headroom: 3 = S0, 2 = S1, 1 = S2, from the stricter of the manifest and the issue.
+# Review and refresh quarterly; `gnn-connector roadmap` prints the ranked list.
+roadmap_version: '1'
+scored: '2026-12-01'
+entries:
+- id: prism.export
+  issue: 35
+  value: 5
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "PCTL checks of DTMC/MDP/POMDP exports; the support abstraction (#14) does most of the mapping, PRISM is a pinned Java tool"
+- id: storm.check
+  issue: 36
+  value: 4
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 3
+  justification: "POMDP belief-exploration bounds on any policy; reuses PRISM/JANI output but needs a C++ tool pinned and leased"
+- id: jani.model
+  issue: 37
+  value: 3
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "One JSON interchange reaching several model checkers; structure is stable and easy to generate"
+- id: tla.export
+  issue: 38
+  value: 4
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Safety invariants on transition support checked by TLC; plain text from the LTS view, Java tool in a lease"
+- id: smv.export
+  issue: 39
+  value: 3
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "CTL/LTL properties with counterexamples; simple text, but nuXmv's license needs review"
+- id: promela.export
+  issue: 40
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Multi-agent models as communicating processes for SPIN; overlaps with TLA+ and mCRL2"
+- id: lts.aut
+  issue: 41
+  value: 3
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Cheapest bridge to CADP, mCRL2 and LTSmin: a one-line-per-transition text format"
+- id: mcrl2.spec
+  issue: 42
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Compositional multi-agent verification; process algebra is a larger mapping than flat transition systems"
+- id: alloy.export
+  issue: 43
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Bounded relational checks of observation and action structure; niche next to SMT-LIB"
+- id: uppaal.xml
+  issue: 44
+  value: 2
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Timed automata for models with durations; needs timed semantics CIR lacks and a closed-source tool"
+- id: smtlib.check
+  issue: 45
+  value: 4
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Machine-checked well-formedness with exact rationals (#15) through z3 and cvc5, both permissively licensed"
+- id: lean.certificate
+  issue: 46
+  value: 3
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 3
+  justification: "Proof certificates for published models; a Lean and Mathlib toolchain is heavy to pin and slow to check"
+- id: pomdp.cassandra
+  issue: 47
+  value: 5
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Opens pomdp-solve, SARSOP and POMDPs.jl to flat GNN POMDPs; a small, frozen text format"
+- id: pomdpx.appl
+  issue: 48
+  value: 4
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "SARSOP alpha-vector policies for factored models; factored CPTs and a native solver in a lease"
+- id: rddl.ippc
+  issue: 49
+  value: 3
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Planning-competition domains via pyRDDLGym; lifted RDDL is a large mapping from ground CIR"
+- id: pddl.export
+  issue: 50
+  value: 3
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Fast deterministic baselines on a model's support with VAL validation; planner licenses need review"
+- id: ppddl.export
+  issue: 51
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Keeps probabilities pddl.export drops, but RDDL superseded PPDDL in the competitions"
+- id: hddl.export
+  issue: 52
+  value: 2
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 2
+  justification: "HTN view of hierarchical models; depends on hierarchical CIR maturing"
+- id: gambit.efg
+  issue: 53
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Equilibrium baselines for short-horizon multi-agent models; unrolled games grow fast"
+- id: spm.mdp
+  issue: 54
+  value: 5
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Many published active-inference models are SPM MDP structures; .mat files need a leased reader"
+- id: bif.bayesnet
+  issue: 55
+  value: 4
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Static D/A structure from the classic Bayesian-network repositories; small stable formats"
+- id: uai.pgm
+  issue: 56
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Inference benchmarks on GNN-derived factor graphs; simple tables, narrow audience"
+- id: arviz.posterior
+  issue: 57
+  value: 3
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Posteriors from Stan and NumPyro renders return as data; NetCDF/Zarr needs a leased reader"
+- id: catlab.acset
+  issue: 58
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Wiring-diagram views for applied category theory; Julia toolchain, small audience"
+- id: scxml.statechart
+  issue: 59
+  value: 4
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "W3C statecharts on the hierarchical statechart service (#23); XML read with defusedxml"
+- id: xstate.machine
+  issue: 60
+  value: 3
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Front-end and agent-workflow machines as JSON on the same statechart service"
+- id: uml.xmi.statemachine
+  issue: 61
+  value: 2
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 3
+  justification: "Existing UML behaviour models, but XMI varies by vendor and needs per-tool corpora"
+- id: dmn.decision
+  issue: 62
+  value: 3
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Decision tables as deterministic likelihoods next to BPMN; FEEL expressions need a careful subset"
+- id: ocel.log
+  issue: 63
+  value: 4
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Object-centric logs checked against the shared Petri-net service; reuses xes.log ingest"
+- id: bpmn.engine.history
+  issue: 64
+  value: 3
+  feasibility: 3
+  safety_headroom: 2
+  maintenance: 3
+  justification: "Monitors deployed BPMN processes with their reactive models; engine APIs differ and need read-only network"
+- id: cmmn.case
+  issue: 65
+  value: 2
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Discretionary case tasks resemble agent choice; little tooling and adoption"
+- id: yawl.spec
+  issue: 66
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Stress test of the Petri-net service on OR-joins and cancellation; small user base"
+- id: pnml.colored
+  issue: 67
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Finite colour sets as factored states on top of pnml.petri"
+- id: sysml.v2.text
+  issue: 68
+  value: 3
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 3
+  justification: "Systems models with parts, ports and state definitions; large KerML grammar on a pilot implementation"
+- id: sysml.v2.api
+  issue: 69
+  value: 2
+  feasibility: 2
+  safety_headroom: 2
+  maintenance: 3
+  justification: "Repository import without files; network access (S1) and an evolving API"
+- id: fmi.fmu
+  issue: 70
+  value: 4
+  feasibility: 3
+  safety_headroom: 2
+  maintenance: 2
+  justification: "Physical plants as environments and as linearized models via the linearization service (#20); FMPy in a lease"
+- id: ssp.system
+  issue: 71
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Multi-FMU systems as factored structure; follows fmi.fmu"
+- id: modelica.linearize
+  issue: 72
+  value: 3
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 3
+  justification: "Engineering models via OpenModelica linearize; heavy toolchain and license review"
+- id: aadl.model
+  issue: 73
+  value: 2
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Mode state machines for fault estimation; OSATE toolchain and niche adoption"
+- id: capella.arcadia
+  issue: 74
+  value: 2
+  feasibility: 2
+  safety_headroom: 3
+  maintenance: 3
+  justification: "Functional chains and modes from Capella; XMI files tied to the tool's versions"
+- id: dtdl.twin
+  issue: 75
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Typed telemetry and commands from twin interfaces; small JSON-LD vocabulary"
+- id: aas.asset
+  issue: 76
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Industrial asset submodels as observation and action schemas; three serializations"
+- id: opcua.nodeset
+  issue: 77
+  value: 2
+  feasibility: 3
+  safety_headroom: 2
+  maintenance: 2
+  justification: "Industrial telemetry schemas from NodeSet2; live reads need network (S1)"
+- id: sbml.model
+  issue: 78
+  value: 4
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Biochemical networks linearized with validity (#20) and unit-checked (#21); libSBML in a lease"
+- id: sbol.design
+  issue: 79
+  value: 3
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Design hypotheses as actions over typed genetic parts; RDF through pySBOL3 in a lease"
+- id: cellml.model
+  issue: 80
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Physiological ODEs through the linearization and unit services; smaller community than SBML"
+- id: sedml.experiment
+  issue: 81
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Experiments as sessions and observation definitions; useful once sbml.model exists"
+- id: labop.protocol
+  issue: 82
+  value: 3
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "A standards-based protocol target beside BPL through the intent algebra (#24); SBOL3 activity graphs"
+- id: autoprotocol.json
+  issue: 83
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Another JSON protocol target through the intent algebra, for cross-target feasibility"
+- id: opentrons.sim
+  issue: 84
+  value: 3
+  feasibility: 3
+  safety_headroom: 1
+  maintenance: 2
+  justification: "Plan feasibility on a common liquid handler in its simulator; S2 dispatch needs approvals"
+- id: pylabrobot.sim
+  issue: 85
+  value: 2
+  feasibility: 3
+  safety_headroom: 1
+  maintenance: 3
+  justification: "Vendor-neutral liquid-handling simulation; S2 and a fast-moving library"
+- id: allotrope.asm
+  issue: 86
+  value: 3
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Instrument results as unit-checked, trust-tiered observations; closes the lab loop with BPL"
+- id: darwincore.occ
+  issue: 87
+  value: 2
+  feasibility: 4
+  safety_headroom: 2
+  maintenance: 1
+  justification: "Biodiversity occurrences with the spatial service; sensitive locations keep it S1"
+- id: bids.events
+  issue: 88
+  value: 5
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Task events are the standard input for fitting active-inference models of choice; plain TSV with the time service"
+- id: nwb.ingest
+  issue: 89
+  value: 3
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Trials and behavioural series from neurophysiology; HDF5 needs a leased reader"
+- id: neuroml.model
+  issue: 90
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Network structure as CIR for population models; dynamics stay with simulators"
+- id: stix.bundle
+  issue: 91
+  value: 3
+  feasibility: 4
+  safety_headroom: 2
+  maintenance: 2
+  justification: "Threat-intelligence sightings as trust-tiered observations with STIX confidence; defensive use only (S1)"
+- id: attack.matrix
+  issue: 92
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Shared hidden-state vocabulary of techniques; license terms need review"
+- id: cacao.playbook
+  issue: 93
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Response playbooks as process CIR to compare with an inferred defender policy"
+- id: ocsf.events
+  issue: 94
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Vendor-neutral security events as observation streams; the schema versions often"
+- id: ach.matrix
+  issue: 95
+  value: 3
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Hypotheses against evidence is already inference; a small matrix maps directly to A"
+- id: icd203.lexicon
+  issue: 96
+  value: 2
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Posteriors reported in calibrated estimative language; a fixed lookup table"
+- id: c2sim.message
+  issue: 97
+  value: 2
+  feasibility: 2
+  safety_headroom: 1
+  maintenance: 3
+  justification: "Exercise orders and reports; S2, simulation only, large standard and license review"
+- id: msdl.scenario
+  issue: 98
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Scenario initialization as priors and resource factors; useful with c2sim.message"
+- id: gymnasium.env
+  issue: 99
+  value: 4
+  feasibility: 3
+  safety_headroom: 2
+  maintenance: 2
+  justification: "Benchmarks GNN agents against RL baselines in standard environments; closed loop in a lease (S1)"
+- id: pettingzoo.env
+  issue: 100
+  value: 3
+  feasibility: 3
+  safety_headroom: 2
+  maintenance: 2
+  justification: "Multi-agent benchmarks on the gymnasium.env machinery"
+- id: ros2.node
+  issue: 101
+  value: 3
+  feasibility: 2
+  safety_headroom: 1
+  maintenance: 3
+  justification: "Embodied agents in simulators; ROS 2 middleware and S2 dispatch"
+- id: behaviortree.xml
+  issue: 102
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Policies as behaviour trees for robots; policy extraction is lossy"
+- id: rdf.turtle
+  issue: 103
+  value: 3
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "SPARQL and SHACL over CIR, building on jsonld.cir"
+- id: owl.ontology
+  issue: 104
+  value: 3
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Term hierarchies for the ontology service (SPEC 24.3); OWL parsing in a lease"
+- id: neo4j.cypher
+  issue: 105
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Model and run collections as a graph database; CIR is already a property graph"
+- id: jsoncanvas.board
+  issue: 106
+  value: 2
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Editable model maps in note-taking tools; a tiny open format"
+- id: cwl.workflow
+  issue: 107
+  value: 2
+  feasibility: 3
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Analysis pipelines linked to attestations via CWLProv; overlaps with RO-Crate"
+- id: graphml.graph
+  issue: 108
+  value: 2
+  feasibility: 5
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Network analysis of model structure in standard graph tools; simple XML"
+- id: mermaid.sequence
+  issue: 109
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Documentation views (sequence, ER, mindmap) of the same CIR next to the existing Mermaid connectors"
+- id: plantuml.activity
+  issue: 110
+  value: 2
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 1
+  justification: "Text views of process CIR for documentation pipelines beside plantuml.state"
+- id: opentelemetry.traces
+  issue: 111
+  value: 3
+  feasibility: 4
+  safety_headroom: 3
+  maintenance: 2
+  justification: "Software and LLM-agent traces as events for deviation models; OTLP JSON with the time service"

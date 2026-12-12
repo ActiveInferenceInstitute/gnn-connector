@@ -1,0 +1,111 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: ocel.log
+factory: gnn_connector.connectors.ocel.connector:OcelLogConnector
+family: observation
+display_name: OCEL 2.0 object-centric event logs
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OCEL 2.0 (Object-Centric Event Log standard)
+  spec_url: https://www.ocel-standard.org/
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: one stream per object of a selected type (events, event types, object types, qualifiers);
+      attribute values hashed, not modeled; attribute changes over time and object-to-object relations
+      are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .jsonocel
+  - .json
+- media_type: application/xml
+  extensions:
+  - .xmlocel
+  - .xml
+- media_type: application/vnd.sqlite3
+  extensions:
+  - .sqlite
+  - .db
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- surprise
+- trace_log_likelihood
+- loss_report
+notes: SQLite databases are deserialized into memory, made query_only and read through a fixed list
+  of SELECT statements under an authorizer that allows reading only. Per-object filtering follows
+  xes.log exactly (connectors/eventstream.py).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      format:
+        type: string
+        enum:
+        - json
+        - xml
+        - sqlite
+        description: serialization (default sniffed from the content)
+      object_types:
+        type: array
+        items:
+          type: string
+        description: object types to stream (default every object type of the log)
+      object_models:
+        x-python-type: list[CIRGraph]
+        description: one single-factor model per entry of object_types, by position (overrides
+          model_cir for that type)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default event_log)
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model each selected object is filtered against (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      observation_labels:
+        type: array
+        items:
+          type: string
+        description: event types to index events by when no model is given
+      factor_name:
+        type: string
+        description: observation factor name used with observation_labels (default activity)
+      native_trust:
+        type: string
+        description: native trust level of the log (default system_of_record)
+      signed:
+        type: boolean
+        description: whether the log is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration (zone for times without an offset, drift)
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

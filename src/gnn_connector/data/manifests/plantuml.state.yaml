@@ -1,0 +1,63 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: plantuml.state
+factory: gnn_connector.connectors.plantuml:PlantUmlStateConnector
+family: diagram
+display_name: PlantUML state diagram (transition view)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PlantUML state diagrams
+  spec_url: https://plantuml.com/state-diagram
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: same view and conventions as mermaid.stateDiagram
+  export:
+    level: L1
+    notes: support of B and D for one categorical factor
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/vnd.plantuml
+  extensions:
+  - .puml
+  - .plantuml
+outputs:
+- media_type: text/vnd.plantuml
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+notes: Activity diagrams are the plantuml.activity connector.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      factor:
+        type: string
+        description: categorical hidden-state factor to draw (export; default the first with a matching
+          B)
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)
+tests:
+  roundtrip: true

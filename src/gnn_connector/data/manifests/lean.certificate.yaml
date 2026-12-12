@@ -1,0 +1,77 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: lean.certificate
+factory: gnn_connector.connectors.lean.connector:LeanCertificateConnector
+family: proof
+display_name: Lean 4 well-formedness certificates
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Lean 4 (4.35.0, core library only)
+  spec_url: https://github.com/leanprover/lean4
+  license: Apache-2.0
+  verified: true
+  tool_requirements:
+  - name: lean
+    executables:
+    - lean
+    version_probe:
+    - lean
+    - --version
+    version_pattern: Lean \(version ([0-9.]+)
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L2
+    notes: every normalized tensor (A, B, D, E) exactly, as natural-number numerators over one
+      common denominator; lemmas state column sums and dimensions (well-formedness only, no
+      behavioural claims); C, parameters, policy and time are not stated
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-lean4
+  extensions:
+  - .lean
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Audited against Lean 4.35.0 (docs/audits/lean.certificate.md; pinned release archive,
+  .github/lean-pin.json, only the lean binary and the Init library are unpacked). Proofs use
+  decide +kernel in core Lean; Mathlib is not needed, so a check takes seconds. Lean runs only in
+  leases.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      renormalize:
+        type: string
+        enum: [none, last-entry, proportional]
+        description: state the tensors as written (none, default) or after a core.rational policy
+      max_denominator:
+        type: integer
+        minimum: 1
+        description: denominator bound for float tensors without literals (default 1000000)
+      max_entries:
+        type: integer
+        minimum: 1
+        description: tensor entries before the export is refused (default 20000)
+      per_column:
+        type: boolean
+        description: one lemma per column, so a failing column is named (default true)
+      check:
+        type: boolean
+        description: check the module with the pinned Lean after export (default false)

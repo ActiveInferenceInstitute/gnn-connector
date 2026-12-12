@@ -1,0 +1,35 @@
+# GNN Connector
+
+GNN Connector translates between Generalized Notation Notation and external formats. It reports what each conversion preserves, which information was lost, and which artifacts it produced. Connectors declare a fidelity level for each supported operation.
+
+## Run the first conversion
+
+Use Python 3.12, 3.13, or 3.14. Install the candidate wheel supplied by the distributor into an empty environment, then create an input file in the current directory.
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install /path/to/gnn_connector-2026.12.12-py3-none-any.whl
+printf '%s\n' 'digraph { sensor -> estimate; }' > sample.dot
+.venv/bin/gnn-connector describe dot.graph
+.venv/bin/gnn-connector roundtrip dot.graph sample.dot
+```
+
+The JSON result records the achieved structural fidelity level in `data.level_achieved`, the projection differences in `data.differences`, and the losses at each stage in `data.stages`. Inspect the stage losses even when the structural comparison passes. This conversion uses the Python package alone. GNN input support uses a separately provisioned GNN reader.
+
+The distribution and CLI are named `gnn-connector`, the Python import is `gnn_connector`, and extensions register in the `gnn_connector.connectors` entry-point group. The `mcp` extra installs the dependencies for the `gnn-connector-mcp` executable.
+
+[Source and issue tracker](https://github.com/ActiveInferenceInstitute/gnn-connector) · [Measured examples](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/main/docs/gallery.md)
+
+## Use a GNN reader for model exports
+
+The default reader is GNN 6.0.0 at commit `574a43ed25670d52e1e6c0a8418ab25cb2f47041`. Six manifests also accept the GNN `2026.12.12` model-record contract under the `core-2026-12-12` profile. The accepted core main at `2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5` and the earlier candidate at `52872d0d083730a2497264a4e739cd2d80c783ee` each have their own qualification. Install the chosen Git revision into a separate Python environment and set `GNN_CONNECTOR_GNN_PYTHON` to that interpreter. [Accepted main exports](manuscript/calendar-reader-main.json) · [Earlier candidate exports](manuscript/calendar-reader.json)
+
+The [reader qualification procedure](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/main/.github/GNN.md) lists the verified exports and how to reproduce them.
+
+## Security reporting
+
+The [GNN security policy](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/main/SECURITY.md#reporting-channels) lists the Institute's private reporting address. Use `blanket@activeinference.institute` and identify the Connector version in the report.
+
+## License
+
+The original software and fixtures use Apache-2.0. This newly authored guide and the measured gallery use CC BY 4.0. The distribution includes a NOTICE and the original notices for bundled third-party materials.

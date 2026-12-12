@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:approval.schema.json",
+  "title": "S2 dispatch approval artifact (SPEC 11.5, Appendix B)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "approval_version",
+    "artifact_hash",
+    "connector",
+    "target",
+    "approver",
+    "valid_from",
+    "valid_until",
+    "signature"
+  ],
+  "properties": {
+    "approval_version": {
+      "const": "0.1"
+    },
+    "artifact_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "connector": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "approver": {
+      "type": "object",
+      "required": [
+        "id",
+        "method"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "signature",
+            "hmac"
+          ]
+        }
+      }
+    },
+    "valid_from": {
+      "type": "string"
+    },
+    "valid_until": {
+      "type": "string"
+    },
+    "dry_run_receipt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "constraints": {
+      "type": "object"
+    },
+    "issued_by_session": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "alg",
+        "key_id",
+        "value"
+      ],
+      "properties": {
+        "alg": {
+          "const": "HMAC-SHA256"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "step_session_id": {
+      "description": "Optional step-session identifier binding an S2 step approval (#147).",
+      "type": "string",
+      "minLength": 1
+    },
+    "replay_id": {
+      "description": "Optional unique approval nonce/id tracked against replay.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

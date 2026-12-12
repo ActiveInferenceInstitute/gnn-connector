@@ -1,0 +1,62 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: asyncapi.events
+factory: gnn_connector.connectors.asyncapi_events:AsyncapiEventsConnector
+family: agents
+display_name: AsyncAPI 3.0 channels as observation modalities
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: Apache-2.0
+upstream:
+  name: AsyncAPI Specification 3.0.0 (spec-json-schemas bundled schema)
+  spec_url: https://github.com/asyncapi/spec
+  license: Apache-2.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: received channels as observation modalities over their message ids, finite payload fields
+      and enum channel parameters as further modalities; send operations as action-catalog entries
+      (never sent) with message and finite payload arguments; servers, bindings, traits and replies
+      are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/vnd.aai.asyncapi+yaml
+  extensions:
+  - .yaml
+  - .yml
+- media_type: application/vnd.aai.asyncapi+json
+  extensions:
+  - .json
+outputs:
+- media_type: application/json
+evidence:
+- source_hash
+- loss_report
+notes: Import only. Send operations carry the safety suggestion S2 (an external communication) and are
+  never sent; documents are checked against the vendored AsyncAPI 3.0.0 schema
+  (data/vendor/asyncapi). AsyncAPI 2.x and 3.1 documents are unsupported.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      action_factor:
+        type: string
+        pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+        description: name of the action factor whose values are the send operations (default u)

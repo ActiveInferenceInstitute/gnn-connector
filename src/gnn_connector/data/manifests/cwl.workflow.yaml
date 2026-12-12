@@ -1,0 +1,73 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: cwl.workflow
+factory: gnn_connector.connectors.cwl:CwlWorkflowConnector
+family: semantic
+display_name: CWL workflows as process structure
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Common Workflow Language v1.0-v1.2 (common-workflow-language/cwl-v1.2), validated with cwltool
+    3.3.20261106131234
+  spec_url: https://github.com/common-workflow-language/cwl-v1.2
+  license: Apache-2.0 (specification, cwltool)
+  verified: true
+  tool_requirements:
+  - name: cwl
+    executables:
+    - cwltool
+    version_probe:
+    - cwltool
+    - --version
+    min_version: 3.3.20261106131234
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P5
+directions:
+- import
+- export
+model_kinds:
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: steps as processes, workflow inputs and outputs as artifacts, data links with port names
+      and types; implementations, scatter, conditions, values and requirements are loss items
+  export:
+    level: L1
+    notes: processes as abstract CWL v1.2 Operations, dependencies as data links (ports and types
+      from an import when present); run_plan exports the C0-C10 pipeline
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/x-yaml
+  extensions:
+  - .cwl
+  - .yaml
+  - .yml
+- media_type: application/json
+  extensions:
+  - .json
+outputs:
+- media_type: application/x-yaml
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: Descriptions only; nothing is executed. validate_target runs the pinned cwltool --validate
+  (.github/cwl-pin.json, ./run.sh tool-env cwl) in a lease.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      run_plan:
+        type: boolean
+        description: export the GNN-Connector run C0-C10 (SPEC 15.2) instead of the model's processes

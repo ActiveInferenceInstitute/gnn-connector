@@ -1,0 +1,69 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: autoprotocol.json
+factory: gnn_connector.connectors.autoprotocol:AutoprotocolJsonConnector
+family: life-science
+display_name: Autoprotocol JSON instructions (through the intent algebra)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Autoprotocol (ASCs Specification, commit cd82b48; autoprotocol-python 10.3.0)
+  spec_url: https://github.com/autoprotocol/ASCs/tree/cd82b48994b69e695dfde0a6c275526d4318fd5d/Specification
+  license: BSD-3-Clause (autoprotocol-python); the ASCs repository states no license
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L1
+    notes: policy plans through the intent algebra; transfer, incubate and measure lowered to
+      liquid_handle, incubate, spectrophotometry and measure_mass; mix, wait and control are
+      declared unsupported; the generative model stays GNN-side
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/json
+  extensions:
+  - .autoprotocol.json
+evidence:
+- artifact_hash
+- loss_report
+notes: Pure data; nothing is submitted to any lab or service. Documents are checked against
+  spec/autoprotocol.schema.json, transcribed from the Autoprotocol specification.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      plan:
+        type: array
+        items:
+          type: integer
+        description: action indices, lowered through the model's BPLBinding action_intent_map
+      steps:
+        type: array
+        description: intent-algebra steps (core.intents), instead of plan
+      refs:
+        type: object
+        description: >-
+          Autoprotocol refs per container: {name: {new: <container type> | id: <id>,
+          store: {where} | discard: true, cover}}
+      read_settings:
+        type: object
+        description: >-
+          plate-read settings the algebra does not carry: {fluorescence: {excitation,
+          emission}, absorbance: {wavelength}} as {value, unit} lengths
+      name:
+        type: string
+        description: artifact file name stem (default protocol)

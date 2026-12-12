@@ -1,0 +1,50 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: agentspeak.bdi
+factory: gnn_connector.connectors.agentspeak:AgentspeakBdiConnector
+family: agents
+display_name: BDI agents in AgentSpeak(L) (Jason syntax)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Jason 3.3 AgentSpeak grammar (AS2JavaParser.jj)
+  spec_url: https://github.com/jason-lang/jason
+  license: LGPL-3.0 (grammar consulted, not copied)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: finite-domain beliefs as hidden-state factors with D from initial beliefs, environment
+      actions as action values, plans as values of the policy factor with a uniform E and their
+      triggers, finite contexts and bodies; rules, variables, relations, internal actions and
+      statements are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-agentspeak
+  extensions:
+  - .asl
+evidence:
+- source_hash
+- loss_report
+notes: Pure data; nothing is executed or evaluated. Jason's default plan selection (first applicable
+  plan in source order) is recorded as plan order, not encoded in E.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties: {}

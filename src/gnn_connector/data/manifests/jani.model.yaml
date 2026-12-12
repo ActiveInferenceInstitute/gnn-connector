@@ -1,0 +1,84 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: jani.model
+factory: gnn_connector.connectors.jani.connector:JaniConnector
+family: verification
+display_name: JANI model interchange (JSON)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: JANI quantitative model interchange format, jani-version 1
+  spec_url: https://github.com/ahartmanns/qcomp
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  import:
+    level: L2
+    notes: small finite dtmc/mdp networks (bounded int and bool variables, automata, syncs) are
+      enumerated into the flat model of cir.factor; the exported map restores labels and the
+      factorization; properties, rewards and timing are not imported
+  export:
+    level: L2
+    notes: B and D over the joint states and actions, exactly (rational / expressions); A and C
+      are not JANI 1 model parts (they travel in the x-gnn-connector map); policy, EFE and time
+      nodes dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .jani
+outputs:
+- media_type: application/json
+  extensions:
+  - .jani
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+notes: Structure audited against the Momba toolkit's JANI writer and reader (0.6.12) and the QVBS
+  files (docs/audits/jani.model.md); the official JANI specification site was not reachable, so
+  validate_target checks a documented structural schema (data/schemas/jani-model.schema.json) and
+  the exact transition system. storm.check builds JANI models with Storm.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      model_type:
+        type: string
+        enum: [auto, dtmc, mdp]
+        description: JANI model type (export; default auto - dtmc without actions, mdp with them)
+      layout:
+        type: string
+        enum: [factored, flat]
+        description: one automaton per hidden-state factor (factored, default) or one over the
+          joint index of cir.factor.flatten (export)
+      renormalize:
+        type: string
+        enum: [exact, last-entry, proportional]
+        description: core.rational policy for columns that do not sum to exactly 1 (export;
+          default exact - refuse)
+      max_denominator:
+        type: integer
+        minimum: 1
+        description: denominator bound for float tensors without literals (export; default 1000000)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states before the export is unsupported (default 4096)

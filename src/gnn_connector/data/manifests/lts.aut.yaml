@@ -1,0 +1,95 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: lts.aut
+factory: gnn_connector.connectors.lts_aut:LtsAutConnector
+family: verification
+display_name: Labeled transition systems in the Aldebaran (.aut) format
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Aldebaran LTS format (CADP), as read and written by the mCRL2 toolset 202507.0
+  spec_url: https://github.com/mCRL2org/mCRL2
+  license: BSL-1.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  import:
+    level: L1
+    notes: one hidden-state factor (a value per state), one action value per label, B uniform over
+      each (state, label)'s targets or from [p=...] labels, D uniform over the initial states; no A
+      or C
+  export:
+    level: L1
+    notes: the support LTS (states in canonical joint order, transitions labelled by joint action),
+      several initial states through a fresh initial state; probabilities only as [p=...] label text
+      (option)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-aldebaran
+  extensions:
+  - .aut
+outputs:
+- media_type: text/x-aldebaran
+  extensions:
+  - .aut
+tests:
+  roundtrip: true
+  golden_dir: tests/golden/files/lts.aut
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+notes: Pure data, no tool. The round-trip view is the support graph (state count, initial states,
+  labelled transitions). mcrl2.spec checks its own LTS against this export with ltscompare (labels
+  mcrl2).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      labels:
+        enum:
+        - actions
+        - mcrl2
+        description: 'export: the model''s action labels (default) or mCRL2 multi-actions (u(1),
+          u_a(0)|u_b(1), noop) as mcrl2.spec writes them'
+      probabilities:
+        type: boolean
+        description: 'export: append [p=...] (the joint B entry) to every label (default false)'
+      reachable_only:
+        type: boolean
+        description: 'export: only the states reachable from the initial ones (default false)'
+      initial_label:
+        type: string
+        minLength: 1
+        description: label of the fresh initial state's transitions when there are several initial
+          states (export and import; default gnn_init)
+      max_states:
+        type: integer
+        minimum: 1
+        description: 'export: joint states above which the export is refused (default 100000);
+          import: states above which the import is unsupported (default 512)'
+      factor:
+        type: string
+        minLength: 1
+        description: 'import: name of the hidden-state factor (default s)'
+      action:
+        type: string
+        minLength: 1
+        description: 'import: name of the action variable (default u)'

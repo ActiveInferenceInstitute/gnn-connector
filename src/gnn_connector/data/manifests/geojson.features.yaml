@@ -1,0 +1,111 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: geojson.features
+factory: gnn_connector.connectors.geojson:GeojsonFeaturesConnector
+family: observation
+display_name: GeoJSON features through the spatial service
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: The GeoJSON Format (IETF RFC 7946, August 2016)
+  spec_url: https://www.rfc-editor.org/rfc/rfc7946
+  license: IETF Trust Legal Provisions (specification text)
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P2
+directions:
+- ingest
+- export
+model_kinds:
+- flat
+- factored
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: points as cells of a declared core.spatial index, polygons as regions (cells by centre,
+      optional region factor), declared properties binned; lines, altitude and other properties are
+      loss items
+  export:
+    level: L1
+    notes: a belief over a categorical factor of one state per lat/lon cell (D or params.belief) as
+      cell polygons with probabilities
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/geo+json
+  extensions:
+  - .geojson
+  - .json
+outputs:
+- media_type: application/geo+json
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- loss_report
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      index:
+        type: object
+        description: core.spatial index declaration (latlon_grid {cell_deg, bbox}, or a registered
+          kind); required
+      factor:
+        type: string
+        description: observation factor of point cells (default location)
+      region_property:
+        type: string
+        description: feature property naming a polygon's region (default name, else the feature id)
+      region_factor:
+        type: string
+        description: also observe each point as the region containing it (labels the regions, then
+          outside)
+      property_map:
+        type: object
+        description: '{property: {factor, discretize}}: feature properties observed with a
+          core.discretize strategy'
+      time_property:
+        type: string
+        description: feature property holding the observation time (default time)
+      default_time:
+        type: string
+        description: time of features without time_property
+      belief:
+        type: array
+        items:
+          type: number
+        description: export; probability per cell (default the factor's D)
+      min_probability:
+        type: number
+        description: export; omit cells below this probability (default 0)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      trust_mapping:
+        type: string
+        description: trust mapping table of the profile (default generic)
+      native_trust:
+        type: string
+        description: native trust level of the data (default T0)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

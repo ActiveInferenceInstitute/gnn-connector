@@ -1,0 +1,102 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: rdf.turtle
+factory: gnn_connector.connectors.rdf.turtle:RdfTurtleConnector
+family: semantic
+display_name: GNN-CIR as RDF 1.1 Turtle with SHACL shapes
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: RDF 1.1 Turtle and N-Triples (W3C Recommendations, 2014); SHACL (W3C Recommendation, 2017)
+    through rdflib 7.6.0 and pySHACL 0.40.2
+  spec_url: https://github.com/w3c/rdf-tests
+  license: W3C Software and Document License (specifications); BSD-3-Clause (rdflib); Apache-2.0
+    (pySHACL)
+  verified: true
+  tool_requirements:
+  - name: rdf
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('rdflib'))
+    min_version: 7.6.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L2
+    notes: the RDF graph of the jsonld.cir document read back into CIR (declared graph_id verified);
+      several values of a non-JSON key come back in lexical order (LOSS-RDF-UNORDERED); triples
+      outside the CIR vocabulary are dropped (LOSS-RDF-FOREIGN)
+  export:
+    level: L2
+    notes: the same graph as jsonld.cir (same IRIs and vocabulary), deterministic Turtle or N-Triples;
+      export re-reads its own triples and reports anything they do not carry exactly
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/turtle
+  extensions:
+  - .ttl
+- media_type: application/n-triples
+  extensions:
+  - .nt
+- media_type: application/rdf+xml
+  extensions:
+  - .rdf
+outputs:
+- media_type: text/turtle
+- media_type: application/n-triples
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: Turtle and N-Triples are read and written in process; RDF/XML import and validate_target
+  (pySHACL against spec/cir-shapes.ttl, rdflib isomorphism with the jsonld.cir graph) run the pinned
+  rdflib and pySHACL (.github/rdf-pin.json, ./run.sh tool-env rdf) in leases only.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      serialization:
+        enum:
+        - turtle
+        - ntriples
+        description: export syntax (default turtle)
+      format:
+        enum:
+        - turtle
+        - nt
+        - xml
+        description: import syntax (default from the file extension, else sniffed); xml needs the
+          rdf tool
+      verify_graph_id:
+        type: boolean
+        description: refuse a graph whose content does not match its declared graph_id (default true)

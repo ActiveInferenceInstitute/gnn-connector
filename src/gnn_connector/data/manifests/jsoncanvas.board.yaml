@@ -1,0 +1,68 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: jsoncanvas.board
+factory: gnn_connector.connectors.jsoncanvas:JsonCanvasConnector
+family: semantic
+display_name: JSON Canvas board (connections view)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: JSON Canvas 1.0
+  spec_url: https://github.com/obsidianmd/jsoncanvas/blob/main/spec/1.0.md
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L1
+    notes: text nodes with name[declaration] and a role line; groups contain by geometry; L2 with
+      the sidecar
+  export:
+    level: L1
+    notes: variables, distributions, connections and agent groups on a deterministic grid; tensors in
+      the sidecar
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .canvas
+outputs:
+- media_type: application/json
+  extensions:
+  - .canvas
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+tests:
+  roundtrip: true
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

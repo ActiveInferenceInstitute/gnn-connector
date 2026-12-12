@@ -1,0 +1,81 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: smv.export
+factory: gnn_connector.connectors.smv_export:SmvExportConnector
+family: verification
+display_name: SMV models of the transition support (NuSMV, CTL and LTL)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SMV input language of NuSMV 2.6.0 (FBK); nuXmv is not open source and is not used
+  spec_url: https://nusmv.fbk.eu/
+  license: LGPL-2.1
+  verified: true
+  tool_requirements:
+  - name: NuSMV
+    executables:
+    - NuSMV
+    version_probe:
+    - NuSMV
+    - -h
+    version_pattern: This is NuSMV (\S+)
+    min_version: 2.6.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: the support of B and D as an SMV module (one VAR per hidden-state factor over 0..n-1, one
+      IVAR per control group, TRANS per factor), observation and preference propositions as DEFINEs;
+      CTL goal recoverability, LTL safety and goal-reachability INVARSPECs; probabilities dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-smv
+  extensions:
+  - .smv
+tests:
+  golden_dir: tests/golden/files/smv.export
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Export only. validate_target runs the pinned NuSMV 2.6.0 (built from source, ./run.sh tool-env
+  nusmv) in batch mode in a lease; counterexamples (LTL lassos keep loop_start) and goal witnesses
+  come back as CIR trace annotations when the model is passed (cir=).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is refused (default 100000)
+      forbid:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'safety properties: states that must never be reached, each a conjunction of
+          factor values (index or state label) and LTS propositions; one LTLSPEC G !(...) each'
+      goal:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'goal states in the same form; CTLSPEC AG EF goal (recoverability) and
+          INVARSPEC !goal (a counterexample is a witness path) each'

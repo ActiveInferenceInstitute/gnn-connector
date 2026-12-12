@@ -1,0 +1,60 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: sbgn.ml
+factory: gnn_connector.connectors.sbgn.connector:SbgnMlConnector
+family: life-science
+display_name: SBGN-ML 0.3 maps (activity flow, process description)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: Apache-2.0
+upstream:
+  name: SBGN-ML 0.3 (libSBGN schema) and SBGN Activity Flow Level 1 Version 1.2
+  spec_url: https://github.com/sbgn/libsbgn
+  license: LGPL-2.1-or-later OR Apache-2.0 (libSBGN)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: glyphs (activities and entity pools as variables, processes, operators,
+      compartments) and arcs with their classes and activity-flow SBO terms; layout as
+      metadata
+  export:
+    level: L1
+    notes: an SBGN import's map exactly (glyphs, arcs, labels, compartments, auxiliary units,
+      layout); other CIR as an activity-flow view of variables and their edges
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/sbgn+xml
+  extensions:
+  - .sbgn
+  - .xml
+outputs:
+- media_type: application/sbgn+xml
+  extensions:
+  - .sbgn
+evidence:
+- source_hash
+- loss_report
+notes: Glyph and arc classes and map versions are checked against the vendored SBGN-ML 0.3 schema
+  (data/vendor/sbgn); full XML Schema validation is not run.
+tests:
+  golden_dir: tests/fixtures/sbgn.ml
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties: {}

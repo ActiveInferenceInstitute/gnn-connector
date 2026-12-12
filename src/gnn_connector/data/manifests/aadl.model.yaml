@@ -1,0 +1,51 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: aadl.model
+factory: gnn_connector.connectors.aadl_model:AadlModelConnector
+family: systems
+display_name: AADL components and modes
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SAE AS5506 AADL v2 textual syntax (OSATE Aadl2.xtext grammar)
+  spec_url: https://github.com/osate/osate2
+  license: EPL-2.0 (OSATE grammar read for the syntax)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: one component's modes and mode transitions (triggers as actions); the component hierarchy
+      as agents; features as metadata; flows, connections, properties and annexes are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-aadl
+  extensions:
+  - .aadl
+evidence:
+- source_hash
+- loss_report
+notes: Import only; annex texts are never interpreted. Subcomponents' modes are imported one component
+  at a time.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      component:
+        type: string
+        description: classifier to import (Type or Type.impl; default the first with mode transitions,
+          implementations before types, else the first with modes)

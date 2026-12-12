@@ -1,0 +1,16 @@
+# Trust profile for biodiversity occurrences (Darwin Core). identificationVerificationStatus
+# is free text (Darwin Core recommends the HISPID/ABCD vocabulary, whose only code verified
+# here is 0 = unverified); unknown values fall to T0. Unsigned records may reach T1: GBIF-style
+# publishers are institutions of record. Constants are design choices, not calibrated (SPEC 10.6).
+profile: biodiversity
+tiers:
+  T0: {z: 0.35, k: 8.0}
+  T1: {z: 0.75, k: 2.0}
+  T2: {z: 1.00, k: 1.0}
+caps:
+  unsigned_max_tier: T1
+  require_signatures: false
+  anomaly_surprise_threshold_nats: 4.0
+mappings:
+  dwc_verification: {"0": T0, unverified: T0, declared: T0, verified: T1, "verified by expert": T2}
+  generic: {T0: T0, T1: T1, T2: T2}

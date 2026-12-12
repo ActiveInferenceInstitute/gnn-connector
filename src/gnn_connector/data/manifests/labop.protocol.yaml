@@ -1,0 +1,125 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: labop.protocol
+factory: gnn_connector.connectors.labop_protocol:LabopProtocolConnector
+family: life-science
+display_name: LabOP laboratory protocols and execution records (SBOL 3 / UML Activity RDF)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: LabOP (Bioprotocols/labop v1.0a2 / develop commit 2e2bd88; ontology v0.3)
+  spec_url: https://github.com/Bioprotocols/labop/blob/2e2bd88150c71a440771fd369f40295dfd622324/labop/inner/labop.ttl
+  license: MIT (Bioprotocols/labop)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P2
+directions:
+- export
+- import
+- ingest
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  export:
+    level: L1
+    notes: policy plans lowered through the intent algebra (transfer, mix, incubate,
+      absorbance/fluorescence measure) to SBOL 3 / UML Activity N-Triples; unsupported ops
+      declared explicitly; generative model stays GNN-side
+  import:
+    level: L1
+    notes: CallBehaviorAction activity graph and mapped LabOP primitives imported to process
+      CIR and intent-algebra steps; unmapped primitives reported as loss items
+  ingest:
+    level: L1
+    notes: LabOP ProtocolExecution / SampleData and SBOL Implementation Measure records
+      normalized to trust-tiered observation events with UCUM units
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/n-triples
+  extensions:
+  - .nt
+  - .labop.nt
+- media_type: application/rdf+xml
+  extensions:
+  - .xml
+  - .rdf
+outputs:
+- media_type: application/n-triples
+  extensions:
+  - .labop.nt
+  - .nt
+- media_type: application/x-ndjson
+  extensions:
+  - .observations.jsonl
+observation_schema: spec/observation.schema.json
+evidence:
+- source_hash
+- artifact_hash
+- loss_report
+- trust_tier
+notes: Pure data (S0); no instrument execution or network access. RDF/XML parsed through
+  defusedxml with triple count limits (GC-PRF-001).
+tests:
+  golden_dir: tests/fixtures/labop.protocol
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      plan:
+        type: array
+        items:
+          type: integer
+        description: action indices lowered through the model's BPLBinding action_intent_map
+      steps:
+        type: array
+        description: intent-algebra steps (core.intents), instead of plan
+      read_settings:
+        type: object
+        description: >-
+          spectrophotometry wavelengths the algebra does not carry:
+          {absorbance: {wavelength}, fluorescence: {excitation, emission}} as {value, unit}
+      namespace:
+        type: string
+        description: base IRI for exported SBOL 3 / LabOP objects (default https://example.org/labop/)
+      name:
+        type: string
+        description: protocol displayId and output artifact stem (default protocol)
+      observation_map:
+        type: object
+        description: >-
+          optional ingest mapping per factor: {factor: {source, discretize, units}}
+      default_factor:
+        type: string
+        description: fallback observation factor name for unmapped execution readings (default labop_reading)
+      scrape_time:
+        type: string
+        description: fallback ISO-8601 UTC timestamp for execution records lacking prov timestamps
+      clock:
+        type: object
+        description: core.time clock for timestamps without an explicit offset (default UTC)
+      native_trust:
+        type: string
+        description: declared trust level for ingested execution records (default Declared)
+      trust_mapping:
+        type: string
+        description: trust mapping name (default bpl)
+      signed:
+        type: boolean
+        description: whether execution records are signed (unsigned records are capped)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent)

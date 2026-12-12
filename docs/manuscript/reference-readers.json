@@ -1,0 +1,55 @@
+{
+  "cypher": {
+    "export_sha256": "4740f17551286129e401359c929c5513313d8432cddf4cc13e1079d42454e415",
+    "input": "tests/corpus/tools/networkx_style_lab.graphml",
+    "input_sha256": "485d83abca9ae36cd599059e4363a5448c97db37e9a1a2963807546a0631c57a",
+    "libraries": 243,
+    "libraries_sha256": "6a9b55d20b8898a4378157448dc4eea3dec55923d4004ea0993df78f5e03bf9c",
+    "merge_runs": 2,
+    "readback": {
+      "EDGE": [
+        "v:s|DEPENDS_ON|v:o",
+        "v:u|DEPENDS_ON|v:s"
+      ],
+      "GRAPH": [
+        "sha256:2d7b055bcd7baa253f2688755667b105838f3f17a9a7d28bd8f96d2849f8c421"
+      ],
+      "NEGATIVE": [
+        "rejected"
+      ],
+      "NODE": [
+        "v:o|Variable",
+        "v:s|Variable",
+        "v:u|Variable"
+      ]
+    },
+    "reference": "Neo4j Community 5.26.0",
+    "scope": "graph ID, typed vertices, directed relationship triples and idempotent MERGE"
+  },
+  "schema": "gnn-connector-reference-readers/v1",
+  "sysml": {
+    "export_parse": {
+      "STATES": [
+        "driving,fault,off,ready"
+      ],
+      "TRANSITIONS": [
+        "28"
+      ]
+    },
+    "export_sha256": "999c199ceabef5901d80eb469e1ed17cced68e084de4094f83d3239b7ceac469",
+    "input": "examples/sysml/vehicle.sysml",
+    "input_sha256": "fb28c003d874779dad501ce9b8fc02b6c9a3f15f2834002836f7034f87d82753",
+    "jar_sha256": "67c914092f4520ba98548b285c5a9a8bc08f92a0aeec7b763e12a574e91f9ff7",
+    "negative": "missing closing brace rejected",
+    "reference": "OMG SysML v2 Pilot kernel 0.63.1",
+    "scope": "Xtext syntax and owned state/transition counts",
+    "source_parse": {
+      "STATES": [
+        "braking,cruising,driving,fault,off,ready"
+      ],
+      "TRANSITIONS": [
+        "8"
+      ]
+    }
+  }
+}

@@ -1,0 +1,87 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: pomdpx.appl
+factory: gnn_connector.connectors.pomdpx.connector:PomdpxApplConnector
+family: planning
+display_name: POMDPX (APPL toolkit, SARSOP) with policy import
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PomdpX file format 1.0 (APPL/SARSOP pomdpx.xsd and PomdpxFileFormat-v1.0)
+  spec_url: https://github.com/AdaCompNUS/sarsop/tree/master/doc/POMDPX
+  license: SARSOP GPL-2.0 (documentation and schema read, not vendored)
+  verified: true
+  tool_requirements:
+  - name: sarsop
+    executables:
+    - pomdpsol
+    version_probe:
+    - pomdpsol
+    - --version
+    version_pattern: APPL\) Toolkit Version ([0-9.]+)
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- structural
+- nonstationary
+fidelity:
+  import:
+    level: L2
+    notes: StateVar CPTs as B_f and D_f, ObsVar CPTs as A_m, observation-only rewards as C_m (TBL
+      parameters); action-dependent observations and other rewards kept in metadata.pomdpx (loss
+      items); coupled transitions and decision diagrams unsupported
+  export:
+    level: L2
+    notes: one StateVar per factor, one ActionVar per control group, one ObsVar per modality, full
+      tables; C as observation rewards; the discount from an option
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .pomdpx
+outputs:
+- media_type: application/xml
+  extensions:
+  - .pomdpx
+tests:
+  roundtrip: true
+  golden_dir: tests/fixtures/pomdpx.appl
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+- tool_version
+notes: Discrete models only. validate_target solves the document with the pinned SARSOP (pomdpsol) and
+  returns the policy as value and strategy annotations.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      discount:
+        type: number
+        exclusiveMinimum: 0
+        exclusiveMaximum: 1
+        description: discount factor written on export (default the discount an import recorded,
+          else 0.95); GNN has no discount
+      observation_action:
+        type: integer
+        minimum: 0
+        description: value index of the action variable whose observation table becomes A when an
+          ObsFunction depends on the action (import; default 0)
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the POMDPX view is unchanged (import; CLI sidecar=@FILE)

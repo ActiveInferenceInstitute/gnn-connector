@@ -1,0 +1,84 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: fhir.observation
+factory: gnn_connector.connectors.fhir_observation:FhirObservationConnector
+family: observation
+display_name: HL7 FHIR R4 Observation resources (privacy-preserving ingest)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: Apache-2.0
+upstream:
+  name: HL7 FHIR R4 (4.0.1) Observation and Bundle resources, JSON representation
+  spec_url: https://github.com/HL7/fhir
+  license: CC0-1.0 (specification license page not re-read; see the audit)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: declared observation codes as factors; quantities converted to declared UCUM units and
+      binned, coded, boolean and string values mapped to declared categories; status as native trust;
+      identifiers, references, narrative and notes are never copied (pseudonymous subject streams)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/fhir+json
+  extensions:
+  - .json
+- media_type: application/fhir+ndjson
+  extensions:
+  - .ndjson
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- loss_report
+notes: Files only (no FHIR server is contacted). Patient identifiers, names, references and free text
+  never reach records, loss reports or attestations; see docs/audits/fhir.observation.md for the
+  data-protection handling.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      code_map:
+        type: object
+        description: '{"<system>|<code>": {factor, discretize | categories, units?}}: which observation
+          codes become which factors (required)'
+      status_trust:
+        type: object
+        additionalProperties:
+          type: string
+        description: native trust per Observation.status (default final, amended, corrected
+          system_of_record; preliminary, unknown declared)
+      pseudonym_salt:
+        type: string
+        description: salt for subject pseudonyms (only its hash is attested)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default event_log)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration (zone of times without an offset, drift)
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

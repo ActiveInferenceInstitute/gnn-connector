@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://activeinference.institute/gnn-connector/schemas/jani-model-structural.schema.json",
+  "title": "JANI model (structural subset, GNN-Connector)",
+  "description": "A structural JSON Schema for the part of JANI (jani-version 1) that jani.model writes and reads: discrete-time models (dtmc, mdp, lts), bounded variables, automata, composition and properties. It is NOT the official JANI specification (jani-spec.org could not be reached when this was written); it was derived from the Momba toolkit's JANI writer and reader (momba 0.6.12, MIT) and the Quantitative Verification Benchmark Set files, and is deliberately permissive where those differ (extra fields named x-* or comment are allowed). See docs/audits/jani.model.md.",
+  "type": "object",
+  "required": ["jani-version", "name", "type", "automata", "system"],
+  "properties": {
+    "jani-version": {"const": 1},
+    "name": {"type": "string"},
+    "metadata": {"type": "object"},
+    "type": {"enum": ["lts", "dtmc", "ctmc", "mdp", "ctmdp", "ma", "ta", "pta", "sta", "ha", "pha", "sha"]},
+    "features": {"type": "array", "items": {"type": "string"}},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"$ref": "#/$defs/identifier"}, "comment": {"type": "string"}}
+      }
+    },
+    "constants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": {"$ref": "#/$defs/identifier"},
+          "type": {"$ref": "#/$defs/type"},
+          "value": {"$ref": "#/$defs/expression"},
+          "comment": {"type": "string"}
+        }
+      }
+    },
+    "variables": {"$ref": "#/$defs/variables"},
+    "restrict-initial": {"$ref": "#/$defs/wrapped"},
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "expression"],
+        "properties": {
+          "name": {"type": "string"},
+          "expression": {"$ref": "#/$defs/expression"},
+          "comment": {"type": "string"}
+        }
+      }
+    },
+    "automata": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/automaton"}},
+    "system": {
+      "type": "object",
+      "required": ["elements"],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["automaton"],
+            "properties": {
+              "automaton": {"type": "string"},
+              "input-enable": {"type": "array", "items": {"type": "string"}},
+              "comment": {"type": "string"}
+            }
+          }
+        },
+        "syncs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["synchronise"],
+            "properties": {
+              "synchronise": {"type": "array", "items": {"type": ["string", "null"]}},
+              "result": {"type": "string"},
+              "comment": {"type": "string"}
+            }
+          }
+        },
+        "comment": {"type": "string"}
+      }
+    },
+    "comment": {"type": "string"}
+  },
+  "patternProperties": {"^x-": {}},
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {"type": "string", "minLength": 1},
+    "type": {
+      "oneOf": [
+        {"enum": ["bool", "int", "real", "clock", "continuous"]},
+        {
+          "type": "object",
+          "required": ["kind", "base"],
+          "properties": {
+            "kind": {"const": "bounded"},
+            "base": {"enum": ["int", "real"]},
+            "lower-bound": {"$ref": "#/$defs/expression"},
+            "upper-bound": {"$ref": "#/$defs/expression"}
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": {"$ref": "#/$defs/identifier"},
+          "type": {"$ref": "#/$defs/type"},
+          "initial-value": {"$ref": "#/$defs/expression"},
+          "transient": {"type": "boolean"},
+          "comment": {"type": "string"}
+        },
+        "patternProperties": {"^x-": {}},
+        "additionalProperties": false
+      }
+    },
+    "wrapped": {
+      "type": "object",
+      "required": ["exp"],
+      "properties": {"exp": {"$ref": "#/$defs/expression"}, "comment": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "expression": {
+      "oneOf": [
+        {"type": "number"},
+        {"type": "boolean"},
+        {"type": "string"},
+        {"type": "object", "required": ["op"], "properties": {"op": {"type": "string"}}},
+        {"type": "object", "required": ["constant"], "properties": {"constant": {"enum": ["e", "π"]}}}
+      ]
+    },
+    "assignment": {
+      "type": "object",
+      "required": ["ref", "value"],
+      "properties": {
+        "ref": {"type": "string"},
+        "value": {"$ref": "#/$defs/expression"},
+        "index": {"type": "integer"},
+        "comment": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "automaton": {
+      "type": "object",
+      "required": ["name", "locations", "initial-locations", "edges"],
+      "properties": {
+        "name": {"$ref": "#/$defs/identifier"},
+        "variables": {"$ref": "#/$defs/variables"},
+        "restrict-initial": {"$ref": "#/$defs/wrapped"},
+        "locations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": {"$ref": "#/$defs/identifier"},
+              "time-progress": {"$ref": "#/$defs/wrapped"},
+              "transient-values": {"type": "array", "items": {"$ref": "#/$defs/assignment"}},
+              "comment": {"type": "string"}
+            },
+            "patternProperties": {"^x-": {}},
+            "additionalProperties": false
+          }
+        },
+        "initial-locations": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["location", "destinations"],
+            "properties": {
+              "location": {"type": "string"},
+              "action": {"type": "string"},
+              "rate": {"$ref": "#/$defs/wrapped"},
+              "guard": {"$ref": "#/$defs/wrapped"},
+              "destinations": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["location"],
+                  "properties": {
+                    "location": {"type": "string"},
+                    "probability": {"$ref": "#/$defs/wrapped"},
+                    "assignments": {"type": "array", "items": {"$ref": "#/$defs/assignment"}},
+                    "comment": {"type": "string"}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "comment": {"type": "string"}
+            },
+            "patternProperties": {"^x-": {}},
+            "additionalProperties": false
+          }
+        },
+        "comment": {"type": "string"}
+      },
+      "patternProperties": {"^x-": {}},
+      "additionalProperties": false
+    }
+  }
+}

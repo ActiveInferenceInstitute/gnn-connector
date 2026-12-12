@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:loss-report.schema.json",
+  "title": "Loss report (SPEC 7.4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "loss_report_version",
+    "connector",
+    "direction",
+    "claimed_level",
+    "achieved_level",
+    "items",
+    "sidecars"
+  ],
+  "properties": {
+    "loss_report_version": {
+      "const": "0.1"
+    },
+    "connector": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "string"
+    },
+    "claimed_level": {
+      "enum": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    "achieved_level": {
+      "enum": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "severity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^LOSS-[A-Z0-9]+(-[A-Z0-9]+)*$"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "recoverable_via": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sidecars": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "hash"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "media_type": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: uai.pgm
+factory: gnn_connector.connectors.uai:UaiPgmConnector
+family: pgm
+display_name: UAI inference-competition format
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: UAI inference competition model and evidence formats (BAYES, MARKOV), as documented with
+    the merlin solver
+  spec_url: https://github.com/radum2275/merlin#file-formats
+  license: BSD-style (merlin, IBM and UC Irvine); pgmpy 1.1.2 (MIT) as the reference reader
+  verified: true
+  tool_requirements:
+  - name: pgmpy
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('pgmpy'))
+    min_version: 1.1.2
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  import:
+    level: L2
+    notes: BAYES functions as CPTs (the child is the last scope variable) through bif.bayesnet's mapping;
+      MARKOV functions as undirected potentials (LOSS-UAI-UNNORMALIZED); variables are x0... unless named
+  export:
+    level: L2
+    notes: the Bayesian network bif.bayesnet derives (a two-slice network for models with B), one function
+      per CPT with exact tables; an observation stream becomes one evidence file per time point
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-uai
+  extensions:
+  - .uai
+outputs:
+- media_type: text/x-uai
+  extensions:
+  - .uai
+  - .evid
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: Pure text both ways; pgmpy runs only in the pinned pgmpy tool environment (./run.sh tool-env pgmpy),
+  in a lease, to check that a reference reader parses the export. UAI files carry no names, so names and
+  state labels are loss on export.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      evidence:
+        x-python-type: bytes | str | Path
+        description: an observation stream (observation.jsonl records; bytes, or a path) to write as
+          evidence files, one per time point (export)
+      variable_names:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        description: names for the file's variables, in index order (import; default x0, x1, ...)
+      observations:
+        type: array
+        items:
+          type: string
+        description: observed variables of a BAYES network (import; as bif.bayesnet)
+      model_name:
+        type: string
+        minLength: 1
+        description: model name of the imported CIR
+      max_bytes:
+        type: integer
+        minimum: 1
+        description: largest file accepted (import; default 8 MiB)
+      name:
+        type: string
+        minLength: 1
+        description: file name of the exported model (export; default model.uai)

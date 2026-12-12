@@ -1,0 +1,72 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: mcrl2.spec
+factory: gnn_connector.connectors.mcrl2_spec:Mcrl2SpecConnector
+family: verification
+display_name: mCRL2 process specifications of the transition support (agents in parallel)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: mCRL2 language and toolset 202507.0 (Eindhoven University of Technology)
+  spec_url: https://github.com/mCRL2org/mCRL2
+  license: BSL-1.0
+  verified: true
+  tool_requirements:
+  - name: mCRL2
+    executables:
+    - mcrl22lps
+    version_probe:
+    - mcrl22lps
+    - --version
+    version_pattern: mCRL2 toolset (\S+)
+    min_version: '202507.0'
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: one process per control group (agent) over its factors' values, one summand per support
+      edge of B labelled with the agent's action value, agents in parallel with allow keeping only
+      the multi-action of all (the synchronous product), init from the support of D; the generated
+      LTS is strongly bisimilar to the lts.aut export (labels mcrl2); A, C and probabilities dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-mcrl2
+  extensions:
+  - .mcrl2
+- media_type: text/x-mcf
+  extensions:
+  - .mcf
+tests:
+  golden_dir: tests/golden/files/mcrl2.spec
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Export only. validate_target runs the pinned mCRL2 202507.0 tools in leases (mcrl22lps,
+  lps2lts --deadlock, lps2pbes and pbes2bool on deadlock.mcf, and with the model ltscompare against the
+  lts.aut export). State predicates (forbid, goal) are not offered; mCRL2's modal formulas speak about
+  actions; use tla.export, smv.export, promela.export or alloy.export for them.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is refused (default 100000)

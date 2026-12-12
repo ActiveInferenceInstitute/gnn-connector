@@ -1,0 +1,50 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: jspsych.timeline
+factory: gnn_connector.connectors.jspsych:JspsychTimelineConnector
+family: neuro-behavior
+display_name: jsPsych timelines (JSON subset) as task models
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: jsPsych 8.4.0 timelines (JSON subset spec/jspsych-timeline.schema.json)
+  spec_url: https://github.com/jspsych/jsPsych/blob/jspsych%408.4.0/packages/jspsych/src/timeline/index.ts
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: trials as phases with the timeline as transition support; flat choices as control
+      factors; timeline variables and per-trial overrides shown by trials as observation values;
+      functions, callbacks, sampling and presentation are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+evidence:
+- source_hash
+- loss_report
+notes: JavaScript is never executed. The accepted subset is GNN-Connector's JSON encoding of a
+  jsPsych timeline (plugin info.name for type, the timelineVariable call as text), not a jsPsych
+  file format.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties: {}

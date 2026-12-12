@@ -1,0 +1,94 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: uppaal.xml
+factory: gnn_connector.connectors.uppaal_xml:UppaalXmlConnector
+family: verification
+display_name: UPPAAL timed-automata XML of the transition support (structural validation)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: UPPAAL flat XML system format (flat-1_1 DTD); UPPAAL itself is not open source and is not run
+  spec_url: https://uppaal.org/
+  license: proprietary (free for academic use)
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: one template whose locations are the support LTS's joint states and whose transitions are
+      its support edges (assigning the joint action to global ints); declared durations as a clock
+      with location invariants, guards and resets; probabilities, A and C dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/xml
+  extensions:
+  - .xml
+tests:
+  golden_dir: tests/golden/files/uppaal.xml
+evidence:
+- source_hash
+- loss_report
+notes: Export only, license-gated validation. UPPAAL is free for academic use but not open source, so no
+  UPPAAL binary runs in CI; validate_target checks the flat XML layout (content models of the flat-1_1
+  DTD, unique ids, references, label kinds, the system line) with DTDs and entities forbidden. Queries
+  (deadlock freedom, goal reachability, forbidden states) are returned in data, not written into the
+  XML.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is refused (default 100000)
+      durations:
+        type: array
+        items:
+          type: object
+          required:
+          - when
+          additionalProperties: false
+          properties:
+            when:
+              type: object
+              minProperties: 1
+              description: the states it applies to, as forbid/goal predicates (factor values,
+                propositions)
+            min:
+              type: integer
+              minimum: 0
+              description: time units before a transition out of these states may happen (guard)
+            max:
+              type: integer
+              minimum: 0
+              description: time units these states may last (location invariant)
+        description: 'declared durations, for example the BPMN timer wait {"when": {"marking":
+          "Backorder @ [Flow_3]"}, "max": 30}' 
+      forbid:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: states that must never be reached; an A[] not (...) query in data
+      goal:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: goal states; an E<> (...) query in data

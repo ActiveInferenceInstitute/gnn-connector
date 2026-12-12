@@ -1,0 +1,86 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: gnn.model
+factory: gnn_connector.connectors.gnn_model:GnnModelConnector
+family: gnn
+display_name: GNN Markdown model (pinned GNN parser)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Generalized Notation Notation
+  spec_url: https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation
+  license: Apache-2.0
+  verified: true
+  tool_requirements:
+  - name: gnn
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - gnn_connector/gnn_bridge/probe.py
+    - --identity
+    min_version: 5.4.0
+gnn:
+  range: '>=5.4,<7'
+  profiles: [core-2026-12-12]
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L2
+    notes: declarations, connections, canonical tensors, ontology, verbatim extra sections
+  export:
+    level: L2
+    notes: B written canonically with an explicit b_tensor_order
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 120
+    memory_mb: 4096
+    wall_seconds: 300
+inputs:
+- media_type: text/markdown
+  extensions:
+  - .md
+  - .gnn.md
+outputs:
+- media_type: text/markdown
+tests:
+  golden_dir: tests/fixtures/gnn
+  conformance:
+  - gnn-examples
+evidence:
+- source_hash
+- tool_version
+- roundtrip_check
+- loss_report
+notes: The GNN interpreter is located by gnn_connector.gnn_bridge.reader (GNN_CONNECTOR_GNN_PYTHON, .gnn-venv,
+  or current).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        minLength: 1
+        description: file name of the emitted GNN Markdown artifact (export; default model.gnn.md)

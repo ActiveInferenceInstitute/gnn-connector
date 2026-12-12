@@ -1,0 +1,119 @@
+{
+  "cases": {
+    "dot.graph": {
+      "differences": [],
+      "fixture": "tests/corpus/tools/graphviz_appendix_e.dot",
+      "input": [
+        {
+          "hash": "sha256:3b8b731738523d21cfd1d79f69aebc46f0bf0216ac61d452bb693957481347ee",
+          "name": "graphviz_appendix_e.dot"
+        }
+      ],
+      "level": "L1",
+      "outcome": "ok",
+      "stages": [
+        {
+          "artifacts": [],
+          "loss": [
+            {
+              "code": "LOSS-DOT-ATTRIBUTES",
+              "detail": "layout and style attributes not modeled: bb, height, lheight, lp, lwidth, pos, rankdir, width",
+              "severity": "info"
+            }
+          ],
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:e58a563cfad52b01eb8c77ac050f7e0ad41bed9b07df11a9aa90b18cfad2a8bd",
+              "media_type": "text/vnd.graphviz",
+              "name": "model.dot"
+            },
+            {
+              "hash": "sha256:c0b9a2d79c016f8c9b45923b5eb238ecfec28d6d3fc3d20213d0f3ac1908cc92",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss": [],
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "loss": [
+            {
+              "code": "LOSS-DOT-ATTRIBUTES",
+              "detail": "layout and style attributes not modeled: rankdir",
+              "severity": "info"
+            }
+          ],
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "graphml.graph": {
+      "differences": [],
+      "fixture": "tests/corpus/tools/networkx_style_lab.graphml",
+      "input": [
+        {
+          "hash": "sha256:485d83abca9ae36cd599059e4363a5448c97db37e9a1a2963807546a0631c57a",
+          "name": "networkx_style_lab.graphml"
+        }
+      ],
+      "level": "L1",
+      "outcome": "ok",
+      "stages": [
+        {
+          "artifacts": [],
+          "loss": [],
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:eebc3bc084055d93ad18ef9f9aec89cff75740874092b0c271b40e0a6f205023",
+              "media_type": "application/graphml+xml",
+              "name": "model.graphml"
+            },
+            {
+              "hash": "sha256:e982acd8f16a8c079845ed56d86ab8cc031c7b9cd16e74252ee19f8382466708",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss": [],
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "loss": [],
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    }
+  },
+  "refusal": {
+    "artifacts": [],
+    "connector": "dot.graph",
+    "estimate": {
+      "cpu_seconds": 0.0,
+      "memory_mb": 0.0,
+      "nodes": 3
+    },
+    "max_nodes": 1,
+    "model": "sha256:2d7b055bcd7baa253f2688755667b105838f3f17a9a7d28bd8f96d2849f8c421",
+    "operation": "export",
+    "outcome": "refused",
+    "reasons": [
+      "resource estimate {'cpu_seconds': 0.0, 'memory_mb': 0.0, 'nodes': 3} exceeds bounds"
+    ]
+  },
+  "schema": "connector-manuscript-evidence/v1"
+}

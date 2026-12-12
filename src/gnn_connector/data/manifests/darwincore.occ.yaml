@@ -1,0 +1,78 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: darwincore.occ
+factory: gnn_connector.connectors.darwincore:DarwincoreOccConnector
+family: ecology
+display_name: Darwin Core Archive occurrences
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Darwin Core (term list as of 2026-11) and the Darwin Core Text Guide (meta.xml)
+  spec_url: https://github.com/tdwg/dwc/tree/76780447b293d5146f777eb83400c827a1c31dab/docs/text
+  license: CC-BY-4.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  ingest:
+    level: L1
+    notes: occurrences as cells of a declared lat/lon grid (soft assignment from coordinate
+      uncertainty), eventDate as UTC time, verification status as trust tier; absences, extensions,
+      unmapped terms and date precision are loss
+safety_class: S1
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/zip
+  extensions:
+  - .zip
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- spatial_index_hash
+notes: Local Darwin Core Archives only; the GBIF API read (S1, network) is not implemented. The issue
+  proposes S0 for local archives; the planned manifest's S1 is kept until a safety review records
+  the downgrade (GC-SAF-013).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      spatial:
+        type: object
+        description: core.spatial index declaration, {kind latlon_grid, cell_deg, bbox [S, W, N, E]}
+      taxa:
+        type: object
+        description: scientificName -> factor; when given, other taxa are not ingested
+        additionalProperties:
+          type: string
+      factor:
+        type: string
+        description: factor of every occurrence when no taxa map is given (default occurrence)
+      clock:
+        type: object
+        description: core.time clock for eventDate times without an offset (default UTC)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default biodiversity)
+      trust_mapping:
+        type: string
+        description: mapping table for identificationVerificationStatus (default dwc_verification)
+      signed:
+        type: boolean
+        description: whether the archive is signed (unsigned data is capped)
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

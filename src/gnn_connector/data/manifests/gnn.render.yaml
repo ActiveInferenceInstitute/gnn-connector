@@ -1,0 +1,89 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: gnn.render
+factory: gnn_connector.connectors.gnn_render:GnnRenderConnector
+family: gnn
+display_name: GNN's renderers to executable frameworks (12 frameworks)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Generalized Notation Notation render step (gnn.render.process_render)
+  spec_url: https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation
+  license: Apache-2.0 (GNN code since 5.4.0; runs only in the leased child, nothing is copied)
+  verified: true
+  tool_requirements:
+  - name: gnn
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - gnn_connector/gnn_bridge/probe.py
+    - --identity
+    min_version: 5.4.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P4
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  export:
+    level: L0
+    notes: the rendered files and render receipt are GNN's; no fidelity is claimed beyond GNN's receipt
+      (success with artifact identities, or GNN's refusal reason)
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 120
+    memory_mb: 4096
+    wall_seconds: 300
+inputs:
+- media_type: text/markdown
+  extensions:
+  - .md
+outputs:
+- media_type: text/plain
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Renders only; executing the rendered code (gnn.execute) is out of scope. Admission answers from
+  GNN's capability document (gnn capabilities --kinds, GNN 6.0.0 onwards) whether the framework admits
+  the model's kinds; GNN decides at the kind level, so a render can still refuse an admitted model, and
+  GNN's refusal is returned as unsupported. A GNN build without the document leaves admission to the render.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      framework:
+        type: string
+        enum:
+        - pymdp
+        - rxinfer
+        - activeinference_jl
+        - jax
+        - discopy
+        - pytorch
+        - numpyro
+        - stan
+        - bnlearn
+        - cpomdp
+        - thrml
+        - ngclearn
+        description: GNN render framework (default pymdp)

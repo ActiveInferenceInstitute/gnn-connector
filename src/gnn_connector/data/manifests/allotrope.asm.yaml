@@ -1,0 +1,91 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: allotrope.asm
+factory: gnn_connector.connectors.allotrope:AllotropeAsmConnector
+family: life-science
+display_name: Plate-reader results (Allotrope Simple Model JSON) as observations
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Allotrope Simple Model, plate-reader REC/2025/03 and REC/2024/06 (schemas as vendored by
+    allotropy v0.1.152)
+  spec_url: https://github.com/Benchling-Open-Source/allotropy/tree/v0.1.152/src/allotropy/allotrope/schemas/adm/plate-reader
+  license: MIT (allotropy); the ASM schemas' own license is not stated there
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- continuous
+fidelity:
+  ingest:
+    level: L1
+    notes: every plate-reader reading with its units, well and identifiers; binned for mapped
+      quantities, continuous otherwise; device settings and sample roles on the raw block; data
+      cubes, derived data, custom information and readings with errors are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- unit_conversion
+notes: Sources are <well plate>:<location> (plate_1:B1), the container names BPLBinding observation
+  maps use. Plate-reader ASM has no calibration record; the tier is the declared native trust.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      observation_map:
+        type: object
+        description: >-
+          per factor: quantity (fluorescence, absorbance, luminescence, transmittance, mass
+          concentration), discretize (core.discretize declaration), units (registry code),
+          locations (plate:well or well), trust_mapping (CLI --map)
+        additionalProperties:
+          type: object
+          required:
+          - quantity
+          - discretize
+          additionalProperties: false
+          properties:
+            quantity:
+              type: string
+            discretize: {}
+            units:
+              type: string
+            locations:
+              type: array
+              items:
+                type: string
+            trust_mapping:
+              type: string
+      clock:
+        type: object
+        description: core.time clock for measurement times without an offset (default UTC)
+      native_trust:
+        type: string
+        description: declared trust of the instrument (default Declared; bpl mapping)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

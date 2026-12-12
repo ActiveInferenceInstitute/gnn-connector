@@ -1,0 +1,76 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: coq.certificate
+factory: gnn_connector.connectors.coq.connector:CoqCertificateConnector
+family: proof
+display_name: Coq/Rocq well-formedness certificates
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: The Coq Proof Assistant 8.18.0 (standard library)
+  spec_url: https://github.com/rocq-prover/rocq
+  license: LGPL-2.1-only
+  verified: true
+  tool_requirements:
+  - name: coq
+    executables:
+    - coqc
+    version_probe:
+    - coqc
+    - --version
+    version_pattern: version ([0-9.]+)
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L2
+    notes: every normalized tensor (A, B, D, E) exactly, as lists of rationals (Q); lemmas state
+      non-negativity, column sums and leading dimensions (well-formedness only); C, parameters,
+      policy and time are not stated
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-coq
+  extensions:
+  - .v
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Audited against Coq 8.18.0 (docs/audits/coq.certificate.md; the Ubuntu 24.04 package,
+  .github/coq-pin.json pins the version, no download). coqc runs only in leases and stops at the
+  first lemma that does not hold.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      renormalize:
+        type: string
+        enum: [none, last-entry, proportional]
+        description: state the tensors as written (none, default) or after a core.rational policy
+      max_denominator:
+        type: integer
+        minimum: 1
+        description: denominator bound for float tensors without literals (default 1000000)
+      max_entries:
+        type: integer
+        minimum: 1
+        description: tensor entries before the export is refused (default 20000)
+      per_column:
+        type: boolean
+        description: one lemma per column, so a failing column is named (default true)
+      check:
+        type: boolean
+        description: compile the file with coqc after export (default false)

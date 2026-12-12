@@ -1,0 +1,110 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: sosa.observations
+factory: gnn_connector.connectors.rdf.sosa:SosaObservationsConnector
+family: observation
+display_name: SOSA/SSN observations (RDF) as observation streams
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Semantic Sensor Network Ontology / SOSA (W3C Recommendation and OGC 16-079, 2017; w3c/sdw
+    gh-pages f3171647), OWL-Time, QUDT 1.1 and 2; RDF read with rdflib 7.6.0
+  spec_url: https://github.com/w3c/sdw/blob/gh-pages/ssn/integrated/sosa.ttl
+  license: W3C Software and Document License; OGC Software License (ontology); BSD-3-Clause (rdflib)
+  verified: true
+  tool_requirements:
+  - name: rdf
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('rdflib'))
+    min_version: 7.6.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: sosa:Observation results of declared observed properties binned with declared strategies;
+      result or phenomenon time through the time service; QUDT units converted when declared;
+      undeclared properties, actuations and samplings are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/turtle
+  extensions:
+  - .ttl
+- media_type: application/n-triples
+  extensions:
+  - .nt
+- media_type: application/rdf+xml
+  extensions:
+  - .rdf
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- loss_report
+notes: Turtle and N-Triples are read in process; RDF/XML through the pinned rdflib (.github/rdf-pin.json,
+  ./run.sh tool-env rdf) in a lease.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      property_map:
+        type: object
+        description: '{observed property IRI: {factor, discretize, units?}}: the modalities; a
+          core.discretize strategy per property (numbers binned, text and booleans through ordinal
+          labels)'
+      unit_map:
+        type: object
+        description: '{QUDT unit IRI: UCUM code}: units of results, converted to a factor''s declared
+          units'
+      time_basis:
+        enum:
+        - result
+        - phenomenon
+        description: which time stamps a record (default result, falling back to the phenomenon
+          instant or interval end)
+      format:
+        enum:
+        - turtle
+        - nt
+        - xml
+        description: input syntax (default from the file extension, else sniffed)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      trust_mapping:
+        type: string
+        description: trust mapping table of the profile (default generic)
+      native_trust:
+        type: string
+        description: native trust level of the data (default T0)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration (zone of stamps without an offset, drift)
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

@@ -1,0 +1,63 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: rocrate.package
+factory: gnn_connector.connectors.rocrate.connector:RoCrateConnector
+family: provenance
+display_name: RO-Crate 1.1 package
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: RO-Crate 1.1
+  spec_url: https://w3id.org/ro/crate/1.1
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P5
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  export:
+    level: L0
+    notes: files with hashes plus CreateAction provenance
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/ld+json
+evidence:
+- attestation
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        description: crate name (default the model name)
+      description:
+        type: string
+      license:
+        type: string
+        description: SPDX identifier of the crate's license
+      attestations:
+        type: array
+        items:
+          type: object
+        description: attestation records to include as CreateAction provenance
+      artifacts:
+        x-python-type: list[Artifact]
+        description: produced files to list in the crate beside the CIR

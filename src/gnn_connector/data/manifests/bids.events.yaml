@@ -1,0 +1,98 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: bids.events
+factory: gnn_connector.connectors.bids.events:BidsEventsConnector
+family: neuro-behavior
+display_name: BIDS task events (events.tsv)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Brain Imaging Data Structure 1.11.2 (schema 2.0.0), task events
+  spec_url: https://github.com/bids-standard/bids-specification/tree/v1.11.2/src/schema
+  license: CC-BY-4.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+fidelity:
+  ingest:
+    level: L1
+    notes: selected rows as time steps; mapped columns as categorical observations and actions
+      (numeric columns discretized and declared); onsets as UTC times; unmapped columns, rows
+      and HED annotations are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/tab-separated-values
+  extensions:
+  - .tsv
+- media_type: application/json
+  extensions:
+  - .json
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- surprise
+- trace_log_likelihood
+notes: Reads one events table, or a raw dataset through its dataset_description.json and the
+  dataset param. Never reads imaging data. The log-likelihood is the evidence of the mapped
+  outcomes given the actions under the model, per run and summed per participant.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      observation_map:
+        type: object
+        description: >-
+          trial mapping (CLI --map): observations and actions, each factor -> {column,
+          levels (list or {value: index}) | discretize (core.discretize declaration), units};
+          optional trials {column, values} selecting the rows that are trials
+        properties:
+          observations:
+            type: object
+          actions:
+            type: object
+          trials:
+            type: object
+      dataset:
+        x-python-type: str | Path
+        description: root of the BIDS dataset whose dataset_description.json is the input
+      sidecar:
+        type: object
+        description: the events.json object of a single events table (columns, Levels, Units)
+      epoch:
+        type: string
+        description: UTC time of onset 0 when the run has no acq_time (default 1970-01-01T00:00:00Z)
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model whose runs are filtered exactly (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default task_events)
+      trust_mapping:
+        type: string
+        description: mapping table of the trust profile (default task_events)
+      native_trust:
+        type: string
+        description: native trust of the events (default task_software)
+      signed:
+        type: boolean
+        description: whether the files are signed (unsigned data is capped)
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:autoprotocol.schema.json",
+  "title": "Autoprotocol: the subset autoprotocol.json writes",
+  "description": "Transcribed from the Autoprotocol Standard Changes specification (github.com/autoprotocol/ASCs, Specification/, commit cd82b48994b69e695dfde0a6c275526d4318fd5d): Refs/container_refs.md, Definitions/types.md (Container, Aliquot, Quantity as value:unit strings), Definitions/units.md, and the instructions liquid_handle, incubate, spectrophotometry and measure_mass. Autoprotocol publishes no JSON Schema; this one covers only what the exporter emits, field by field as specified (Option<T> fields are optional).",
+  "type": "object",
+  "required": ["refs", "instructions"],
+  "additionalProperties": false,
+  "properties": {
+    "refs": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/ref"}
+    },
+    "instructions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/liquid_handle"},
+          {"$ref": "#/$defs/incubate"},
+          {"$ref": "#/$defs/spectrophotometry"},
+          {"$ref": "#/$defs/measure_mass"}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "container": {"type": "string", "pattern": "^[^/]+$"},
+    "aliquot": {"type": "string", "pattern": "^[^/]+/[A-Za-z0-9]+$"},
+    "volume": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?:(liter|milliliter|microliter|nanoliter)$"},
+    "time": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:(day|hour|minute|second|millisecond)$"},
+    "temperature": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?:(celsius|kelvin)$"},
+    "length": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:(meter|millimeter|micrometer|nanometer)$"},
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "new": {"type": "string"},
+        "store": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {"enum": ["cold_80", "cold_20", "cold_4", "ambient", "warm_30", "warm_37"]}
+          }
+        },
+        "discard": {"type": "boolean"},
+        "cover": {"type": "string"}
+      },
+      "allOf": [
+        {"oneOf": [{"required": ["id"]}, {"required": ["new"]}]},
+        {"not": {"required": ["store", "discard"]}}
+      ]
+    },
+    "liquid_handle": {
+      "type": "object",
+      "required": ["op", "locations"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "liquid_handle"},
+        "locations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "location": {"$ref": "#/$defs/aliquot"},
+              "transports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {"volume": {"$ref": "#/$defs/volume"}}
+                }
+              }
+            }
+          }
+        },
+        "mode": {"enum": ["air_displacement", "dispense", "positive_displacement"]}
+      }
+    },
+    "incubate": {
+      "type": "object",
+      "required": ["op", "object", "where", "duration", "shaking"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "incubate"},
+        "object": {"$ref": "#/$defs/container"},
+        "where": {"enum": ["cold_20", "cold_4", "ambient", "warm_37"]},
+        "duration": {"$ref": "#/$defs/time"},
+        "shaking": {"type": "boolean"},
+        "co2_percent": {"type": "number"},
+        "target_temperature": {"$ref": "#/$defs/temperature"}
+      }
+    },
+    "spectrophotometry": {
+      "type": "object",
+      "required": ["op", "dataref", "object", "groups"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "spectrophotometry"},
+        "dataref": {"type": "string"},
+        "object": {"$ref": "#/$defs/container"},
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["mode", "mode_params"],
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {"const": "absorbance"},
+                  "mode_params": {
+                    "type": "object",
+                    "required": ["wells", "wavelength"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "wells": {"type": "array", "items": {"$ref": "#/$defs/aliquot"}},
+                      "wavelength": {"type": "array", "items": {"$ref": "#/$defs/length"}}
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["mode", "mode_params"],
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {"const": "fluorescence"},
+                  "mode_params": {
+                    "type": "object",
+                    "required": ["wells", "excitation", "emission"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "wells": {"type": "array", "items": {"$ref": "#/$defs/aliquot"}},
+                      "excitation": {"type": "array", "items": {"$ref": "#/$defs/band"}},
+                      "emission": {"type": "array", "items": {"$ref": "#/$defs/band"}}
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "band": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "shortpass": {"$ref": "#/$defs/length"},
+        "longpass": {"$ref": "#/$defs/length"},
+        "ideal": {"$ref": "#/$defs/length"}
+      }
+    },
+    "measure_mass": {
+      "type": "object",
+      "required": ["op", "object", "dataref"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "measure_mass"},
+        "object": {"$ref": "#/$defs/container"},
+        "dataref": {"type": "string"}
+      }
+    }
+  }
+}

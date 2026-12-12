@@ -1,0 +1,100 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: sbol.design
+factory: gnn_connector.connectors.sbol.connector:SbolDesignConnector
+family: life-science
+display_name: SBOL 3 genetic designs
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SBOL 3.1.0 (Synthetic Biology Open Language)
+  spec_url: https://sbolstandard.org/datamodel-specification/
+  license: MIT (pySBOL3)
+  verified: true
+  tool_requirements:
+  - name: sbol
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('sbol3'))
+    version_pattern: ^(\d+\.\d+\.\d+)
+    min_version: 1.2.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: components, features, interactions (SBO roles as edges) and constraints as a
+      structural CIR; design alternatives as one action variable; sequences as metadata
+  export:
+    level: L0
+    notes: belief annotations onto the alternatives of a given design document (N-Triples);
+      the design's own triples are written back unchanged
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/rdf+xml
+  extensions:
+  - .xml
+  - .rdf
+- media_type: application/n-triples
+  extensions:
+  - .nt
+- media_type: text/turtle
+  extensions:
+  - .ttl
+- media_type: application/ld+json
+  extensions:
+  - .jsonld
+outputs:
+- media_type: application/n-triples
+  extensions:
+  - .nt
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: RDF/XML and N-Triples are read in this process; Turtle and JSON-LD are converted by
+  pySBOL3 in the pinned sbol tool (./run.sh tool-env sbol), which also validates documents.
+tests:
+  golden_dir: tests/fixtures/sbol.design
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      alternatives:
+        type: array
+        items:
+          type: string
+        description: displayIds or IRIs of the components that are the design alternatives
+          (default the variants of combinatorial derivations, else the root composite designs)
+      design:
+        x-python-type: bytes | str
+        description: the SBOL document to annotate (export)
+      design_name:
+        type: string
+        description: file name of the design, whose extension selects its format (default the
+          format is recognized from the content)
+      beliefs:
+        type: object
+        additionalProperties:
+          type: number
+          minimum: 0
+          maximum: 1
+        description: belief per design alternative (displayId or IRI) to annotate (export)

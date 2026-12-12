@@ -1,0 +1,16 @@
+# Trust profile for process event logs (XES/OCEL). Logs exported from a system of
+# record are corroborated by that system, so unsigned records may reach T1; the
+# review threshold is 3 nats (predictive probability below about 0.05).
+# Constants are design choices, not calibrated values (SPEC 10.6).
+profile: event-log
+tiers:
+  T0: {z: 0.35, k: 8.0}
+  T1: {z: 0.75, k: 2.0}
+  T2: {z: 1.00, k: 1.0}
+caps:
+  unsigned_max_tier: T1
+  require_signatures: false
+  anomaly_surprise_threshold_nats: 3.0
+mappings:
+  xes: {declared: T0, system_of_record: T1, signed_export: T2}
+  generic: {T0: T0, T1: T1, T2: T2}

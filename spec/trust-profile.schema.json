@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:trust-profile.schema.json",
+  "title": "Trust profile (SPEC 10, Appendix D)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "tiers",
+    "caps"
+  ],
+  "properties": {
+    "profile": {
+      "type": "string"
+    },
+    "tiers": {
+      "type": "object",
+      "required": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^T[0-2]$": {
+          "type": "object",
+          "required": [
+            "z",
+            "k"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "z": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "k": {
+              "type": "number",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "caps": {
+      "type": "object",
+      "required": [
+        "unsigned_max_tier",
+        "anomaly_surprise_threshold_nats"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "unsigned_max_tier": {
+          "enum": [
+            "T0",
+            "T1",
+            "T2"
+          ]
+        },
+        "require_signatures": {
+          "type": "boolean"
+        },
+        "anomaly_surprise_threshold_nats": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "mappings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "enum": [
+            "T0",
+            "T1",
+            "T2"
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# Default trust profile. Constants are SPEC 10.3/10.4 design placeholders, not
+# calibrated values; fit them with gnn_connector.trust.precision.calibrate_z.
+profile: default
+tiers:
+  T0: {z: 0.35, k: 8.0}
+  T1: {z: 0.75, k: 2.0}
+  T2: {z: 1.00, k: 1.0}
+caps:
+  unsigned_max_tier: T0
+  require_signatures: false
+  anomaly_surprise_threshold_nats: 6.0
+mappings:
+  bpl: {Declared: T0, Calibrated: T1, Verified: T2}
+  stix_confidence: {"0-29": T0, "30-69": T1, "70-100": T2}
+  c2pa: {unverified: T0, valid_signature: T1, valid_signature_trusted_issuer: T2}
+  generic: {T0: T0, T1: T1, T2: T2}

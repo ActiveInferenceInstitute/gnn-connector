@@ -1,0 +1,57 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: uml.xmi.statemachine
+factory: gnn_connector.connectors.uml_xmi_statemachine:UmlXmiStatemachineConnector
+family: process
+display_name: UML 2 state machines (XMI)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OMG UML 2.5.1 state machines, XMI 2.5.1 (Eclipse UML2 5.0.0 serialization)
+  spec_url: https://www.omg.org/spec/UML/2.5.1/
+  license: Eclipse UML2 metamodel EPL-2.0 (read for element and attribute names)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- factored
+- hierarchical
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: regions, states, final states, initial, history and pass-through pseudostates, triggers as
+      actions; behaviours, guards, deferred events, invariants and vendor extensions are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xmi+xml
+  extensions:
+  - .uml
+  - .xmi
+evidence:
+- source_hash
+- loss_report
+notes: Import only. Behaviours and constraints are never evaluated; XML is parsed with DTDs and
+  entities forbidden.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      machine:
+        type: string
+        description: name or xmi:id of the state machine to read (default the first in the document)
+      transition_names_as_events:
+        type: boolean
+        description: read a transition's name as its event when it has no trigger (diagram-style
+          models); by default such a transition is a completion transition

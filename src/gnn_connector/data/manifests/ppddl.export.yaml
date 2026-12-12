@@ -1,0 +1,69 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: ppddl.export
+factory: gnn_connector.connectors.pddl.ppddl:PpddlExportConnector
+family: planning
+display_name: PPDDL probabilistic planning tasks (exact probabilities from B)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PPDDL 1.0 (Younes and Littman, 2004) as read by mdpsim (probabilistic effects and initial states)
+  spec_url: https://github.com/hlsyounes/mdpsim
+  license: mdpsim Apache-2.0 (grammar read, not vendored)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- structural
+- nonstationary
+fidelity:
+  export:
+    level: L2
+    notes: one operator per (joint action, source state) with (probabilistic p e ...) outcomes equal to
+      B exactly (rationals); probabilistic initial state equal to D; observations not representable
+      (LOSS-PPDDL-OBSERVABILITY), the goal from preferred observations
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/plain
+  extensions:
+  - .ppddl
+  - .pddl
+tests:
+  golden_dir: tests/fixtures/ppddl.export
+evidence:
+- source_hash
+- loss_report
+notes: Export only; validate_target checks structurally that every outcome list sums to exactly 1 (no
+  maintained PPDDL planner is pinned).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      goal:
+        type: string
+        description: goal as factor=value pairs (value labels), comma-separated (default the states
+          where every preferred observation is the most likely one)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is unsupported (default 4096)
+      renormalize:
+        type: string
+        enum:
+        - exact
+        - last-entry
+        - proportional
+        description: core.rational policy for columns of B and D that do not sum to exactly 1
+          (default exact, which refuses them)

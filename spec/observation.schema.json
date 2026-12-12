@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:observation.schema.json",
+  "title": "Observation record (SPEC 10.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "obs_version",
+    "time",
+    "factor",
+    "value",
+    "raw",
+    "trust",
+    "provenance_ref",
+    "connector",
+    "record_id"
+  ],
+  "properties": {
+    "obs_version": {
+      "const": "0.1"
+    },
+    "record_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "time_source": {
+      "enum": [
+        "system",
+        "instrument",
+        "simulation",
+        "declared"
+      ]
+    },
+    "factor": {
+      "type": "string"
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "index"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "categorical"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "probabilities": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "description": "soft binning (core.discretize): probability of each category"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "vector"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "continuous"
+            },
+            "vector": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "raw": {
+      "type": "object",
+      "required": [
+        "hash"
+      ],
+      "properties": {
+        "hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "units": {
+          "type": "string"
+        },
+        "magnitude": {
+          "type": "number"
+        },
+        "clock_correction_s": {
+          "type": "number",
+          "description": "seconds subtracted for the declared clock drift (core.time)"
+        }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "required": [
+        "tier",
+        "signed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "enum": [
+            "T0",
+            "T1",
+            "T2"
+          ]
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "capped_from": {
+          "enum": [
+            "T0",
+            "T1",
+            "T2"
+          ]
+        }
+      }
+    },
+    "surprise_nats": {
+      "type": "number"
+    },
+    "review_flag": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string"
+    },
+    "provenance_ref": {
+      "type": "string"
+    },
+    "connector": {
+      "type": "string"
+    },
+    "time_step": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "step index under the declared time discretization (core.time)"
+    }
+  }
+}

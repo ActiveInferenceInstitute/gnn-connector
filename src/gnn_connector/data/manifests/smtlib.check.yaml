@@ -1,0 +1,111 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: smtlib.check
+factory: gnn_connector.connectors.smtlib.connector:SmtlibCheckConnector
+family: verification
+display_name: SMT-LIB 2.6 certificates checked by z3 and cvc5
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SMT-LIB 2.6 (z3 5.4.1, cvc5 1.4.2)
+  spec_url: https://github.com/cvc5/cvc5
+  license: MIT (z3), BSD-3-Clause (cvc5)
+  verified: true
+  tool_requirements:
+  - name: z3
+    executables:
+    - z3
+    version_probe:
+    - z3
+    - --version
+    version_pattern: Z3 version ([0-9.]+)
+  - name: cvc5
+    executables:
+    - cvc5
+    version_probe:
+    - cvc5
+    - --version
+    version_pattern: cvc5 ([0-9.]+)
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L2
+    notes: every normalized tensor (A, B, D, E) exactly as written (rational constants); bounded
+      reachability and feasibility masks on the support LTS (runs, not probabilities); C and
+      continuous parameters are not certified
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/smt2
+  extensions:
+  - .smt2
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Audited against SMT-LIB 2.6 as accepted by z3 5.4.1 and cvc5 1.4.2 in strict parsing mode
+  (docs/audits/smtlib.check.md). Both solvers run only in leases; validate_target requires that
+  they agree. Solver models come back as tensor columns or CIR trace annotations.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      checks:
+        type: array
+        description: problems to write (default all - stochastic, reachability, mask)
+        items:
+          type: string
+          enum: [stochastic, reachability, mask]
+      horizon:
+        type: integer
+        minimum: 0
+        maximum: 200
+        description: unrolling depth of the bounded checks (default the model horizon, else 10)
+      mask:
+        type: array
+        description: forbidden (state, action) pairs of the feasibility mask, as factor and control
+          digits, e.g. [{"state":[2],"action":[0]}] (default none - every action admissible)
+        items:
+          type: object
+          additionalProperties: false
+          required: [state, action]
+          properties:
+            state:
+              type: array
+              items:
+                type: integer
+                minimum: 0
+            action:
+              type: array
+              items:
+                type: integer
+                minimum: 0
+      renormalize:
+        type: string
+        enum: [none, last-entry, proportional]
+        description: certify the tensors as written (none, default) or after a core.rational policy
+      max_denominator:
+        type: integer
+        minimum: 1
+        description: denominator bound for float tensors without literals (default 1000000)
+      max_states:
+        type: integer
+        minimum: 1
+        description: support LTS states before the bounded checks are unsupported (default 4096)
+      check:
+        type: boolean
+        description: run z3 and cvc5 on every problem after export and attach witness runs as trace
+          annotations (default false)

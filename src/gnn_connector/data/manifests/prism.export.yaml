@@ -1,0 +1,96 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: prism.export
+factory: gnn_connector.connectors.prism.connector:PrismExportConnector
+family: verification
+display_name: PRISM language (DTMC/MDP/POMDP) with properties
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PRISM probabilistic model checker, PRISM language (4.11)
+  spec_url: https://github.com/prismmodelchecker/prism
+  license: GPL-2.0-only
+  verified: true
+  tool_requirements:
+  - name: prism
+    executables:
+    - prism
+    version_probe:
+    - prism
+    - -version
+    version_pattern: PRISM version ([0-9.]+)
+    min_version: '4.11'
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L2
+    notes: B and D exactly (exact rationals; PRISM -exact rebuilds the same matrix); A exact as
+      observables or augmented observation variables in a pomdp, labels and the preference reward
+      otherwise; C as the shifted expected-preference reward; policy, EFE and time nodes dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-prism
+  extensions:
+  - .prism
+  - .nm
+  - .pm
+- media_type: text/x-prism-properties
+  extensions:
+  - .props
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Audited against PRISM 4.11 (docs/audits/prism.export.md; pinned binary release,
+  .github/prism-pin.json). PRISM runs only in leases (validate_target, export check=true);
+  property results come back as CIR value annotations. Learning, continuous and hybrid models
+  are unsupported.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      model_type:
+        type: string
+        enum: [auto, dtmc, mdp, pomdp]
+        description: PRISM model type (default auto - dtmc without actions, mdp with them)
+      layout:
+        type: string
+        enum: [factored, flat]
+        description: one PRISM variable per hidden-state factor (factored, default) or one over the
+          joint index of cir.factor.flatten (flat)
+      renormalize:
+        type: string
+        enum: [exact, last-entry, proportional]
+        description: core.rational policy for columns that do not sum to exactly 1 (default exact
+          - refuse)
+      max_denominator:
+        type: integer
+        minimum: 1
+        description: denominator bound for float tensors without literals (default 1000000)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states before the export is unsupported (default 4096)
+      max_branches:
+        type: integer
+        minimum: 1
+        description: probabilistic branches in the generated model before it is unsupported
+          (default 200000)
+      check:
+        type: boolean
+        description: run the pinned PRISM after export (validate_target) and attach the property
+          results to the returned CIR as value annotations (default false)

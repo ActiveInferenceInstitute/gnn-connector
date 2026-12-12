@@ -1,0 +1,101 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: arviz.posterior
+factory: gnn_connector.connectors.posterior:ArvizPosteriorConnector
+family: pgm
+display_name: ArviZ InferenceData posteriors
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: ArviZ InferenceData schema (arviz 0.22 schema specification), NetCDF4 through netCDF4 1.7.5
+  spec_url: https://github.com/arviz-devs/arviz/blob/v0.22.0/doc/source/schema/schema.md
+  license: Apache-2.0 (ArviZ, xarray); MIT (netCDF4)
+  verified: true
+  tool_requirements:
+  - name: arviz
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('netCDF4'))
+    min_version: 1.7.5.1.post1
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  ingest:
+    level: L2
+    notes: posterior variables matched by name (name_map, GNN's renderer names, the same name) to CIR
+      tensors and variables of the same element shape; summaries (mean, sd, quantiles, split R-hat) and a
+      calibration summary per match; Dirichlet sufficient statistics as a learning update under a new
+      model hash
+safety_class: S0
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 60
+    memory_mb: 2048
+    wall_seconds: 120
+inputs:
+- media_type: application/x-netcdf
+  extensions:
+  - .nc
+outputs:
+- media_type: application/json
+  extensions:
+  - .json
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: NetCDF is read only in the pinned arviz tool environment (.tools/arviz, ./run.sh tool-env arviz), in a
+  lease, with netCDF4; nothing is unpickled. Zarr stores are not read. The model passed in is never changed.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      model_cir:
+        x-python-type: CIRGraph
+        description: the model whose tensors and variables the posterior estimates (CLI --model)
+      name_map:
+        type: object
+        additionalProperties:
+          type: string
+        description: posterior variable name -> CIR tensor or variable name
+      groups:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        description: groups to summarize (default [posterior]); only posterior variables are matched
+      update:
+        type: boolean
+        description: return a copy of the model with the posterior means and Dirichlet concentrations
+          (default true)
+      r_hat_threshold:
+        type: number
+        exclusiveMinimum: 1
+        description: split R-hat above which a variable gets a warning (default 1.01)
+      max_bytes:
+        type: integer
+        minimum: 1
+        description: largest file accepted (default 256 MiB)

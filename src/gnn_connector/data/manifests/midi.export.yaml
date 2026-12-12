@@ -1,0 +1,118 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: midi.export
+factory: gnn_connector.connectors.midi_export:MidiExportConnector
+family: semantic
+display_name: Belief trajectories as Standard MIDI Files (sonification)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Standard MIDI Files 1.0 (format 1), General MIDI percussion channel
+  spec_url: https://pypi.org/project/mido/
+  license: MIT (reference reader mido, consulted only)
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L0
+    notes: factors as channels, values as pitches, probabilities as velocities, surprise as percussion
+      accents, time steps as ticks; the mapping is declared and attested; the model itself is not encoded
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: audio/midi
+  extensions:
+  - .mid
+- media_type: application/json
+evidence:
+- loss_report
+- mapping_profile
+notes: Byte-level deterministic output, checked by an in-repo reader (validate_target). Does not
+  duplicate GNN's audio step, which renders sound in process with its own libraries.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      beliefs:
+        type: object
+        additionalProperties:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+        description: factor -> one probability distribution per time step (a given trajectory)
+      surprise:
+        type: array
+        items:
+          type: number
+        description: surprise in nats per time step, with beliefs
+      observations:
+        type: array
+        description: a session trace, one observation (index or label) per step, filtered through the
+          model's single-factor filter
+      actions:
+        type: array
+        description: the action (index, or null) taken before each observation's step
+      factor:
+        type: string
+        description: hidden-state factor to filter (default the first with a matching B)
+      base_note:
+        type: integer
+        minimum: 0
+        maximum: 127
+        description: MIDI note of a factor's first value (default 60)
+      scale:
+        type: array
+        items:
+          type: integer
+          minimum: 0
+          maximum: 11
+        description: increasing semitone offsets, repeated by octave (default [0, 2, 4, 7, 9])
+      ticks_per_step:
+        type: integer
+        minimum: 1
+        description: ticks per time step (default 480)
+      division:
+        type: integer
+        minimum: 1
+        maximum: 32767
+        description: ticks per quarter note in the header (default 480)
+      tempo_bpm:
+        type: integer
+        minimum: 1
+        maximum: 1000
+        description: quarter notes per minute (default 120)
+      min_probability:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: values below this probability are silent (default 0.05)
+      accent_note:
+        type: integer
+        minimum: 0
+        maximum: 127
+        description: percussion key of surprise accents on channel 9 (default 42)
+      accent_threshold:
+        type: number
+        minimum: 0
+        description: surprise in nats at which a step is accented (default 3.0)
+      accent_ceiling:
+        type: number
+        exclusiveMinimum: 0
+        description: surprise in nats that maps to velocity 127 (default 10.0)

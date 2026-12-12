@@ -1,0 +1,74 @@
+# BPMN agentic profile (SPEC 22.3). Same node classification as
+# bpmn.skeleton, but the model comes from BPMN token semantics (a labeled
+# workflow net): parallel branches interleave exactly, so they lose nothing.
+# Parameters are part of the profile hash recorded in attestations.
+mapping_profile: bpmn.agentic
+version: "0.1.0"
+description: "Token semantics with controllable exclusive splits; completion is preferred."
+parameters:
+  semantics: token
+  controllable: true
+  observation_noise: 0.02
+  completion_preference: 2.0
+  max_states: 512
+rules:
+  - id: R-TASK-STATE
+    priority: 10
+    match: {node_kind: Process}
+    emit: {marking: true, split: deterministic}
+    loss_codes: []
+  - id: R-START-STATE
+    priority: 20
+    match: {node_kind: Event, variant: start}
+    emit: {marking: true, initial: true, split: deterministic}
+    loss_codes: []
+  - id: R-END-STATE
+    priority: 20
+    match: {node_kind: Event, variant: end}
+    emit: {marking: true, absorbing: true}
+    loss_codes: []
+  - id: R-EVENT-STATE
+    priority: 10
+    match: {node_kind: Event}
+    emit: {marking: true, split: deterministic}
+    loss_codes: []
+  - id: R-XOR-ACTION
+    priority: 20
+    match: {node_kind: Control, variant: exclusive}
+    emit: {marking: true, split: by_action, branches: "{{ out_degree }}"}
+    loss_codes: []
+  - id: R-PARALLEL
+    priority: 20
+    match: {node_kind: Control, variant: parallel}
+    emit: {marking: true, split: uniform}
+    loss_codes: []
+  - id: R-INCLUSIVE
+    priority: 20
+    match: {node_kind: Control, variant: inclusive}
+    emit: {marking: true, split: uniform}
+    loss_codes: [LOSS-BPMN-INCLUSIVE-APPROX]
+  - id: R-EVENT-GATEWAY
+    priority: 20
+    match: {node_kind: Control, variant: event}
+    emit: {marking: true, split: uniform}
+    loss_codes: [LOSS-BPMN-EVENT-GATEWAY-APPROX]
+  - id: R-COMPLEX
+    priority: 20
+    match: {node_kind: Control, variant: complex}
+    emit: {marking: true, split: uniform}
+    loss_codes: [LOSS-BPMN-COMPLEX-GATEWAY]
+  - id: R-LANE
+    priority: 10
+    match: {node_kind: Agent}
+    emit: {agent: true}
+    loss_codes: []
+  - id: R-ANNOTATION
+    priority: 10
+    match: {node_kind: Annotation}
+    emit: {annotation: true}
+    loss_codes: []
+  - id: R-DATA
+    priority: 10
+    match: {node_kind__in: [Artifact, Resource]}
+    emit: {data: true}
+    loss_codes: [LOSS-BPMN-DATA-UNMODELED]

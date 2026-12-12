@@ -1,0 +1,79 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: storm.check
+factory: gnn_connector.connectors.storm.connector:StormCheckConnector
+family: verification
+display_name: Storm model checking and POMDP belief analysis
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Storm probabilistic model checker (2.0.0)
+  spec_url: https://github.com/moves-rwth/storm
+  license: GPL-3.0-only
+  verified: false
+  tool_requirements:
+  - name: storm
+    executables:
+    - storm
+    version_probe:
+    - storm
+    - --version
+    version_pattern: Storm ([0-9.]+)
+    min_version: 2.0.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L0
+    notes: no claim on the model, which prism.export or jani.model writes; Storm's values come
+      back as value annotations (POMDP lower and upper bounds in the note) and MDP schedulers as
+      strategy annotations over CIR state and action values
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-prism
+  extensions:
+  - .prism
+- media_type: application/json
+  extensions:
+  - .jani
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Storm publishes no Linux binary and could not be built or installed here; command lines and
+  output shapes were audited from Storm's sources (docs/audits/storm.check.md) and are tested
+  against synthetic outputs in those shapes. Without storm (and storm-pomdp for POMDPs) on PATH,
+  every direction is unavailable.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      format:
+        type: string
+        enum: [prism, jani]
+        description: the artifact Storm reads (default prism - prism.export; jani - jani.model)
+      model_type:
+        type: string
+        enum: [auto, dtmc, mdp, pomdp]
+        description: passed to the exporter (pomdp needs format prism and storm-pomdp)
+      layout:
+        type: string
+        enum: [factored, flat]
+        description: passed to the exporter
+      renormalize:
+        type: string
+        enum: [exact, last-entry, proportional]
+        description: passed to the exporter

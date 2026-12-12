@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:attestation.schema.json",
+  "title": "Attestation record (SPEC 5.9, Appendix C)",
+  "type": "object",
+  "required": [
+    "attestation_version",
+    "attestation_id",
+    "connector",
+    "operation",
+    "inputs",
+    "outputs",
+    "outcome",
+    "config_hash",
+    "seed",
+    "time"
+  ],
+  "properties": {
+    "attestation_version": {
+      "const": "0.1"
+    },
+    "attestation_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "connector": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "manifest_hash"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "manifest_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "operation": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "hash"
+        ]
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "hash"
+        ]
+      }
+    },
+    "outcome": {
+      "enum": [
+        "ok",
+        "ok_with_warnings",
+        "unsupported",
+        "unavailable",
+        "refused",
+        "failed"
+      ]
+    },
+    "loss_summary": {
+      "type": "object"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version"
+        ]
+      }
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "time": {
+      "type": "object",
+      "required": [
+        "utc",
+        "source"
+      ],
+      "properties": {
+        "utc": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "timing_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "trust_constants": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "leases": {
+      "type": "array"
+    },
+    "redactions": {
+      "type": "array"
+    },
+    "loss_level": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Typed evidence records (prov/evidence.py); absent kinds are omitted.",
+      "properties": {
+        "mapping_profile": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "trust_profile": {
+          "type": "string"
+        },
+        "trust_profile_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "approval": {
+          "type": "object",
+          "properties": {
+            "artifact_hash": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "gnn_validation": {
+          "type": "object",
+          "required": [
+            "outcome"
+          ],
+          "properties": {
+            "outcome": {
+              "enum": [
+                "ok",
+                "ok_with_warnings",
+                "unsupported",
+                "unavailable",
+                "refused",
+                "failed"
+              ]
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "gnn_validated": {
+          "type": "boolean"
+        },
+        "model_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "unit_conversions": {
+          "type": "object",
+          "required": [
+            "registry",
+            "count",
+            "conversions"
+          ],
+          "properties": {
+            "registry": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "conversions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to",
+                  "factor",
+                  "offset"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "factor": {
+                    "type": "number"
+                  },
+                  "offset": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "discretization": {
+          "type": "object",
+          "description": "core.discretize strategies by factor, core.time clock and time steps, by hash",
+          "properties": {
+            "values": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "strategy",
+                  "hash"
+                ],
+                "properties": {
+                  "strategy": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                }
+              }
+            },
+            "clock": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "time_steps": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

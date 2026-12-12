@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:capability-catalog.schema.json",
+  "title": "Connector capability catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "catalog_hash", "connectors"],
+  "properties": {
+    "schema": {"const": "gnn-connector-capabilities/v1"},
+    "catalog_hash": {"$ref": "#/$defs/hash"},
+    "ownership": {
+      "type": "object",
+      "required": ["graph_id", "moves", "order", "agents", "unowned_actions", "unowned_observations", "unowned_preferences"],
+      "additionalProperties": false,
+      "properties": {
+        "graph_id": {"$ref": "#/$defs/hash"},
+        "moves": {"enum": ["simultaneous", "sequential"]},
+        "order": {"$ref": "#/$defs/names"},
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["node_id", "name", "team", "actions", "observations", "preferences"],
+            "additionalProperties": false,
+            "properties": {
+              "node_id": {"type": "string"},
+              "name": {"type": "string"},
+              "team": {"type": ["string", "null"]},
+              "actions": {"$ref": "#/$defs/names"},
+              "observations": {"$ref": "#/$defs/names"},
+              "preferences": {"$ref": "#/$defs/names"}
+            }
+          }
+        },
+        "unowned_actions": {"$ref": "#/$defs/names"},
+        "unowned_observations": {"$ref": "#/$defs/names"},
+        "unowned_preferences": {"$ref": "#/$defs/names"}
+      }
+    },
+    "connectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["manifest", "manifest_hash", "safety_by_direction"],
+        "additionalProperties": false,
+        "properties": {
+          "manifest": {"$ref": "urn:aii:gnn-connector:schema:connector-manifest.schema.json"},
+          "manifest_hash": {"$ref": "#/$defs/hash"},
+          "safety_by_direction": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"enum": ["import", "export", "ingest", "step", "lower", "dispatch"]},
+            "additionalProperties": {"enum": ["S0", "S1", "S2"]}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "names": {"type": "array", "items": {"type": "string"}},
+    "hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,128 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: c2sim.message
+factory: gnn_connector.connectors.c2sim_message:C2SimMessageConnector
+family: exercise
+display_name: C2SIM messages (simulation and exercise only)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: C2SIM (SISO-STD-019-2020 / OpenC2SIM C2SIM_SMX_LOX.xsd 1.1)
+  spec_url: https://github.com/OpenC2SIM/C2SIMArtifacts
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+- P3
+- P4
+directions:
+- import
+- ingest
+- export
+- dispatch
+model_kinds:
+- flat
+- factored
+- multi_agent
+fidelity:
+  import:
+    level: L1
+    notes: initialization and orders in the C2SIM 1.1 XSD's structure (Units and other entities,
+      ForceSide names, GeodeticCoordinate via spatial index, OperationalStatusCode priors,
+      ManeuverWarfareTask actions); dynamics, rules of engagement, relative locations and
+      non-exercise system messages are declared loss
+  ingest:
+    level: L1
+    notes: PositionReportContent, TaskStatus and ObservationReportContent to trust-tiered
+      observation records stamped with each TimeOfObservation via core.time, optional
+      core.spatial index; observation subjects and confidence levels are declared loss
+  export:
+    level: L1
+    notes: initial-state beliefs (D) as an Unclassified ReportBody that validates against the
+      vendored C2SIM 1.1 XSD, one observation per state with its probability as ConfidenceLevel;
+      A, B and C tensors and the dynamics stay GNN-side
+  dispatch:
+    level: L1
+    notes: S2-gated simulation-only overlay dispatch; non-simulation and classified targets
+      are refused in admission and in the connector
+safety_class: S2
+safety_class_by_direction:
+  import: S1
+  ingest: S1
+  export: S1
+  dispatch: S2
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/xml
+  extensions:
+  - .xml
+outputs:
+- media_type: application/xml
+evidence:
+- source_hash
+- loss_report
+- approval
+notes: >-
+  Audited against MIT-licensed OpenC2SIM/C2SIMArtifacts (947d8b5, C2SIM_SMX_LOX.xsd,
+  namespace http://www.sisostds.org/schemas/C2SIM/1.1; docs/audits/c2sim.message.md).
+  Simulation exercises only (SPEC 23.8) — operational targets and classified headers are
+  refused. XML parsed with DTDs and entities forbidden (xmlsafe). The examples and the export
+  validate against the vendored XSD (tests, pinned xmlschema).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      index:
+        type: object
+        description: spatial index declaration (core.spatial) for GeodeticCoordinate discretization
+          (import, ingest)
+      trust_profile:
+        type: string
+        minLength: 1
+        description: trust profile name for report ingest (default default)
+      trust_mapping:
+        type: string
+        minLength: 1
+        description: trust mapping table inside the profile (default generic)
+      signed:
+        type: boolean
+        description: whether ingested reports carry a verified signature (default false)
+      stream:
+        type: string
+        minLength: 1
+        description: observation stream path for idempotent ingest
+      observation_map:
+        type: object
+        description: optional per-factor discretization/unit overrides (ingest)
+      sender:
+        type: string
+        minLength: 1
+        description: FromSendingSystem value for exported C2SIM simulation overlays
+      receiver:
+        type: string
+        minLength: 1
+        description: ToReceivingSystem value for exported C2SIM simulation overlays
+      message_id:
+        type: string
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        description: MessageID UUID for exported overlays (defaults to UUIDv5 of CIR)
+      conversation_id:
+        type: string
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        description: ConversationID UUID for exported overlays (defaults to UUIDv5 of CIR)
+      sending_time:
+        type: string
+        minLength: 1
+        description: ISO-8601 SendingTime and TimeOfObservation of exported overlays, whole
+          seconds, normalized to UTC (default 1970-01-01T00:00:00Z)
+      name:
+        type: string
+        minLength: 1
+        description: output file stem for exported XML overlay (default overlay)

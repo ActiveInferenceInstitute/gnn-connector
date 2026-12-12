@@ -1,0 +1,83 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: catlab.acset
+factory: gnn_connector.connectors.catlab:CatlabAcsetConnector
+family: category-theory
+display_name: Catlab wiring diagrams (ACSets JSON)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Catlab.jl 0.17.7 SchAttributedWiringDiagram serialized by ACSets.jl 0.2.29 JSONACSets (read from
+    GitHub; Catlab not run)
+  spec_url: https://github.com/AlgebraicJulia/ACSets.jl/blob/main/src/serialization/JSONACSets.jl
+  license: MIT (Catlab.jl, ACSets.jl)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L1
+    notes: boxes with GNN records become variables, distributions and agents; wires become edges with
+      their kind and direction; untyped boxes, outer ports and missing tensors are loss
+  export:
+    level: L1
+    notes: the connection graph as boxes, typed ports and wires; tensors as box attributes when present
+      (tensors option); metadata and non-structural edges are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+outputs:
+- media_type: application/json
+  extensions:
+  - .json
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+notes: Catlab.jl is not run (its Julia environment could not be built here); exports are checked against a
+  documented structural schema of the ACSets JSON (validate_target reports Catlab as unavailable). The outer
+  box has no ports.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      tensors:
+        type: boolean
+        description: write each distribution's tensor as an attribute of its box (export; default true)
+      model_name:
+        type: string
+        minLength: 1
+        description: model name of the imported CIR
+      max_bytes:
+        type: integer
+        minimum: 1
+        description: largest file accepted (import; default 16 MiB)
+      name:
+        type: string
+        minLength: 1
+        description: file name of the exported acset (export; default model.acset.json)

@@ -1,0 +1,146 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: bngl.model
+factory: gnn_connector.connectors.bngl:BnglModelConnector
+family: life-science
+display_name: BioNetGen rule-based models (BNGL) via network generation
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: BioNetGen Language (BNGL) as BioNetGen 2.9.3's BNG2.pl reads it
+  spec_url: https://github.com/RuleWorld/bionetgen
+  license: MIT (BioNetGen; BNG2.pl and its Perl modules run in a lease, not vendored)
+  verified: true
+  tool_requirements:
+  - name: bngl
+    executables:
+    - BNG2.pl
+    version_probe:
+    - BNG2.pl
+    - -v
+    version_pattern: BioNetGen version ([0-9.]+)
+    min_version: 2.9.3
+  - name: sbml
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('python-libsbml'))
+    version_pattern: ^(\d+\.\d+\.\d+)$
+    min_version: 5.21.2
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+- P4
+directions:
+- import
+model_kinds:
+- continuous
+fidelity:
+  import:
+    level: L1
+    notes: the reaction network BioNetGen generates from the rules (species, reactions, observables)
+      becomes an ODE linearized as sbml.model does it (operating point, zero-order hold, measured
+      validity, declared noise); BNGL observables are the observations; molecule types, patterns and
+      rules beyond the generated network are loss; actions are never run
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-bngl
+  extensions:
+  - .bngl
+evidence:
+- source_hash
+- tool_version
+- loss_report
+- linearization_validity
+notes: BNG2.pl (BioNetGen 2.9.3, pinned from the bionetgen 0.8.7 wheel, .github/bngl-pin.json)
+  generates the network in a lease from the model blocks only; the connector writes the actions
+  (generate_network, writeSBML), since BNG2.pl evaluates actions as Perl. The generated SBML Level 2
+  is read by sbml.model (libSBML converts it; the pinned sbml tool is required).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_iter:
+        type: integer
+        minimum: 1
+        maximum: 1000
+        description: network generation iterations (generate_network max_iter; default 100)
+      max_agg:
+        type: integer
+        minimum: 1
+        description: largest complex in molecules (generate_network max_agg; default 1e9)
+      dt:
+        type: number
+        exclusiveMinimum: 0
+        description: sampling interval of the discrete-time model in seconds (default 1)
+      operating_point:
+        enum:
+        - initial
+        - steady_state
+        - declared
+        description: linearize at the initial state (default), at a steady state reached by
+          relaxation, or at x0
+      x0:
+        type: object
+        additionalProperties:
+          type: number
+        description: declared operating point, per state id (species amounts in substance units)
+      inputs:
+        type: array
+        items:
+          type: string
+        description: constant parameters treated as inputs u (columns of G)
+      outputs:
+        type: array
+        items:
+          type: string
+        description: observed quantities of the generated SBML (species ids S1..., observable
+          or parameter names, reaction ids); default the BNGL observables, else every species
+      process_noise:
+        description: Q per step (scalar times I or a matrix); default 1e-6
+        oneOf:
+        - type: number
+        - type: array
+      process_noise_kind:
+        enum:
+        - discrete
+        - continuous
+        description: whether process_noise is per step or a continuous intensity (Van Loan)
+      observation_noise:
+        description: R (scalar times I or a matrix); default 1e-4
+        oneOf:
+        - type: number
+        - type: array
+      prior_cov:
+        description: prior covariance of the state deviation (scalar times I or a matrix)
+        oneOf:
+        - type: number
+        - type: array
+      noise_basis:
+        type: string
+        description: where the declared noise numbers come from (recorded with the model)
+      validity_radius:
+        type: number
+        exclusiveMinimum: 0
+        description: perturbation radius of the validity measurement (default 5% of the point)
+      validity_horizon:
+        type: integer
+        minimum: 1
+        description: steps of the validity measurement (default 10)
+      tool_checks:
+        enum:
+        - auto
+        - required
+        - 'off'
+        description: run libSBML/libRoadRunner checks when the sbml tool is present (auto),
+          always (required; unavailable without it), or never

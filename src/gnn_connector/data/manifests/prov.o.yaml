@@ -1,0 +1,52 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: prov.o
+factory: gnn_connector.connectors.prov.connector:ProvConnector
+family: provenance
+display_name: W3C PROV-O (JSON-LD)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: PROV-O (W3C)
+  spec_url: https://www.w3.org/TR/prov-o/
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P5
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  export:
+    level: L0
+    notes: activities, entities and agents from attestations
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/ld+json
+evidence:
+- attestation
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      attestations:
+        type: array
+        items:
+          type: object
+        description: attestation records to render as PROV-O (default the CIR's own provenance)

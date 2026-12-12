@@ -1,0 +1,83 @@
+# SHACL shapes for GNN-CIR 0.1 as RDF (rdf.turtle, jsonld.cir).
+#
+# The data graph is the RDF graph of a jsonld.cir document: vocabulary
+# urn:aii:gnn-cir:0.1#, node IRIs urn:aii:gnn-cir:node:<percent-encoded id>,
+# the node kind as rdf:type, edges as blank nodes, structured values as
+# rdf:JSON literals. Validated with pySHACL (no inference) in a lease
+# (connectors/rdf, ./run.sh tool-env rdf). These shapes check the structure
+# GNN-CIR fixes (spec/cir.schema.json, cir/validate.py), not model semantics:
+# normalization and tensor shapes are checked by cir/validate.py.
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cir: <urn:aii:gnn-cir:0.1#> .
+@prefix cirsh: <urn:aii:gnn-cir:shapes:0.1#> .
+
+# -- the graph document --------------------------------------------------------
+cirsh:GraphShape a sh:NodeShape ;
+    sh:targetSubjectsOf cir:cir_version ;
+    sh:nodeKind sh:BlankNode ;
+    sh:property [ sh:path cir:cir_version ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "0.1" ) ] ;
+    sh:property [ sh:path cir:graph_id ; sh:maxCount 1 ; sh:datatype xsd:string ;
+                  sh:pattern "^sha256:[0-9a-f]{64}$" ] ;
+    sh:property [ sh:path cir:metadata ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:loss ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:provenance ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:nodes ; sh:nodeKind sh:IRI ; sh:node cirsh:NodeShape ] ;
+    sh:property [ sh:path cir:edges ; sh:nodeKind sh:BlankNode ; sh:node cirsh:EdgeShape ] .
+
+# -- nodes: kinds and the attributes every node may carry --------------------
+cirsh:NodeShape a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^urn:aii:gnn-cir:node:" ;
+    sh:property [
+        sh:path rdf:type ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( cir:Variable cir:Distribution cir:Process cir:Control cir:Event cir:Agent
+                cir:Resource cir:Constraint cir:Artifact cir:Annotation cir:Provenance )
+    ] ;
+    sh:property [ sh:path cir:origin ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:name ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path cir:description ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path cir:order ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path cir:metadata ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:ontology ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:ontology_ids ; sh:maxCount 1 ; sh:datatype rdf:JSON ] .
+
+cirsh:VariableShape a sh:NodeShape ;
+    sh:targetClass cir:Variable ;
+    sh:property [
+        sh:path cir:role ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "hidden_state" "observation" "action" "parameter" "auxiliary" )
+    ] ;
+    sh:property [ sh:path cir:domain ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:dimensions ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:dtype ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+# -- tensor attributes of distributions -------------------------------------
+cirsh:DistributionShape a sh:NodeShape ;
+    sh:targetClass cir:Distribution ;
+    sh:property [ sh:path cir:values ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:shape ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:orientation ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:family ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path cir:normalization ; sh:maxCount 1 ; sh:in ( "column" "sum" "none" ) ] .
+
+# -- edges: kinds and endpoints that are nodes of the graph ------------------
+cirsh:EdgeShape a sh:NodeShape ;
+    sh:targetSubjectsOf cir:from ;
+    sh:nodeKind sh:BlankNode ;
+    sh:property [
+        sh:path rdf:type ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( cir:flows_to cir:depends_on cir:observes cir:controls cir:contains cir:maps_to
+                cir:derived_from cir:constrained_by cir:communicates_with cir:annotated_by
+                cir:attested_by cir:loses )
+    ] ;
+    sh:property [ sh:path cir:from ; sh:minCount 1 ; sh:maxCount 1 ; sh:node cirsh:NodeShape ] ;
+    sh:property [ sh:path cir:to ; sh:minCount 1 ; sh:maxCount 1 ; sh:node cirsh:NodeShape ] ;
+    sh:property [ sh:path cir:origin ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ;
+    sh:property [ sh:path cir:directed ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path cir:connection ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path cir:gnn_op ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path cir:position ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path cir:guard ; sh:maxCount 1 ; sh:datatype rdf:JSON ] .

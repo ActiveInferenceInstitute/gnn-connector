@@ -1,0 +1,14 @@
+# GLP-context profile (SPEC Appendix D, "glp-default"): signatures required, so
+# unsigned or unverifiable records never rise above T0 (GC-OBS-012).
+profile: glp-default
+tiers:
+  T0: {z: 0.35, k: 8.0}
+  T1: {z: 0.75, k: 2.0}
+  T2: {z: 1.00, k: 1.0}
+caps:
+  unsigned_max_tier: T0
+  require_signatures: true
+  anomaly_surprise_threshold_nats: 6.0
+mappings:
+  bpl: {Declared: T0, Calibrated: T1, Verified: T2}
+  generic: {T0: T0, T1: T1, T2: T2}

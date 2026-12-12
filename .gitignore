@@ -1,0 +1,26 @@
+# Environments (the pinned GNN parser lives in .gnn-venv, built by ./run.sh gnn-env)
+.venv/
+.gnn-venv
+.gnn-canary-venv
+# External tool environments
+.bpl-venv
+/.calendar-reader
+.tools
+# Build and run output (output/gnn-connector/<run_id>/ is regenerated, never edited)
+dist/
+build/
+output/
+*.egg-info/
+# Caches
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+# Local graph indexes
+/graft/
+/.graft/
+out/

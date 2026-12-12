@@ -1,0 +1,66 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: dot.graph
+factory: gnn_connector.connectors.dot.connector:DotConnector
+family: diagram
+display_name: Graphviz DOT (dependency graph)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Graphviz DOT language
+  spec_url: https://graphviz.org/doc/info/lang.html
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+  profiles: [core-2026-12-12]
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- learning
+- nonstationary
+- structural
+- continuous
+- hybrid
+fidelity:
+  import:
+    level: L1
+    notes: shape convention for roles; general DOT reads as hidden states
+  export:
+    level: L1
+    notes: variables, distributions, connections, clusters; tensors in the sidecar
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/vnd.graphviz
+tests:
+  roundtrip: true
+  golden_dir: tests/golden
+evidence:
+- source_hash
+- roundtrip_check
+- loss_report
+inputs:
+- media_type: text/vnd.graphviz
+  extensions:
+  - .dot
+  - .gv
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

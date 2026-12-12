@@ -1,0 +1,595 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:connector-manifest.schema.json",
+  "title": "GNN-Connector connector manifest (SPEC 6)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "id",
+    "family",
+    "display_name",
+    "version",
+    "license",
+    "upstream",
+    "patterns",
+    "directions",
+    "model_kinds",
+    "fidelity",
+    "safety_class",
+    "runtime",
+    "status"
+  ],
+  "properties": {
+    "manifest_version": {
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[A-Za-z0-9_-]+)+$"
+    },
+    "family": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "experimental",
+        "stable",
+        "deprecated"
+      ]
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "data_license": {
+      "type": "string"
+    },
+    "upstream": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "spec_url": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "tool_requirements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "executables",
+              "version_probe"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "executables": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "version_probe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "version_pattern": {
+                "type": "string"
+              },
+              "min_version": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "gnn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "range": {
+          "type": "string"
+        },
+        "profiles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "core-2026-12-12"
+            ]
+          }
+        }
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6"
+        ]
+      }
+    },
+    "directions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "import",
+          "export",
+          "ingest",
+          "lower",
+          "step",
+          "dispatch"
+        ]
+      }
+    },
+    "model_kinds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "flat",
+          "factored",
+          "hierarchical",
+          "multi_agent",
+          "hybrid",
+          "structural",
+          "learning",
+          "continuous",
+          "nonstationary"
+        ]
+      }
+    },
+    "fidelity": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "import",
+          "export",
+          "ingest",
+          "lower",
+          "step",
+          "dispatch"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "level"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "enum": [
+              "L0",
+              "L1",
+              "L2",
+              "L3"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "per_model_kind": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "flat",
+                "factored",
+                "hierarchical",
+                "multi_agent",
+                "hybrid",
+                "structural",
+                "learning",
+                "continuous",
+                "nonstationary"
+              ]
+            },
+            "additionalProperties": {
+              "enum": [
+                "L0",
+                "L1",
+                "L2",
+                "L3"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "safety_class": {
+      "enum": [
+        "S0",
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    "safety_class_by_direction": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "import",
+          "export",
+          "ingest",
+          "lower",
+          "step",
+          "dispatch"
+        ]
+      },
+      "additionalProperties": {
+        "enum": [
+          "S0",
+          "S1",
+          "S2",
+          "S3"
+        ]
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "in_process",
+            "subprocess",
+            "network"
+          ]
+        },
+        "python": {
+          "type": "string"
+        },
+        "network": {
+          "enum": [
+            "none",
+            "read"
+          ]
+        },
+        "network_allow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rate_limit": {
+          "description": "S1 network rate limit (SPEC 13.1, GC-MAN-006): at most requests per window_seconds, counted per host or across the connector's hosts. Required with network: read, and only then. basis says where the figure comes from: the upstream's documented limit, or a conservative value with a note. The operator may only tighten it (network.rate_limit, network.rate_limits).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "requests",
+            "window_seconds",
+            "scope",
+            "basis"
+          ],
+          "properties": {
+            "requests": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "window_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "scope": {
+              "enum": [
+                "host",
+                "connector"
+              ]
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "credentials": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cpu_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_mb": {
+              "type": "integer",
+              "minimum": 16
+            },
+            "wall_seconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "subprocess"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "limits"
+            ]
+          }
+        }
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "media_type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "type": "string"
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "media_type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "type": "string"
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "mapping_profiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Typed Options. params: a JSON Schema (draft 2020-12) for Options.params, validated at the API boundary; non-JSON values (bytes, CIR graphs, artifacts, paths) declare x-python-type and are checked in code. profiles: the accepted Options.profile values (empty: none).",
+      "required": [
+        "params"
+      ],
+      "properties": {
+        "params": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "object"
+            },
+            "properties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "x-python-type": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "observation_schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "action_catalog": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "golden_dir": {
+          "type": "string"
+        },
+        "conformance": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roundtrip": {
+          "type": "boolean",
+          "description": "the connector joins the hermetic model round-trip suite (tests/roundtrip) on the example CIR models"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "safety_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date",
+        "reviewer",
+        "from",
+        "to",
+        "reason"
+      ],
+      "description": "Required when a safety class goes down (GC-SAF-013).",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "enum": [
+            "S0",
+            "S1",
+            "S2",
+            "S3"
+          ]
+        },
+        "to": {
+          "enum": [
+            "S0",
+            "S1",
+            "S2",
+            "S3"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 10
+        }
+      }
+    },
+    "factory": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "module:Class that implements the connector; required unless status is planned"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "mode": {
+                "const": "subprocess"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "upstream": {
+            "required": [
+              "tool_requirements"
+            ],
+            "properties": {
+              "tool_requirements": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "not": {
+              "const": "planned"
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "factory"
+        ]
+      }
+    }
+  ]
+}

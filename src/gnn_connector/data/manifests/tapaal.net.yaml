@@ -1,0 +1,83 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: tapaal.net
+factory: gnn_connector.connectors.tapaal_net:TapaalNetConnector
+family: verification
+display_name: TAPAAL timed-arc Petri nets with deadline queries
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: TAPAAL timed-arc Petri net format as unfoldTACPN's PNML parser reads it (verifydtapn 3.6.1)
+  spec_url: https://github.com/TAPAAL/unfoldTACPN
+  license: GPL-3.0 (unfoldTACPN, verifydtapn; read for the format, not vendored)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- structural
+fidelity:
+  export:
+    level: L1
+    notes: places, transitions and weighted arcs of the process net (BPMN workflow net, PNML net, or a
+      model's state machine net) with age intervals and invariants from declared durations; the
+      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES)
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/xml
+  extensions:
+  - .xml
+  - .tapn
+- media_type: text/x-tapaal-query
+  extensions:
+  - .q
+evidence:
+- source_hash
+- loss_report
+notes: Audited against unfoldTACPN's parser and verifydtapn 3.6.1's examples (docs/audits/tapaal.net.md).
+  No TAPAAL engine is pinned (no Linux binary release; the source build needs a Boost download this
+  environment cannot reach), so validate_target checks the structure and is unavailable for the
+  queries.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      source:
+        type: string
+        enum: [auto, bpmn, model]
+        description: which net to write (default auto - the BPMN workflow net, else the PNML net, else
+          the model's state machine net)
+      factor:
+        type: string
+        description: hidden-state factor of the state machine net (default the first)
+      durations:
+        type: array
+        items:
+          type: object
+          required: [transition]
+          properties:
+            transition:
+              type: string
+              description: BPMN node id or name, PNML transition id or name
+            min:
+              type: integer
+              minimum: 0
+            max:
+              type: integer
+              minimum: 0
+        description: age intervals [min, max] on every input arc of a transition (max also the
+          invariant of an input place whose consumers all have one)
+      deadline:
+        type: integer
+        minimum: 0
+        description: adds a clock and the query "some run misses the deadline" (time units)

@@ -1,0 +1,61 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: hed.tags
+factory: gnn_connector.connectors.bids.hed:HedTagsConnector
+family: neuro-behavior
+display_name: HED annotations of BIDS events sidecars
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: CC-BY-4.0
+upstream:
+  name: HED standard schema 8.5.0 (Hierarchical Event Descriptors)
+  spec_url: https://github.com/hed-standard/hed-schemas/tree/v8.5.0/standard_schema
+  license: CC-BY-4.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: per-value HED strings checked against the pinned schema and attached to observation
+      and action values in long form, with ontology suggestions; groups, definitions, temporal
+      scoping and library tags are loss
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+evidence:
+- source_hash
+- loss_report
+notes: Reads the HED of an events.json sidecar (with bids.events); the HED column of events
+  tables is per event, not per value, and is not read. Suggestions are never ontology ids.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      model_cir:
+        x-python-type: CIRGraph
+        description: model whose observation and action variables get the tags (CLI --model)
+      observation_map:
+        type: object
+        description: >-
+          the bids.events trial mapping (CLI --param observation_map=@map.yaml): which factor
+          each annotated column is, with its levels
+      hed_version:
+        type: string
+        description: the dataset's HEDVersion; a version other than the pinned 8.5.0 is reported

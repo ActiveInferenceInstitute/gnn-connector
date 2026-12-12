@@ -1,0 +1,83 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: promela.export
+factory: gnn_connector.connectors.promela_export:PromelaExportConnector
+family: verification
+display_name: Promela models of the transition support (SPIN), agents as processes
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Promela, the input language of SPIN 6.5.2 (nimble-code/Spin, tag version-6.5.2)
+  spec_url: https://github.com/nimble-code/Spin
+  license: BSD-3-Clause
+  verified: true
+  tool_requirements:
+  - name: spin
+    executables:
+    - spin
+    version_probe:
+    - spin
+    - -V
+    version_pattern: Spin Version (\S+)
+    min_version: 6.5.2
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- multi_agent
+- nonstationary
+fidelity:
+  export:
+    level: L1
+    notes: one proctype per control group (agent) choosing its action and its factors' next values
+      from the support of B, a step process committing all factors at once (synchronous rounds),
+      init from the support of D, propositions as preprocessor macros, properties as ltl blocks;
+      probabilities dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: text/x-promela
+  extensions:
+  - .pml
+tests:
+  golden_dir: tests/golden/files/promela.export
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Export only. validate_target runs the pinned SPIN 6.5.2 (built from source, ./run.sh tool-env
+  spin) in a lease, once for invalid end states and once per ltl property; spin -run compiles the
+  verifier with the host C compiler inside the lease. Trails are replayed and mapped back to every
+  agent's state and action as CIR trace annotations when the model is passed (cir=).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states above which the export is refused (default 100000)
+      forbid:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'safety properties: states that must never be reached, each a conjunction of
+          factor values (index or state label) and LTS propositions; one ltl [] !(...) each'
+      goal:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+        description: 'goal states in the same form; ltl [] !goal, whose violation is a witness that
+          the goal is reachable'

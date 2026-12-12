@@ -1,0 +1,67 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: mermaid.mindmap
+factory: gnn_connector.connectors.mermaid.views:MermaidMindmapConnector
+family: diagram
+display_name: Mermaid mindmap (hierarchical model-structure overview)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Mermaid 12.4.0 mindmap grammar
+  spec_url: https://github.com/mermaid-js/mermaid
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- multi_agent
+- continuous
+- structural
+fidelity:
+  import:
+    level: L0
+    notes: indented role branches mapped back to Agent, Variable and Distribution nodes; edges and
+      tensor values stay in the sidecar
+  export:
+    level: L0
+    notes: model outline grouped by Agents, Hidden States, Observations, Actions, Parameters,
+      Auxiliary and Distributions; edges and tensors stay in the sidecar
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/vnd.mermaid
+  extensions:
+  - .mmd
+outputs:
+- media_type: text/vnd.mermaid
+  extensions:
+  - .mmd
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- loss_report
+- roundtrip_check
+notes: Documentation view (#109); validate_target checks structure with the subset parser and
+  reports the Mermaid CLI check as unavailable (no pinned mmdc).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      sidecar:
+        x-python-type: bytes | str
+        description: the model.cir-sidecar.json exported with this document; restores the full model
+          when the document is unchanged (import; CLI sidecar=@FILE)

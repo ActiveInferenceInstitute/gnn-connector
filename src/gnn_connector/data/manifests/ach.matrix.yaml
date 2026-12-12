@@ -1,0 +1,66 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: ach.matrix
+factory: gnn_connector.connectors.ach:AchMatrixConnector
+family: security
+display_name: Analysis of Competing Hypotheses matrices
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+data_license: Apache-2.0
+upstream:
+  name: Analysis of Competing Hypotheses (Heuer); no normative file format
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+- export
+model_kinds:
+- flat
+fidelity:
+  import:
+    level: L1
+    notes: hypotheses as one factor, evidence items as present/absent modalities; ratings to
+      likelihoods through a versioned calibration table (LOSS-ACH-CALIBRATION)
+  export:
+    level: L0
+    notes: report of posteriors, inconsistency scores and evidence ranked by expected information
+      gain; the model itself is not written
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .ach.json
+- media_type: text/csv
+  extensions:
+  - .csv
+outputs:
+- media_type: application/json
+- media_type: text/csv
+evidence:
+- source_hash
+- loss_report
+- mapping_profile
+notes: Analytic and defensive use only. The calibration table (data/calibrations/ach.ratings.yaml) is
+  versioned; its hash is attested as the mapping profile.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      rating_scale:
+        type: string
+        description: bundled rating scale (heuer5, ach3) when the matrix declares none (import)
+      observed:
+        type: object
+        additionalProperties:
+          type: string
+        description: observation variable -> outcome (present/absent) overriding the model's
+          evidence_observed (export)

@@ -1,0 +1,592 @@
+"""``gnn-connector`` command line (SPEC 14.1).
+
+Every command prints one JSON result on stdout and exits with the GNN
+convention: 0 success, 1 error (failed or refused), 2 success with warnings or
+skipped (unsupported, unavailable).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from gnn_connector import __version__
+from gnn_connector.cir.tensorstore import (
+    DEFAULT_MIN_ELEMENTS,
+    TensorStore,
+    default_store_path,
+    externalize,
+)
+from gnn_connector.core.config import load_config
+from gnn_connector.core.diagnostics import error
+from gnn_connector.core.hashing import pretty_json
+from gnn_connector.core.outcomes import Outcome, exit_code
+from gnn_connector.core.results import OperationResult
+from gnn_connector.interfaces import api
+from gnn_connector.registry.options import OptionsSpec
+
+
+def _emit(payload: dict[str, Any], outcome: Outcome) -> int:
+    sys.stdout.write(pretty_json(payload))
+    return exit_code(outcome)
+
+
+def _write(result: OperationResult, out: str | None, name_hint: str | None = None) -> None:
+    """``-o FILE.ext`` writes the primary artifact (extras beside it); a path without a
+    suffix, or ending in ``/``, is a directory that receives every artifact."""
+    if not out or not result.artifacts:
+        return
+    target = Path(out)
+    if out.endswith("/") or target.is_dir() or not target.suffix:
+        target.mkdir(parents=True, exist_ok=True)
+        for artifact in result.artifacts:
+            (target / artifact.name).write_bytes(artifact.data)
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        primary = next(
+            (a for a in result.artifacts if name_hint and a.name.endswith(name_hint)),
+            result.artifacts[0],
+        )
+        target.write_bytes(primary.data)
+        for extra in result.artifacts:
+            if extra is not primary:
+                (target.parent / extra.name).write_bytes(extra.data)
+
+
+def _save(path: str, data: bytes | str) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
+
+
+class ParamError(ValueError):
+    """A ``--param`` the CLI cannot turn into a value (reported as GC-API-023)."""
+
+
+def _param_value(key: str, raw: str, spec: OptionsSpec | None) -> Any:
+    python_type = spec.python_type(key) if spec else None
+    declared = (spec.property(key) or {}).get("type") if spec else None
+    if raw.startswith("@"):
+        path = Path(raw[1:])
+        try:
+            if python_type and "bytes" in python_type:
+                return path.read_bytes()
+            text = path.read_text("utf-8")
+        except OSError as exc:
+            raise ParamError(f"--param {key}=@{path}: cannot read: {exc.strerror or exc}") from exc
+        try:
+            if path.suffix in (".yaml", ".yml"):
+                return yaml.safe_load(text)
+            return json.loads(text)
+        except (ValueError, yaml.YAMLError) as exc:
+            raise ParamError(f"--param {key}=@{path}: not JSON or YAML: {exc}") from exc
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        return raw
+    textual = declared == "string" or (python_type is not None and "str" in python_type)
+    if textual and not isinstance(value, str):
+        return raw  # `factor=1` names a factor "1"; quote JSON only when you mean it
+    return value
+
+
+def _params(values: list[str] | None, spec: OptionsSpec | None = None) -> dict[str, Any]:
+    """``KEY=JSON``, ``KEY=text`` or ``KEY=@FILE`` (bytes for binary params such as
+    ``sidecar``, YAML for .yaml/.yml, JSON otherwise). The connector's declared
+    options (``gnn-connector describe ID``) decide how a value is read."""
+    out: dict[str, Any] = {}
+    for item in values or []:
+        key, sep, raw = item.partition("=")
+        if not sep or not key.strip():
+            raise ParamError(f"--param expects KEY=VALUE, got {item!r}")
+        key = key.strip()
+        if key in out:
+            raise ParamError(f"--param {key} given twice")
+        out[key] = _param_value(key, raw, spec)
+    return out
+
+
+def _connector_params(connector_id: str, values: list[str] | None) -> dict[str, Any]:
+    return _params(values, api.get(connector_id).manifest.options)
+
+
+PARAM_HELP = (
+    "connector parameter: KEY=JSON, KEY=text or KEY=@FILE (e.g. sidecar=@model.cir-sidecar.json); "
+    "`gnn-connector describe ID` lists each connector's parameters and profiles"
+)
+
+
+def _model(path: str | None, args: argparse.Namespace) -> Any:
+    """A path (read as GNN) or, with ``--model-from``, a :class:`api.ModelSource`."""
+    if path is None or not args.model_from:
+        return path
+    return api.ModelSource(path, args.model_from, args.model_profile)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="gnn-connector", description=__doc__.splitlines()[0])
+    parser.add_argument("--version", action="version", version=f"gnn-connector {__version__}")
+    parser.add_argument(
+        "--config-dir",
+        type=Path,
+        default=None,
+        help="directory holding gnn-connector.yaml (default: cwd)",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("list", help="list connectors")
+    p.add_argument("--family")
+    p.add_argument("--pattern")
+    p.add_argument("--safety")
+    p.add_argument("--status")
+
+    p = sub.add_parser(
+        "catalog", help="export validated capability manifests without loading plugins"
+    )
+    p.add_argument(
+        "--manifest",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="include an explicit connector manifest (repeatable)",
+    )
+
+    p.add_argument(
+        "--cir", type=Path, metavar="FILE", help="include this CIR graph's agent ownership"
+    )
+
+    p = sub.add_parser("describe", help="describe one connector")
+    p.add_argument("id")
+
+    p = sub.add_parser("admit", help="admission check without execution")
+    p.add_argument("id")
+    p.add_argument(
+        "--direction",
+        required=True,
+        choices=["import", "export", "ingest", "lower", "step", "dispatch"],
+    )
+    p.add_argument("--model")
+    p.add_argument("--model-from", help="connector that imports --model (default: GNN)")
+    p.add_argument("--model-profile", help="profile for --model-from")
+    p.add_argument("--backend")
+    p.add_argument("--target-compliance")
+    p.add_argument("--artifact-compliance")
+    p.add_argument(
+        "--param",
+        action="append",
+        metavar="KEY=VALUE",
+        help="the request's parameters, as for the operation itself (e.g. an ingest endpoint)",
+    )
+
+    p = sub.add_parser("import", help="target format -> CIR (-> GNN)")
+    p.add_argument("id")
+    p.add_argument("src")
+    p.add_argument("--profile")
+    p.add_argument("--param", action="append", metavar="KEY=VALUE", help=PARAM_HELP)
+    p.add_argument("--emit-gnn", metavar="OUT.md")
+    p.add_argument("--cir", metavar="OUT.json")
+    p.add_argument(
+        "--tensors-out-of-line",
+        action="store_true",
+        help="with --cir: store large tensors as NPY files beside OUT.json",
+    )
+    p.add_argument(
+        "--tensor-min-elements",
+        type=int,
+        default=DEFAULT_MIN_ELEMENTS,
+        metavar="N",
+        help="with --tensors-out-of-line: move tensors of at least N elements",
+    )
+    p.add_argument("--loss", metavar="OUT.json")
+
+    p = sub.add_parser("export", help="GNN model -> target format")
+    p.add_argument("id")
+    p.add_argument("model")
+    p.add_argument(
+        "--model-from", help="connector that imports MODEL (default: a GNN model, GC-CIR-002)"
+    )
+    p.add_argument("--model-profile", help="profile for --model-from (e.g. bpmn.reactive)")
+    p.add_argument("--profile")
+    p.add_argument("--param", action="append", metavar="KEY=VALUE", help=PARAM_HELP)
+    p.add_argument("-o", "--out")
+    p.add_argument("--loss", metavar="OUT.json")
+
+    p = sub.add_parser("roundtrip", help="fidelity check (GC-FID-010)")
+    p.add_argument("id")
+    p.add_argument("src_or_model")
+    p.add_argument("--profile")
+    p.add_argument("--param", action="append", metavar="KEY=VALUE", help=PARAM_HELP)
+
+    p = sub.add_parser("ingest", help="observation stream -> trust-tiered records")
+    p.add_argument("id")
+    p.add_argument("stream")
+    p.add_argument("--map", help="observation map JSON/YAML file (observation.jsonl)")
+    p.add_argument("--trust-policy", help="trust profile name or YAML path")
+    p.add_argument("--append-to", help="durable stream path (idempotent)")
+    p.add_argument(
+        "--model",
+        help="model for exact filtering: CIR .json, GNN .md, or a file imported with --model-from",
+    )
+    p.add_argument("--model-from", help="connector that imports --model (e.g. bpmn.process)")
+    p.add_argument("--model-profile", help="profile for --model-from (e.g. bpmn.reactive)")
+    p.add_argument("--session", help="resumable session file (GC-IFC-002)")
+    p.add_argument("--param", action="append", metavar="KEY=VALUE", help=PARAM_HELP)
+    p.add_argument("-o", "--out")
+
+    p = sub.add_parser("diff", help="structural and parametric CIR diff")
+    p.add_argument("a")
+    p.add_argument("b")
+
+    p = sub.add_parser("lower", help="policy -> target artifact (S2 targets gated)")
+    p.add_argument("id")
+    p.add_argument("--plan", required=True)
+    p.add_argument("--param", action="append", metavar="KEY=VALUE", help=PARAM_HELP)
+
+    p = sub.add_parser("validate-target", help="run target-side validators")
+    p.add_argument("id")
+    p.add_argument("artifact")
+
+    p = sub.add_parser("dispatch", help="S2 only: requires a signed approval")
+    p.add_argument("id")
+    p.add_argument("artifact")
+    p.add_argument("--approval", required=True)
+    p.add_argument("--keys", required=True, help="JSON file {key_id: hex key}")
+    p.add_argument("--target", default="simulation")
+
+    p = sub.add_parser("attest", help="attestation (+ PROV / RO-Crate) for a result JSON")
+    p.add_argument("result")
+    p.add_argument("--format", choices=["json", "prov"], default="json")
+
+    p = sub.add_parser("run", help="pipeline C0-C10 over models and connectors")
+    p.add_argument("models", nargs="*", type=Path)
+    p.add_argument(
+        "--connectors",
+        default="jsonld.cir,mermaid.flowchart,mermaid.stateDiagram,dot.graph,bpmn.process,prov.o",
+    )
+    p.add_argument(
+        "--source",
+        action="append",
+        default=[],
+        metavar="ID=PATH",
+        help="native input to import in C1",
+    )
+    p.add_argument("--out-root", type=Path)
+    p.add_argument("--gnn-run-id", help="bind attestations to an enclosing GNN run")
+    p.add_argument("--workers", type=int, help="parallel model loads in C2 (GC-PRF-002)")
+    p.add_argument(
+        "--include-planned",
+        action="store_true",
+        help="keep planned connectors in the C3 admission matrix (skipped by default)",
+    )
+
+    p = sub.add_parser("reproduce", help="replay a run and compare outputs by hash")
+    p.add_argument("run_dir", type=Path)
+
+    p = sub.add_parser("conformance", help="round-trip a corpus for one connector")
+    p.add_argument("id")
+    p.add_argument("--corpus", type=Path, default=Path("examples"))
+    p = sub.add_parser("new", help="scaffold a connector (manifest, module, test, docs, audit)")
+    p.add_argument("id", help="connector id, e.g. prism.export")
+    p.add_argument("--family", required=True)
+    p.add_argument("--directions", required=True, help="comma list, e.g. import,export")
+    p.add_argument("--display-name")
+    p.add_argument("--root", type=Path, default=Path("."), help="repository root")
+
+    p = sub.add_parser("roadmap", help="connector backlog ranked by SPEC 25.3 scores")
+    p.add_argument("--limit", type=int, help="show the first N entries")
+    p.add_argument("--format", choices=("json", "table"), default="json")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    config = load_config(args.config_dir)
+    handler = globals()[f"cmd_{args.command.replace('-', '_')}"]
+    try:
+        code: int = handler(args, config)
+    except ParamError as exc:
+        return _emit(
+            {
+                "outcome": "failed",
+                "reasons": [str(exc)],
+                "diagnostics": [error("GC-API-023", str(exc)).to_dict()],
+            },
+            Outcome.FAILED,
+        )
+    except (LookupError, ValueError, OSError) as exc:
+        return _emit(
+            {"outcome": "failed", "reasons": [f"{type(exc).__name__}: {exc}"]}, Outcome.FAILED
+        )
+    return code
+
+
+def cmd_list(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    items = api.registry().list(
+        family=args.family, pattern=args.pattern, safety=args.safety, status=args.status
+    )
+    return _emit({"connectors": [m.summary() for m in items]}, Outcome.OK)
+
+
+def cmd_catalog(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    graph = None
+    if args.cir is not None:
+        result = api.ModelSource(args.cir, api.CIR_JSON).resolve(config)
+        if result.cir is None:
+            return _emit(result.to_dict(), result.outcome)
+        graph = result.cir
+    return _emit(api.capability_catalog(args.manifest, graph=graph), Outcome.OK)
+
+
+def cmd_describe(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.describe(args.id)
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_admit(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.admit(
+        args.id,
+        args.direction,
+        model=_model(args.model, args),
+        params=_connector_params(args.id, args.param) if args.param else None,
+        backend=args.backend,
+        target_compliance=args.target_compliance,
+        artifact_compliance=args.artifact_compliance,
+        config=config,
+    )
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_import(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.import_(
+        args.id,
+        args.src,
+        emit_gnn=bool(args.emit_gnn),
+        profile=args.profile,
+        params=_connector_params(args.id, args.param),
+        config=config,
+    )
+    if args.emit_gnn:
+        gnn = next((a for a in result.artifacts if a.name.endswith(".gnn.md")), None)
+        if gnn is not None:
+            _save(args.emit_gnn, gnn.data)
+    if args.cir and result.cir is not None:
+        document = result.cir.to_dict()
+        if args.tensors_out_of_line:
+            target = Path(args.cir)
+            store_dir = default_store_path(target)
+            document = externalize(
+                document,
+                TensorStore(store_dir),
+                store_path=store_dir.name,
+                min_elements=args.tensor_min_elements,
+            )
+        _save(args.cir, pretty_json(document))
+    if args.loss and result.loss is not None:
+        _save(args.loss, pretty_json(result.loss.to_dict()))
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_export(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.export(
+        args.id,
+        _model(args.model, args),
+        profile=args.profile,
+        params=_connector_params(args.id, args.param),
+        config=config,
+    )
+    _write(result, args.out)
+    if args.loss and result.loss is not None:
+        _save(args.loss, pretty_json(result.loss.to_dict()))
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_roundtrip(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.roundtrip(
+        args.id,
+        args.src_or_model,
+        profile=args.profile,
+        params=_connector_params(args.id, args.param),
+        config=config,
+    )
+    payload = result.to_dict()
+    payload["data"] = {k: v for k, v in result.data.items() if k != "stages"}
+    return _emit(payload, result.outcome)
+
+
+def cmd_ingest(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    params: dict[str, Any] = _connector_params(args.id, args.param)
+    if args.map:
+        params["observation_map"] = yaml.safe_load(Path(args.map).read_text(encoding="utf-8"))
+    if args.trust_policy:
+        params["trust_profile"] = args.trust_policy
+    if args.append_to:
+        params["stream"] = args.append_to
+    if args.session:
+        params["session"] = args.session
+    result = api.ingest(
+        args.id,
+        args.stream,
+        params=params,
+        model=args.model,
+        model_from=args.model_from,
+        model_profile=args.model_profile,
+        config=config,
+    )
+    _write(result, args.out)
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_diff(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    report = api.diff(args.a, args.b)
+    return _emit(report, Outcome.OK if report["equal"] else Outcome.OK_WITH_WARNINGS)
+
+
+def cmd_lower(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.lower(
+        args.id, Path(args.plan), params=_connector_params(args.id, args.param), config=config
+    )
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_validate_target(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    result = api.validate_target(args.id, Path(args.artifact), config=config)
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_dispatch(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    approval = json.loads(Path(args.approval).read_text(encoding="utf-8"))
+    keys = {
+        k: bytes.fromhex(v)
+        for k, v in json.loads(Path(args.keys).read_text(encoding="utf-8")).items()
+    }
+    result = api.dispatch(
+        args.id, args.artifact, approval, keys=keys, target=args.target, config=config
+    )
+    return _emit(result.to_dict(), result.outcome)
+
+
+def cmd_attest(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    from gnn_connector.prov.export import prov_document
+
+    data = json.loads(Path(args.result).read_text(encoding="utf-8"))
+    result = OperationResult(
+        data["operation"],
+        data["connector"],
+        Outcome(data["outcome"]),
+        reasons=data.get("reasons", []),
+        inputs=data.get("inputs", []),
+        tools=data.get("tools", []),
+    )
+    record = api.attest(result, config=config)
+    return _emit(prov_document([record]) if args.format == "prov" else record, Outcome.OK)
+
+
+def cmd_run(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    from gnn_connector.pipeline.run import run
+
+    sources = []
+    for item in args.source:
+        connector_id, _, path = item.partition("=")
+        sources.append((connector_id, Path(path)))
+    if args.workers:
+        config = {**config, "workers": args.workers}
+    summary = run(
+        models=list(args.models),
+        connectors=[c for c in args.connectors.split(",") if c],
+        config=config,
+        sources=sources,
+        out_root=args.out_root,
+        gnn_run_id=args.gnn_run_id,
+        include_planned=args.include_planned,
+    )
+    brief = {k: summary[k] for k in ("run_id", "outcome", "steps", "wall_ms")}
+    brief["run_dir"] = str((args.out_root or Path(config["output"]["root"])) / summary["run_id"])
+    return _emit(brief, Outcome(str(summary["outcome"])))
+
+
+def cmd_reproduce(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    from gnn_connector.pipeline.run import reproduce
+
+    report = reproduce(args.run_dir)
+    return _emit(report, Outcome.OK if report["reproduced"] else Outcome.FAILED)
+
+
+def cmd_conformance(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    connector = api.get(args.id)
+    extensions = [
+        ext
+        for spec in connector.manifest.data.get("inputs", [])
+        for ext in spec.get("extensions", [])
+    ]
+    cases = []
+    for path in sorted(args.corpus.rglob("*")):
+        if not path.is_file():
+            continue
+        gnn = path.name.endswith(".gnn.md") and args.id != "gnn.model"
+        native = any(path.name.endswith(e) for e in extensions) and not (
+            args.id != "gnn.model" and path.name.endswith(".md")
+        )
+        if gnn or native:
+            result = api.roundtrip(args.id, path, config=config)
+            cases.append(
+                {
+                    "case": str(path),
+                    "outcome": result.outcome.value,
+                    "pass": bool(result.data.get("pass")),
+                    "reasons": result.reasons,
+                }
+            )
+    outcomes = [Outcome(str(c["outcome"])) for c in cases]
+    from gnn_connector.core.outcomes import worst
+
+    return _emit(
+        {
+            "connector": args.id,
+            "cases": cases,
+            "passed": sum(1 for c in cases if c["pass"]),
+            "total": len(cases),
+        },
+        worst(outcomes) if cases else Outcome.UNSUPPORTED,
+    )
+
+
+def cmd_roadmap(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    from gnn_connector.registry.roadmap import load_roadmap, text_table
+
+    report = load_roadmap().report(api.registry().manifests.values(), args.limit)
+    outcome = Outcome.OK_WITH_WARNINGS if report["problems"] else Outcome.OK
+    if args.format == "table":
+        sys.stdout.write(text_table(report))
+        return exit_code(outcome)
+    return _emit(report, outcome)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())
+
+
+def cmd_new(args: argparse.Namespace, config: dict[str, Any]) -> int:
+    from gnn_connector.interfaces.scaffold import scaffold
+
+    made = scaffold(
+        args.id,
+        family=args.family,
+        directions=[d.strip() for d in args.directions.split(",") if d.strip()],
+        display_name=args.display_name,
+        root=args.root,
+    )
+    return _emit(
+        {
+            "connector": made.connector_id,
+            "factory": f"gnn_connector.connectors.{made.module}:{made.class_name}",
+            "files": [str(f) for f in made.files],
+        },
+        Outcome.OK,
+    )

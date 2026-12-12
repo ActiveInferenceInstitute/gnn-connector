@@ -1,0 +1,64 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: langgraph.export
+factory: gnn_connector.connectors.langgraph_export:LanggraphExportConnector
+family: agents
+display_name: Plans and policies as LangGraph workflow skeletons
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: LangGraph 1.2.25 StateGraph API (langchain-core 1.8.5 Graph JSON field names)
+  spec_url: https://pypi.org/project/langgraph/
+  license: MIT
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+fidelity:
+  export:
+    level: L1
+    notes: a plan as a chain of action nodes, an observation-conditioned policy as an observe node with
+      a rule router and action nodes looping back; node behaviour, probabilities and the generative
+      model are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/json
+- media_type: text/x-python
+  extensions:
+  - .py
+evidence:
+- loss_report
+notes: The generated skeleton has no side effects and is never executed here; validate_target parses
+  it with ast and checks its imports. LangGraph itself is not installed or run.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      plan:
+        type: array
+        description: action indices or labels, one per step
+      policy:
+        type: array
+        items:
+          type: object
+        description: 'rules [{when: {factor: value}, action: a}], first match acts'
+      annotation:
+        type: string
+        description: id of the plan or strategy annotation to export (default the first)
+      action_labels:
+        type: array
+        items:
+          type: string
+        description: labels of the model's actions when the model does not name them

@@ -1,0 +1,81 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: sysml.v2.text
+factory: gnn_connector.connectors.sysml.connector:SysmlTextConnector
+family: systems
+display_name: SysML v2 textual notation
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: SysML v2 textual notation (SysML v2 Release 2026-09.1, SysML-textual-bnf.kebnf)
+  spec_url: https://github.com/Systems-Modeling/SysML-v2-Release/blob/9546486f49f704d1df092e3f252f4fcfbce534dd/bnf/SysML-textual-bnf.kebnf
+  license: EPL-2.0
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+  profiles: [core-2026-12-12]
+patterns:
+- P1
+- P4
+directions:
+- import
+- export
+model_kinds:
+- flat
+- factored
+- hierarchical
+- structural
+fidelity:
+  import:
+    level: L1
+    notes: one state machine as a (hierarchical) categorical factor through the statechart
+      service, parts as agents, attributes as observations, connections as edges; guards, effects,
+      entry/do/exit actions, calculations, constraints, other state machines and unmapped elements
+      are loss
+  export:
+    level: L1
+    notes: one factor's transition support as a state def (accepted signals as actions, entry and
+      done for D and terminal states) with a Belief metadata annotation; probabilities are support
+      only
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/x-sysml
+  extensions:
+  - .sysml
+outputs:
+- media_type: text/x-sysml
+  extensions:
+  - .sysml
+tests:
+  roundtrip: true
+evidence:
+- source_hash
+- loss_report
+notes: A reader of a verified subset of the textual notation, not a full SysML v2 parser; the
+  pilot implementation was not run (see docs/audits/sysml.v2.text.md). Expressions are never
+  evaluated.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      state_machine:
+        type: string
+        description: name or qualified name of the state machine to import (default the first state
+          definition with states, else the first state usage)
+      factor:
+        type: string
+        description: hidden-state factor to export (default the first with a matching B)
+      beliefs:
+        type: object
+        additionalProperties:
+          type: array
+          items:
+            type: number
+        description: factor -> posterior probabilities over its states, written as the Belief
+          annotation (default the prior D)

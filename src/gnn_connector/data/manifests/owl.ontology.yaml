@@ -1,0 +1,88 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: owl.ontology
+factory: gnn_connector.connectors.rdf.owl:OwlOntologyConnector
+family: semantic
+display_name: OWL ontologies as a term index for annotation alignment
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OWL 2 Web Ontology Language (W3C, RDF mapping), SKOS and OBO-in-OWL annotation properties,
+    read with rdflib 7.6.0
+  spec_url: https://github.com/RDFLib/rdflib
+  license: W3C Software and Document License (specifications); BSD-3-Clause (rdflib)
+  verified: true
+  tool_requirements:
+  - name: rdf
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('rdflib'))
+    min_version: 7.6.0
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- import
+model_kinds:
+- structural
+fidelity:
+  import:
+    level: L0
+    notes: named classes, labels, synonyms (with scope), named superclasses and deprecation into the
+      ontology service index (not model CIR); class expressions, axioms, definitions and other
+      entities are loss items
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: text/turtle
+  extensions:
+  - .ttl
+- media_type: application/n-triples
+  extensions:
+  - .nt
+- media_type: application/rdf+xml
+  extensions:
+  - .owl
+  - .rdf
+outputs:
+- media_type: application/json
+evidence:
+- source_hash
+- tool_version
+- loss_report
+notes: Turtle and N-Triples are read in process; RDF/XML through the pinned rdflib (.github/rdf-pin.json,
+  ./run.sh tool-env rdf) in a lease. OWL/XML, Manchester and OBO flat files are unsupported.
+  owl:imports are never fetched.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      format:
+        enum:
+        - turtle
+        - nt
+        - xml
+        description: input syntax (default from the file extension, else sniffed); xml needs the rdf
+          tool
+      labels:
+        type: array
+        items:
+          type: string
+        description: ontology labels to suggest candidate terms for
+      model_cir:
+        x-python-type: CIRGraph
+        description: a model whose unresolved ontology labels (terms without ontology_ids) get
+          suggestions
+      include_deprecated:
+        type: boolean
+        description: also suggest deprecated classes (default false)

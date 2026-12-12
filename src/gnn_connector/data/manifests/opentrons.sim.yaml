@@ -1,0 +1,129 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: opentrons.sim
+factory: gnn_connector.connectors.opentrons_sim:OpentronsSimConnector
+family: lab-protocol
+display_name: Opentrons Python Protocol API v2 (simulation only)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Opentrons Python Protocol API v2 and its simulator (Opentrons/opentrons v8.8.2)
+  spec_url: https://github.com/Opentrons/opentrons
+  license: Apache-2.0
+  verified: true
+  tool_requirements:
+  - name: opentrons
+    executables:
+    - python
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('opentrons'))
+    min_version: 8.8.2
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+- P3
+- P4
+- P6
+directions:
+- export
+- lower
+- dispatch
+model_kinds:
+- flat
+- factored
+- continuous
+fidelity:
+  export:
+    level: L1
+    notes: policy plan or intent-algebra steps lowered to a deterministic Opentrons Protocol API v2
+      file for an OT-2 or Flex deck (transfer, mix with its own tip, delay); the generative model
+      and unsupported ops are declared loss
+  lower:
+    level: L1
+    notes: lowers a plan document to an Opentrons protocol and reads it back with validate_target
+  dispatch:
+    level: L1
+    notes: S2-gated, simulation only; the canonical protocol re-emitted from the accepted grammar
+      runs in the pinned Opentrons simulator in a lease, and its run log is the trace; hardware
+      targets are refused in admission and in the connector
+safety_class: S2
+safety_class_by_direction:
+  export: S0
+  lower: S0
+  dispatch: S2
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: none
+  limits:
+    cpu_seconds: 60
+    memory_mb: 1024
+    wall_seconds: 120
+outputs:
+- media_type: text/x-python
+evidence:
+- source_hash
+- tool_version
+- loss_report
+- approval
+notes: >-
+  Audited against Apache-2.0 Opentrons/opentrons v8.8.2 (b909a1b0; docs/audits/opentrons.sim.md).
+  Export and validation are pure text; dispatch runs only the canonical protocol, re-emitted from
+  the statements the grammar accepts, in the pinned simulator (.tools/opentrons, ./run.sh tool-env
+  opentrons) in a lease without network, behind the S2 approval gate. Hardware targets are refused.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      plan:
+        type: array
+        description: policy plan (action indices under the model's BPLBinding)
+        items:
+          type: integer
+          minimum: 0
+      steps:
+        type: array
+        description: direct intent-algebra steps (core.intents)
+      name:
+        type: string
+        minLength: 1
+        description: output file stem (default protocol)
+      api_level:
+        type: string
+        pattern: ^2\.(0|[1-9][0-9]?)$
+        description: Opentrons Protocol API v2 level (default 2.19; a Flex needs 2.16 or later)
+      robot_type:
+        type: string
+        enum:
+        - OT-2
+        - Flex
+        description: simulated robot model in the requirements block (default OT-2)
+      pipette:
+        type: string
+        pattern: ^[A-Za-z0-9_.\-]{1,128}$
+        description: Opentrons instrument load name (default p300_single_gen2 on an OT-2,
+          flex_1channel_1000 on a Flex)
+      mount:
+        type: string
+        enum:
+        - left
+        - right
+        description: pipette mount (default left)
+      tip_rack:
+        type: string
+        pattern: ^[A-Za-z0-9_.\-]{1,128}$
+        description: tip rack labware load name (default opentrons_96_tiprack_300ul on an OT-2,
+          opentrons_flex_96_tiprack_1000ul on a Flex)
+      labware:
+        type: object
+        description: optional mapping from container name to Opentrons labware load name
+          (default corning_96_wellplate_360ul_flat)
+        additionalProperties:
+          type: string
+          pattern: ^[A-Za-z0-9_.\-]{1,128}$

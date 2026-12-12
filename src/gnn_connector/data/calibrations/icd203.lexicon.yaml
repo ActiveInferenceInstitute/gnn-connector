@@ -1,0 +1,27 @@
+# Estimative-language table for icd203.lexicon: probability -> term with range.
+#
+# Terms and printed ranges: US Intelligence Community Directive 203,
+# "Analytic Standards" (2015 revision), the expression-of-likelihood table
+# (section D.6.b(2)(a)). A public US government document. The table below was
+# NOT re-read from the primary document in this session (dni.gov was not
+# reachable); it is transcribed as commonly reproduced. See
+# docs/audits/icd203.lexicon.md.
+#
+# Boundary convention (this table's, not ICD 203's: the printed ranges share
+# their endpoints): bands close toward 1/2, so every p in [0, 1] has exactly
+# one band and term(p) mirrors term(1 - p). p is rounded to 12 decimals first.
+# The printed ranges stop at 1% and 99%; p below 0.01 or above 0.99 still maps
+# to the extreme band and is reported (LOSS-ICD203-OUT-OF-RANGE).
+lexicon: icd203.lexicon
+version: 1.0.0
+source: ODNI, Intelligence Community Directive 203, Analytic Standards (2015), likelihood table
+printed_min: 0.01
+printed_max: 0.99
+bands:
+- {term: almost no chance, alternative: remote, lower: 0.0, upper: 0.05, printed: 01-05%, includes: lower}
+- {term: very unlikely, alternative: highly improbable, lower: 0.05, upper: 0.20, printed: 05-20%, includes: lower}
+- {term: unlikely, alternative: improbable, lower: 0.20, upper: 0.45, printed: 20-45%, includes: lower}
+- {term: roughly even chance, alternative: roughly even odds, lower: 0.45, upper: 0.55, printed: 45-55%, includes: both}
+- {term: likely, alternative: probable, lower: 0.55, upper: 0.80, printed: 55-80%, includes: upper}
+- {term: very likely, alternative: highly probable, lower: 0.80, upper: 0.95, printed: 80-95%, includes: upper}
+- {term: almost certain, alternative: nearly certain, lower: 0.95, upper: 1.0, printed: 95-99%, includes: upper}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:jspsych-timeline.schema.json",
+  "title": "jsPsych 8 timelines: the JSON subset jspsych.timeline imports",
+  "description": "GNN-Connector's JSON encoding of jsPsych 8.4.0 timeline descriptions (TimelineDescription, TrialDescription, TimelineArray in packages/jspsych/src/timeline/index.ts). Not a jsPsych format: in JavaScript, `type` is a plugin class; here it is the plugin's info.name string. A timeline-variable reference is the documented call written as text, \"jsPsych.timelineVariable('name')\"; a function is its source text (Function.prototype.toString) and is never evaluated.",
+  "oneOf": [
+    {"$ref": "#/$defs/timelineArray"},
+    {"$ref": "#/$defs/node"}
+  ],
+  "$defs": {
+    "timelineArray": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/node"},
+          {"$ref": "#/$defs/timelineArray"}
+        ]
+      }
+    },
+    "scalar": {"type": ["string", "number", "boolean", "null"]},
+    "node": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "timeline": {"$ref": "#/$defs/timelineArray"},
+        "timeline_variables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {"$ref": "#/$defs/scalar"}
+          }
+        },
+        "name": {"type": "string"},
+        "repetitions": {"type": "integer", "minimum": 0},
+        "randomize_order": {"type": "boolean"},
+        "sample": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": [
+                "with-replacement",
+                "without-replacement",
+                "fixed-repetitions",
+                "alternate-groups",
+                "custom"
+              ]
+            }
+          }
+        },
+        "choices": {
+          "oneOf": [
+            {"type": "array"},
+            {"type": "string"}
+          ]
+        },
+        "data": {"type": "object"},
+        "conditional_function": {"type": "string"},
+        "loop_function": {"type": "string"},
+        "on_timeline_start": {"type": "string"},
+        "on_timeline_finish": {"type": "string"},
+        "on_start": {"type": "string"},
+        "on_load": {"type": "string"},
+        "on_finish": {"type": "string"}
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: ocsf.events
+factory: gnn_connector.connectors.ocsf:OcsfEventsConnector
+family: security
+display_name: OCSF normalized security events as observations
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Open Cybersecurity Schema Framework 1.10.0 (ocsf/ocsf-schema v1.10.0, 2d20903)
+  spec_url: https://github.com/ocsf/ocsf-schema
+  license: Apache-2.0 (schema; the derived class catalog keeps the NOTICE)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P2
+directions:
+- ingest
+model_kinds:
+- flat
+- nonstationary
+fidelity:
+  ingest:
+    level: L1
+    notes: events checked against the pinned OCSF class catalog, labelled by class and activity
+      (optionally status) per declared stream, filtered against a model; confidence as trust tier,
+      severity and declared attributes as further factors
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+inputs:
+- media_type: application/json
+  extensions:
+  - .json
+- media_type: application/x-ndjson
+  extensions:
+  - .jsonl
+observation_schema: spec/observation.schema.json
+evidence:
+- raw_hash
+- trust_tier
+- surprise
+- trace_log_likelihood
+- loss_report
+notes: Local files only, defensive use (SPEC 23.7). The class catalog
+  (data/catalogs/ocsf-1.10.0.json) is derived by scripts/gen_ocsf_catalog.py.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      classes:
+        type: array
+        items:
+          type: string
+        description: event classes to read (class_uid or class name; default all)
+      label_by:
+        enum:
+        - activity
+        - activity_status
+        - type_uid
+        description: 'event label: "<class>: <activity>" (default), with ": <status>", or the type_uid'
+      stream_by:
+        type: string
+        description: dotted attribute path whose value keys the streams (e.g. user.name; default one
+          stream)
+      severity_factor:
+        type: string
+        description: also observe severity_id (index in Unknown..Fatal, Other) under this factor
+      attribute_map:
+        type: object
+        description: '{dotted attribute path: {factor, discretize}}: also observe declared attributes'
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name (data/profiles) or YAML path (default default)
+      trust_mapping:
+        type: string
+        description: profile table for confidence (default stix_confidence, 0-100 scores; captions of
+          confidence_id need a table that names them)
+      native_trust:
+        type: string
+        description: native trust of events without confidence (default unknown, mapped to T0)
+      model_cir:
+        x-python-type: CIRGraph
+        description: single-factor model each stream is filtered against (CLI --model)
+      factor:
+        type: string
+        description: hidden-state factor of model_cir to filter (default the first with a matching B)
+      observation_labels:
+        type: array
+        items:
+          type: string
+        description: event labels to index events by when no model is given
+      factor_name:
+        type: string
+        description: observation factor name used with observation_labels (default ocsf)
+      signed:
+        type: boolean
+        description: whether the file is signed (unsigned data is capped)
+      clock:
+        type: object
+        description: core.time clock declaration
+      time_steps:
+        type: object
+        description: core.time discretization (fixed_step or event_driven); adds time_step
+      stream:
+        x-python-type: str | Path
+        description: append-only observation stream to write (idempotent; CLI --append-to)

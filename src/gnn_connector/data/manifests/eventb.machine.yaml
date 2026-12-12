@@ -1,0 +1,61 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: eventb.machine
+factory: gnn_connector.connectors.eventb_machine:EventbMachineConnector
+family: verification
+display_name: Event-B machines and contexts (Rodin project files)
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: Event-B in Rodin's XML file format (machineFile version 5, contextFile version 3)
+  spec_url: https://github.com/eventb-rossi/rossi
+  license: EPL-1.0 (Rodin platform); MIT OR Apache-2.0 (Rossi, read for the format)
+  verified: true
+gnn:
+  range: '>=5.4,<7'
+patterns:
+- P1
+directions:
+- export
+model_kinds:
+- flat
+- factored
+- structural
+fidelity:
+  export:
+    level: L1
+    notes: the qualitative support of B and D as enumerated carrier sets, constant relations and
+      events (one per joint action); a hierarchical statechart becomes a refinement chain (one
+      machine per level, child regions as new variables); probabilities, A and C are dropped
+safety_class: S0
+runtime:
+  mode: in_process
+  python: '>=3.12,<3.15'
+  network: none
+outputs:
+- media_type: application/xml
+  extensions:
+  - .bum
+  - .buc
+- media_type: application/zip
+  extensions:
+  - .zip
+evidence:
+- source_hash
+- loss_report
+notes: Structural export (docs/audits/eventb.machine.md). validate_target checks one Rodin file or the
+  project archive (elements, identifiers, INITIALISATION, assignments, SEES/REFINES targets); no
+  Event-B prover or model checker is pinned (ProB's site is blocked here).
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      project:
+        type: string
+        description: Rodin project name of the archive (default the model name)
+      max_states:
+        type: integer
+        minimum: 1
+        description: joint states of the support before the export is refused (default 4096)

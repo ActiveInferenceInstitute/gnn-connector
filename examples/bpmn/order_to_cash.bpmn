@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original GNN-Connector example: a small order-to-cash process (SPEC Appendix A.1). -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  id="Definitions_otc" targetNamespace="urn:example:otc">
+  <bpmn:process id="Process_otc" name="Order to cash" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_sales" name="Sales">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_receive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_stock</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_ops" name="Operations">
+        <bpmn:flowNodeRef>Task_backorder</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_restock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ship</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Order placed"/>
+    <bpmn:task id="Task_receive" name="Receive order"/>
+    <bpmn:exclusiveGateway id="Gateway_stock" name="In stock?" default="Flow_no"/>
+    <bpmn:task id="Task_backorder" name="Backorder"/>
+    <bpmn:intermediateCatchEvent id="Timer_restock" name="Restocked">
+      <bpmn:timerEventDefinition/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="Task_ship" name="Ship goods"/>
+    <bpmn:parallelGateway id="Split_after_ship"/>
+    <bpmn:task id="Task_invoice" name="Send invoice"/>
+    <bpmn:task id="Task_notify" name="Notify customer"/>
+    <bpmn:parallelGateway id="Join_close"/>
+    <bpmn:endEvent id="End" name="Order closed"/>
+    <bpmn:textAnnotation id="Note_kpi">
+      <bpmn:text>KPI: cycle time under 48 h</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_kpi" sourceRef="Task_ship" targetRef="Note_kpi"/>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Task_receive"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_receive" targetRef="Gateway_stock"/>
+    <bpmn:sequenceFlow id="Flow_yes" name="yes" sourceRef="Gateway_stock" targetRef="Task_ship">
+      <bpmn:conditionExpression>stock &gt;= quantity</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_no" name="no" sourceRef="Gateway_stock" targetRef="Task_backorder"/>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_backorder" targetRef="Timer_restock"/>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Timer_restock" targetRef="Task_ship"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_ship" targetRef="Split_after_ship"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Split_after_ship" targetRef="Task_invoice"/>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Split_after_ship" targetRef="Task_notify"/>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_invoice" targetRef="Join_close"/>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Task_notify" targetRef="Join_close"/>
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Join_close" targetRef="End"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_otc"/>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

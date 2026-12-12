@@ -1,0 +1,206 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gnn-connector"
+version = "2026.12.12"
+description = "Typed connector framework bridging Generalized Notation Notation (GNN) to external languages, standards and tools"
+readme = "docs/distribution.md"
+requires-python = ">=3.12,<3.15"
+license = "Apache-2.0"
+license-files = [
+    "LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt", "LICENSES/BSD-3-Clause.txt",
+    "LICENSES/CC-BY-4.0.txt", "LICENSES/LGPL-2.1-or-later.txt", "LICENSES/MIT.txt",
+    "LICENSES/Unlicense.txt",
+]
+authors = [{ name = "Active Inference Institute", email = "contact@activeinference.org" }]
+keywords = ["active-inference", "gnn", "interoperability", "provenance", "bpmn", "mermaid"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# The parent process stays light (GC-ARCH-002): GNN itself is never imported
+# here. It runs in a leased child interpreter (see gnn_connector.gnn_bridge).
+dependencies = [
+    "pyyaml>=6.0",
+    "jsonschema>=4.18.0",
+    "referencing>=0.28.4",
+    "defusedxml>=0.7.1",
+]
+
+[project.urls]
+Repository = "https://github.com/ActiveInferenceInstitute/gnn-connector"
+Documentation = "https://github.com/ActiveInferenceInstitute/gnn-connector/tree/main/docs"
+Issues = "https://github.com/ActiveInferenceInstitute/gnn-connector/issues"
+
+[project.optional-dependencies]
+# MCP server surface (interfaces/mcp_server.py).
+mcp = ["mcp>=1.2.0"]
+
+[project.scripts]
+gnn-connector = "gnn_connector.interfaces.cli:main"
+gnn-connector-mcp = "gnn_connector.interfaces.mcp_server:serve"
+
+# Third-party connectors register here (SPEC 6.3).
+[project.entry-points."gnn_connector.connectors"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.100",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "types-PyYAML>=6.0",
+    "types-jsonschema>=4.18",
+    "mcp>=1.2.0",
+    "xmlschema>=4.3.2",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gnn_connector"]
+
+# spec/ is the single schema source (SPEC 20.1); wheels carry a copy.
+[tool.hatch.build.targets.wheel.force-include]
+"spec" = "gnn_connector/_schemas"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/gnn_connector",
+    "spec",
+    "docs/distribution.md",
+    "docs/gallery.md",
+    "docs/manuscript/evidence.json",
+    "docs/manuscript/calendar-reader.json",
+    "docs/manuscript/calendar-reader-main.json",
+    "scripts/check_calendar_reader.py",
+    "scripts/check_distribution.py",
+    "examples/models/two_armed_bandit.gnn.md",
+    "docs/manuscript/reference-readers.json",
+    "docs/reference-readers.md",
+    "scripts/reference_readers.py",
+    "scripts/reference",
+    "examples/sysml/vehicle.sysml",
+    "tests/corpus/tools/graphviz_appendix_e.dot",
+    "tests/corpus/tools/networkx_style_lab.graphml",
+    "pyproject.toml",
+    "LICENSE",
+    "NOTICE",
+    "REUSE.toml",
+    "SECURITY.md",
+    "CITATION.cff",
+    "uv.lock",
+    "uv.toml",
+]
+exclude = [
+    "**/__pycache__",
+    "**/*.pyc",
+    "**/*.pyo",
+    ".git",
+    ".venv",
+    ".gnn-venv",
+    ".gnn-canary-venv",
+    ".bpl-venv",
+    ".tools",
+    "dist",
+    "build",
+    "output",
+    "out",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S"]
+ignore = [
+    "S603",  # subprocess without shell: every call goes through runtime.lease with an argv list
+    "S607",  # partial executable path: tool names resolved by shutil.which in lease
+    "RUF001", "RUF002", "RUF003",  # GNN uses Greek identifiers (π)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+"scripts/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["gnn_connector"]
+strict = true
+warn_unreachable = true
+# Scripts that run only inside pinned tool environments (runtime/tools.py), never here.
+exclude = ["src/gnn_connector/data/tools/"]
+
+[[tool.mypy.overrides]]
+module = ["defusedxml.*", "mcp.*", "gnn", "gnn.*", "unified_planning.*", "libsbml", "roadrunner", "sbol3", "libcellml", "libsedml", "h5py", "h5py.*", "pynwb", "pynwb.*", "fmpy", "fmpy.*", "numpy", "numpy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "gnn: needs the pinned GNN parser environment (.gnn-venv); run with ./run.sh test-gnn",
+    "bpl: needs the pinned BPL compiler (.bpl-venv/bin/bplc); run with ./run.sh test-bpl",
+    "tla: needs the pinned TLA+ tools (.tools/tla, ./run.sh tool-env tla); run with ./run.sh test-tools",
+    "z3: needs the pinned z3 (.tools/z3, ./run.sh tool-env z3); run with ./run.sh test-tools",
+    "prism: needs the pinned PRISM (.tools/prism, ./run.sh tool-env prism); run with ./run.sh test-tools",
+    "cvc5: needs the pinned cvc5 (.tools/cvc5, ./run.sh tool-env cvc5); run with ./run.sh test-tools",
+    "lean: needs the pinned Lean 4 (.tools/lean, ./run.sh tool-env lean); run with ./run.sh test-tools",
+    "storm: needs Storm 2.0.0 (storm and storm-pomdp on PATH; no download is pinned); run with ./run.sh test-tools",
+    "coq: needs coqc 8.18.0 on PATH (apt-get install coq; no download is pinned); run with ./run.sh test-tools",
+    "sarsop: needs the pinned SARSOP pomdpsol (.tools/sarsop, ./run.sh tool-env sarsop); run with ./run.sh test-tools",
+    "pddl: needs the pinned unified-planning environment (.tools/pddl, ./run.sh tool-env pddl); run with ./run.sh test-tools",
+    "alloy: needs the pinned Alloy Analyzer (.tools/alloy, ./run.sh tool-env alloy); run with ./run.sh test-tools",
+    "smv: needs the pinned NuSMV (.tools/nusmv, ./run.sh tool-env nusmv); run with ./run.sh test-tools",
+    "promela: needs the pinned SPIN (.tools/spin, ./run.sh tool-env spin) and a C compiler; run with ./run.sh test-tools",
+    "maude: needs the pinned Maude (.tools/maude, ./run.sh tool-env maude); run with ./run.sh test-tools",
+    "mcrl2: needs the pinned mCRL2 tools (.tools/mcrl2, ./run.sh tool-env mcrl2); run with ./run.sh test-tools",
+    "sbml: needs the pinned libSBML/libRoadRunner (.tools/sbml, ./run.sh tool-env sbml); run with ./run.sh test-tools",
+    "sbol: needs the pinned pySBOL3 (.tools/sbol, ./run.sh tool-env sbol); run with ./run.sh test-tools",
+    "sedml: needs the pinned libSEDML (.tools/sedml, ./run.sh tool-env sedml); run with ./run.sh test-tools",
+    "cellml: needs the pinned libCellML (.tools/cellml, ./run.sh tool-env cellml); run with ./run.sh test-tools",
+    "spm: needs the pinned MAT-file reader (.tools/spm, ./run.sh tool-env spm); run with ./run.sh test-tools",
+    "pgmpy: needs the pinned pgmpy (.tools/pgmpy, ./run.sh tool-env pgmpy); run with ./run.sh test-tools",
+    "arviz: needs the pinned NetCDF reader (.tools/arviz, ./run.sh tool-env arviz); run with ./run.sh test-tools",
+    "nwb: needs the pinned PyNWB (.tools/nwb, ./run.sh tool-env nwb); run with ./run.sh test-tools",
+    "fmi: needs the pinned FMPy (.tools/fmi, ./run.sh tool-env fmi); run with ./run.sh test-tools",
+    "modelica: needs OpenModelica's omc (GNN_CONNECTOR_MODELICA or PATH; not pinned); run with ./run.sh test-tools",
+    "rdf: needs the pinned rdflib and pySHACL (.tools/rdf, ./run.sh tool-env rdf); run with ./run.sh test-tools",
+    "cwl: needs the pinned cwltool (.tools/cwl, ./run.sh tool-env cwl); run with ./run.sh test-tools",
+    "gymnasium: needs the pinned Gymnasium (.tools/gymnasium, ./run.sh tool-env gymnasium); run with ./run.sh test-tools",
+    "pettingzoo: needs the pinned PettingZoo with MPE2 (.tools/pettingzoo, ./run.sh tool-env pettingzoo); run with ./run.sh test-tools",
+    "opentrons: needs the pinned Opentrons simulator (.tools/opentrons, ./run.sh tool-env opentrons); run with ./run.sh test-tools",
+    "pylabrobot: needs the pinned PyLabRobot (.tools/pylabrobot, ./run.sh tool-env pylabrobot); run with ./run.sh test-tools",
+    "opcua: needs the pinned asyncua (.tools/opcua, ./run.sh tool-env opcua); run with ./run.sh test-tools",
+    "rddl: needs the pinned pyRDDLGym (.tools/rddl, ./run.sh tool-env rddl); run with ./run.sh test-tools",
+    "prismgames: needs the pinned PRISM-games (.tools/prismgames, ./run.sh tool-env prismgames); run with ./run.sh test-tools",
+    "bngl: needs the pinned BioNetGen BNG2.pl (.tools/bngl, ./run.sh tool-env bngl) and perl; run with ./run.sh test-tools",
+    "live: runs a pinned third-party tool (tests/conftest.py adds it to every tool-marked test)",
+    "data: needs an external pinned dataset (e.g. GNN_CONNECTOR_ATTACK_DATA); deselected in hermetic runs",
+    "slow: long-running property or end-to-end tests",
+]
+
+[tool.coverage.run]
+source = ["gnn_connector"]
+# Tool probes run only inside pinned tool environments (leases), never in this process.
+omit = ["*/gnn_connector/connectors/*/child.py"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
