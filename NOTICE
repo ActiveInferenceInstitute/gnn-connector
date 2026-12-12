@@ -43,7 +43,7 @@ International applies to the following original project material.
 Attribute the manuscript to the Active Inference Institute and retain the
 license text in LICENSES/CC-BY-4.0.txt. The bibliography credits the authors of
 cited material. Third-party content and separately licensed software retain
-their own terms. The generated connector index, original manuscript build
+their own terms. The generated API reference, connector index, original manuscript build
 configuration and original measurement evidence carry Apache-2.0. See
 REUSE.toml for the named paths. The rights review for the other historical
 prose is ongoing.

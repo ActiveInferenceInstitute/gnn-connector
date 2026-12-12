@@ -66,6 +66,8 @@ against the likelihood and transition arrays from the pinned reader.
 
 ## Python API & Pipeline Reproduction
 
+See the [Python API reference](api.md) for call signatures and model loading options.
+
 ```python
 from gnn_connector import import_, export, roundtrip
 
