@@ -9,7 +9,7 @@ SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["docs/connectors/README.md", "docs/manuscript/config.yaml", "docs/manuscript/variables.json"]
+path = ["docs/api.md", "docs/connectors/README.md", "docs/manuscript/config.yaml", "docs/manuscript/variables.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"

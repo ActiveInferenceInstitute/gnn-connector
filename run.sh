@@ -17,6 +17,7 @@ case "$command" in
   types) run_uv mypy ;;
   manifests) run_uv pytest -q tests/contract/test_public_examples.py -k manifest ;;
   test) run_uv pytest -q -W error::ResourceWarning "$@" ;;
+  api-docs) run_uv python scripts/api_reference.py "$@" ;;
   paper-evidence) run_uv python scripts/manuscript_evidence.py "$@" ;;
   gnn-env)
     revision=$(run_uv python -c 'import json; print(json.load(open(".github/gnn-pin.json"))["commit"])')
@@ -32,10 +33,11 @@ case "$command" in
     ./run.sh lint
     ./run.sh types
     ./run.sh test
+    ./run.sh api-docs
     ./run.sh paper-evidence
     ;;
   -h|--help|help)
-    echo "Usage: ./run.sh {setup|lint|types|manifests|test|paper-evidence|gnn-env|gnn|all}"
+    echo "Usage: ./run.sh {setup|lint|types|manifests|test|api-docs|paper-evidence|gnn-env|gnn|all}"
     ;;
   *) echo "Unknown check: $command" >&2; exit 2 ;;
 esac

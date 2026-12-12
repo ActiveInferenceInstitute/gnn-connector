@@ -3,6 +3,7 @@
 ## Run a conversion
 
 - [Install the package and try the CLI, Python API or MCP server](first_use.md)
+- [Look up Python signatures and return types](api.md)
 - [Choose a connector by direction, fidelity and format](connectors/README.md)
 - [Install the GNN reader and check the two-action model](../.github/GNN.md)
 - [Inspect the measured DOT and GraphML examples](gallery.md)
