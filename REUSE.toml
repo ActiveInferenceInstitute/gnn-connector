@@ -19,6 +19,7 @@ path = [
     "docs/README.md",
     "docs/distribution.md",
     "docs/first_use.md",
+    "docs/bandit.md",
     "docs/gallery.md",
     "docs/reference-readers.md",
     "docs/decisions/0003-fidelity-projections.md",

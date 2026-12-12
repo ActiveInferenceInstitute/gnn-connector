@@ -27,6 +27,7 @@
 /docs/decisions/0003-fidelity-projections.md -export-ignore
 /docs/distribution.md -export-ignore
 /docs/first_use.md -export-ignore
+/docs/bandit.md -export-ignore
 /docs/gallery.md -export-ignore
 /docs/manuscript -export-ignore
 /docs/manuscript/00_abstract.md -export-ignore
@@ -94,3 +95,4 @@
 /.github/GNN.md -export-ignore
 /tests/contract/test_public_examples.py -export-ignore
 /scripts/check_gnn_reader.py -export-ignore
+/scripts/bandit_check.py -export-ignore
