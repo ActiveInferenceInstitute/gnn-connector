@@ -49,6 +49,10 @@ def check() -> None:
     )
     subprocess.run([reader, "-I", __file__, "--typecheck"], cwd=ROOT, check=True)
 
+    from bandit_check import check_example
+
+    check_example(ROOT)
+
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--typecheck"]:
