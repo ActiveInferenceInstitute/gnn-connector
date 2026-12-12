@@ -1,12 +1,114 @@
 # Measured connector gallery
 
-These native examples run through import, export and reimport. The comparison covers the structural projection of each fixture. Losses are listed at the stage where they occurred.
+The [Python API](api.md) imports each fixture, exports it in the same format and imports the result again. L1 compares graph structure. A passing comparison can still lose layout information.
 
-| Connector and input | Fidelity | Projection differences | Stage losses |
-| --- | --- | ---: | --- |
-| [`dot.graph`](../tests/corpus/tools/graphviz_appendix_e.dot) | L1 | 0 | 1. import: LOSS-DOT-ATTRIBUTES<br>3. import: LOSS-DOT-ATTRIBUTES |
-| [`graphml.graph`](../tests/corpus/tools/networkx_style_lab.graphml) | L1 | 0 | None recorded |
+A second experiment exports the initial graph to GNN Markdown with the reader disabled. These excerpts show incomplete models. Neither example establishes that a GNN reader accepts the result or that it can run.
 
-The resource check estimated 3 nodes against a limit of 1. The result was `refused` with 0 emitted artifacts.
+## `dot.graph`
 
-The [machine-readable receipt](manuscript/evidence.json) includes input hashes, artifact hashes and individual stage outcomes. Run `./run.sh paper-evidence` in a source checkout to repeat the comparison.
+Input [graphviz_appendix_e.dot](../tests/corpus/tools/graphviz_appendix_e.dot) · 7 nodes and 8 edges in the connector intermediate representation (CIR).
+
+CIR identifier `sha256:a615e6ed247231705ec9fa99f8cf371dd186df47ca5e8e54d9f8260cefdc5d60`
+
+| CIR node | Kind | Role | Dimensions |
+| --- | --- | --- | --- |
+| `v:s` | Variable | hidden_state | 2 × 1 |
+| `v:o` | Variable | observation | 2 × 1 |
+| `d:A` | Distribution | — | 2 × 2 |
+| `d:B` | Distribution | — | 2 × 2 × 1 |
+| `d:C` | Distribution | — | 2 |
+| `d:D` | Distribution | — | 2 |
+| `agent:cluster_agent` | Agent | — | — |
+
+### Native round trip
+
+| Step | Outcome | Recorded losses |
+| --- | --- | --- |
+| 1. import | ok | `LOSS-DOT-ATTRIBUTES` layout and style attributes not modeled: bb, height, lheight, lp, lwidth, pos, rankdir, width |
+| 2. export | ok | None recorded |
+| 3. import | ok | `LOSS-DOT-ATTRIBUTES` layout and style attributes not modeled: rankdir |
+
+The L1 structural comparison found 0 differences.
+
+### GNN export from the imported CIR
+
+The separate `gnn.model` export returned `ok_with_warnings`. The excerpt below comes from its Markdown artifact.
+
+- `LOSS-GNN-NODES-NOT-REPRESENTED` 1 non-variable node(s) (process, event, agent, annotation) have no GNN section (`agent:cluster_agent`)
+
+```text
+## StateSpaceBlock
+
+s[2,1,type=float]
+o[2,1,type=int]
+A[2,2,type=float]
+B[2,2,1,type=float]
+C[2,type=float]
+D[2,type=float]
+
+## Connections
+
+s-A
+s>B
+A-o
+B>s
+C>o
+D>s
+
+## InitialParameterization
+
+# A: unspecified (completion required before execution)
+
+# B: unspecified (completion required before execution)
+
+# C: unspecified (completion required before execution)
+
+# D: unspecified (completion required before execution)
+```
+
+Full Markdown artifact digest `sha256:50a07a45dfdd23fe64639e2fc30855d620557232c5c21330141210808a020e56`
+
+## `graphml.graph`
+
+Input [networkx_style_lab.graphml](../tests/corpus/tools/networkx_style_lab.graphml) · 3 nodes and 2 edges in the connector intermediate representation (CIR).
+
+CIR identifier `sha256:2d7b055bcd7baa253f2688755667b105838f3f17a9a7d28bd8f96d2849f8c421`
+
+| CIR node | Kind | Role | Dimensions |
+| --- | --- | --- | --- |
+| `v:s` | Variable | hidden_state | — |
+| `v:o` | Variable | observation | — |
+| `v:u` | Variable | action | — |
+
+### Native round trip
+
+| Step | Outcome | Recorded losses |
+| --- | --- | --- |
+| 1. import | ok | None recorded |
+| 2. export | ok | None recorded |
+| 3. import | ok | None recorded |
+
+The L1 structural comparison found 0 differences.
+
+### GNN export from the imported CIR
+
+The separate `gnn.model` export returned `ok_with_warnings`. The excerpt below comes from its Markdown artifact.
+
+- Missing from the input — domain size of o, s, u.
+
+```text
+## StateSpaceBlock
+
+## Connections
+
+s>o
+u>s
+```
+
+Full Markdown artifact digest `sha256:865ad341d89d5f43f661fad5870b3fdd4a09d9cc6e30939a04a61a3ffc0a89e3`
+
+## Resource limit
+
+The GraphML-to-DOT check estimated 3 nodes against a limit of 1. The result was `refused` with 0 emitted artifacts.
+
+The [native receipt](manuscript/evidence.json) records input hashes, artifact hashes and individual stage outcomes for the round trips. Run `./run.sh paper-evidence` in a source checkout to repeat both experiments.

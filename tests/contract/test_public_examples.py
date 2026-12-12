@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Public interoperability checks using the packaged implementations and fixtures."""
 
+import inspect
 import json
 from importlib.metadata import distribution
 from pathlib import Path
 
 import pytest
 
+import gnn_connector
 from gnn_connector import export, import_, roundtrip
+from gnn_connector.interfaces import api
 from gnn_connector.registry.manifest import MANIFEST_DIR, load_manifest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -142,3 +145,17 @@ def test_bandit_check_refuses_invalid_transfer_of_the_symmetry_argument() -> Non
     record["C_vector"] = [0, 1, -1]
     with pytest.raises(ValueError, match="preferences"):
         evaluate(record)
+
+
+def test_api_reference_preserves_every_public_signature() -> None:
+    """Check independent signature formatting, including keyword-only separators."""
+    page = (ROOT / "docs/api.md").read_text(encoding="utf-8")
+    for name in gnn_connector.__all__:
+        if name.startswith("_"):
+            continue
+        heading = f"## `{name}`\n\n```python\n"
+        assert page.count(heading) == 1
+        signature = page.split(heading, 1)[1].split("\n```", 1)[0]
+        unwrapped = signature.replace("(\n    ", "(").replace(",\n    ", ", ").replace(",\n)", ")")
+        assert unwrapped == f"{name}{inspect.signature(getattr(api, name))}"
+    assert api.describe("dot.graph").outcome.succeeded

@@ -27,6 +27,7 @@
 /docs/decisions/0003-fidelity-projections.md -export-ignore
 /docs/distribution.md -export-ignore
 /docs/first_use.md -export-ignore
+/docs/api.md -export-ignore
 /docs/bandit.md -export-ignore
 /docs/gallery.md -export-ignore
 /docs/manuscript -export-ignore
@@ -56,6 +57,7 @@
 /pyproject.toml -export-ignore
 /run.sh -export-ignore
 /scripts -export-ignore
+/scripts/api_reference.py -export-ignore
 /scripts/check_calendar_reader.py -export-ignore
 /scripts/check_distribution.py -export-ignore
 /scripts/manuscript_evidence.py -export-ignore

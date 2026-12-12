@@ -53,6 +53,7 @@ IN_HAND = "cir"  # the loader name for a CIRGraph passed directly
 
 @cache
 def registry() -> Registry:
+    """Return the cached connector registry, including installed connector entry points."""
     return load_registry()
 
 
@@ -122,6 +123,7 @@ class ModelSource:
 
     @property
     def loader(self) -> str:
+        """Identify the selected connector, CIR JSON loader or in-memory graph."""
         if isinstance(self.path, CIRGraph):
             return IN_HAND
         if self.connector_id:
@@ -182,6 +184,10 @@ def load_model(path: str | Path, config: Mapping[str, Any] | None = None) -> Ope
 
 
 def describe(connector_id: str) -> OperationResult:
+    """Report a connector’s manifest, fidelity claims, runtime and tool status.
+
+    An unknown identifier raises ``RegistryError``.
+    """
     return get(connector_id).describe()
 
 
@@ -708,6 +714,10 @@ def attest(
     run_id: str | None = None,
     previous: str | None = None,
 ) -> dict[str, Any]:
+    """Build a provenance record for an operation using its evidence and manifest.
+
+    Supply the configuration used by the operation to record its settings and seed.
+    """
     config = config or load_config()
     manifest = registry().resolve(result.connector)
     leases = [result.data["lease"]] if isinstance(result.data.get("lease"), dict) else []
