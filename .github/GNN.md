@@ -15,6 +15,10 @@ From the repository root, install the pinned parser and its required validation 
 
 The local check reads the installed Git commit before running `python -m gnn.importers check --repo . --require-pointer` in the parser environment. A warning or a missing specification fails the type check. Set `GNN_CONNECTOR_GNN_PYTHON` to an existing interpreter to select it explicitly.
 
+The default v6.0.0 check also runs the [eight-trial bandit calculation](../docs/bandit.md)
+on the extracted matrices. The calendar profile continues to verify the six
+export receipts independently.
+
 ## Reproduce the additional calendar profile
 
 The `core-2026-12-12` profile is tested against the accepted [calendar-version Core revision](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5). The following commands install only the dependencies needed for the model reader and run the six measured exports.

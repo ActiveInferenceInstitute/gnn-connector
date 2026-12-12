@@ -61,6 +61,9 @@ commands use the same arguments, JSON output and exit codes for conversions.
 The optional host command and the [GNN model reader](../.github/GNN.md)
 serve different purposes. Model input still uses its separate interpreter.
 
+The [bandit calculation](bandit.md) shows how to check an adaptive policy
+against the likelihood and transition arrays from the pinned reader.
+
 ## Python API & Pipeline Reproduction
 
 ```python
