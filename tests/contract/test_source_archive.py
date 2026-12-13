@@ -24,6 +24,8 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             ".github/gnn-pin.json",
             "run.sh",
             "scripts/manuscript_evidence.py",
+            "scripts/manuscript_atlas.py",
+            "tests/contract/test_manuscript_atlas.py",
             "examples/bpmn/order_to_cash.bpmn",
             "tests/contract/test_source_archive.py",
         }

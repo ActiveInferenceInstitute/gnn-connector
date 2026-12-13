@@ -1,6 +1,6 @@
 # Connector software manuscript
 
-[Abstract](00_abstract.md) · [Methods](01_methods.md) · [Results](02_results.md) · [Reproducibility and limits](03_reproducibility.md)
+[Graphical abstracts](visual-guide.md) · [Abstract](00_abstract.md) · [Methods](01_methods.md) · [Results](02_results.md) · [Reproducibility and limits](03_reproducibility.md)
 
 The [evidence receipt](evidence.json) records measured stages and refusal details. The [GraphML fixture](../../tests/corpus/tools/networkx_style_lab.graphml) and [Graphviz output](../../tests/corpus/tools/graphviz_appendix_e.dot) are original Institute fixtures. Graphviz 2.43.0 formatted the DOT example. The [fidelity decision](../decisions/0003-fidelity-projections.md) defines comparison under a connector projection.
 
@@ -11,7 +11,7 @@ The [evidence receipt](evidence.json) records measured stages and refusal detail
 ./run.sh paper-evidence
 ```
 
-When a reviewed change intentionally alters a measurement, regenerate the evidence and variables with `./run.sh paper-evidence --write`, inspect both JSON diffs, and run the ordinary gate. The [measurement script](../../scripts/manuscript_evidence.py) contains the full experiment.
+When a reviewed change intentionally alters a measurement, regenerate the evidence and variables with `./run.sh paper-evidence --write`, inspect the JSON, gallery and SVG changes, and run the ordinary gate. The [measurement script](../../scripts/manuscript_evidence.py) contains the full experiment.
 
 The [independent reference-reader check](../reference-readers.md) gives the exact Java distributions, commands and [readbacks](reference-readers.json) for the SysML and Cypher experiments.
 
@@ -19,17 +19,26 @@ The six calendar-profile exports also have a separately reproducible record for 
 
 ## Render the paper
 
-With a checkout of core Generalized Notation Notation containing the research-paper renderer, run these commands at the connector repository root. Set `GNN_CORE` to the local core checkout.
+The [GNN paper builder](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/bd2970717996472c6441e9820c46907179e57af1/scripts) sends the complete manuscript and ordered opening pages to [docxology/template](https://github.com/docxology/template/tree/c8f4a979978f103d7ab4631b6fc8a38dee36a34f). Use clean checkouts at these revisions. The connector package itself has no rendering dependency. The build uses `uv`, Pandoc with `pandoc-crossref`, `rsvg-convert`, and the template’s LaTeX toolchain and fonts.
+
+Set `GNN_CORE` and `TEMPLATE_ROOT` to absolute checkout paths. From the connector root, run the following commands.
 
 ```sh
-python "$GNN_CORE/scripts/research_paper.py" check --repo .
-python "$GNN_CORE/scripts/research_paper.py" build --repo . --out output/manuscript
+export TEMPLATE_ROOT
+test "$(git -C "$GNN_CORE" rev-parse HEAD)" = bd2970717996472c6441e9820c46907179e57af1
+test "$(git -C "$TEMPLATE_ROOT" rev-parse HEAD)" = c8f4a979978f103d7ab4631b6fc8a38dee36a34f
+uv sync --project "$TEMPLATE_ROOT" --locked --no-default-groups
+./run.sh paper-evidence
+"$TEMPLATE_ROOT/.venv/bin/python" "$GNN_CORE/scripts/research_paper.py" check --repo .
+"$TEMPLATE_ROOT/.venv/bin/python" "$GNN_CORE/scripts/research_paper.py" build --repo . --out output/manuscript
 ```
+
+The result contains `paper.pdf`, `index.html` and `manifest.json` under `output/manuscript`. The template places the cover on the first sheet and a separate heading, graphic and caption on each of the following four sheets. The [visual guide](visual-guide.md) explains the scope of every panel. The builder verifies the opening images against decoded PDF pixels. The manifest records the source hashes, template revision and final file digests.
 
 The [figure source](figures/native-roundtrip.dot) is included with its PNG. To regenerate the diagram after editing its source, run `dot -Tpng docs/manuscript/figures/native-roundtrip.dot -o docs/manuscript/figures/native-roundtrip.png`.
 
 ## License and attribution
 
-The Active Inference Institute licenses its original manuscript text and diagram under CC BY 4.0. Attribute the Institute and carry the license and notices with redistributed PDFs and HTML. Embedded DejaVu fonts retain their upstream terms. Citations credit the authors of the works discussed. [License](../../LICENSES/CC-BY-4.0.txt) · [Notices](../../NOTICE)
+The Active Inference Institute licenses its original manuscript text, diagram and opening illustrations under CC BY 4.0. Attribute the Institute and carry the license and notices with redistributed PDFs and HTML. Embedded DejaVu fonts retain their upstream terms. Citations credit the authors of the works discussed. [License](../../LICENSES/CC-BY-4.0.txt) · [Notices](../../NOTICE)
 
-The Institute updated the input links in this edition.
+The Institute added a measured visual sequence and its generation instructions to this edition.

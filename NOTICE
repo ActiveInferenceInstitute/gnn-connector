@@ -36,7 +36,8 @@ International applies to the following original project material.
 * The documentation index, first-use guide, distribution guide, measured
   gallery, and independent reference-reader guide in docs/.
 * The fidelity projections decision in docs/decisions/0003-fidelity-projections.md.
-* The software manuscript's text, its original native round-trip diagram,
+* The software manuscript's text, its visual guide, cover, four graphical
+  abstracts, original native round-trip diagram,
   its bibliography compilation and accompanying README under docs/manuscript/.
   This grant applies to the Institute's original material in the PDF and HTML.
 

@@ -18,7 +18,10 @@ case "$command" in
   manifests) run_uv pytest -q tests/contract/test_public_examples.py -k manifest ;;
   test) run_uv pytest -q -W error::ResourceWarning "$@" ;;
   api-docs) run_uv python scripts/api_reference.py "$@" ;;
-  paper-evidence) run_uv python scripts/manuscript_evidence.py "$@" ;;
+  paper-evidence)
+    run_uv python scripts/manuscript_evidence.py "$@"
+    run_uv python scripts/manuscript_atlas.py "$@"
+    ;;
   gnn-env)
     revision=$(run_uv python -c 'import json; print(json.load(open(".github/gnn-pin.json"))["commit"])')
     if [[ ! -x .gnn-venv/bin/python ]]; then

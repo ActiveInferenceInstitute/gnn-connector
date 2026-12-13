@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1040" viewBox="0 0 1000 1040" role="img" aria-labelledby="description" font-family="Arial, Liberation Sans, sans-serif">
+<title id="description">The vehicle export changes state and transition counts while repeated database writes retain a single graph.</title>
+<rect x="0" y="0" width="1000" height="1040" fill="#f5f5ee"/>
+<text x="52" y="67" font-size="22" fill="#006b67" text-anchor="start" font-weight="bold">INDEPENDENT READERS   /   SCOPE</text>
+<text x="50" y="142" font-size="46" fill="#142e42" text-anchor="start" font-weight="bold">What did the tools recover?</text>
+<rect x="52" y="182" width="896" height="2" fill="#cad6d3"/>
+<text x="52" y="248" font-size="28" fill="#142e42" text-anchor="start" font-weight="bold">OMG SysML v2 Pilot kernel 0.63.1</text>
+<text x="52" y="308" font-size="23" fill="#006b67" text-anchor="start" font-weight="normal">Source and exported machine</text>
+<text x="52" y="394" font-size="27" fill="#142e42" text-anchor="start" font-weight="normal">Named states</text>
+<text x="578" y="394" font-size="43" fill="#142e42" text-anchor="middle" font-weight="bold">6</text>
+<text x="834" y="394" font-size="43" fill="#006b67" text-anchor="middle" font-weight="bold">4</text>
+<text x="706" y="394" font-size="37" fill="#142e42" text-anchor="middle" font-weight="normal">→</text>
+<text x="52" y="486" font-size="27" fill="#142e42" text-anchor="start" font-weight="normal">Transitions</text>
+<text x="578" y="486" font-size="43" fill="#142e42" text-anchor="middle" font-weight="bold">8</text>
+<text x="834" y="486" font-size="43" fill="#006b67" text-anchor="middle" font-weight="bold">28</text>
+<text x="706" y="486" font-size="37" fill="#142e42" text-anchor="middle" font-weight="normal">→</text>
+<text x="52" y="556" font-size="24" fill="#142e42" text-anchor="start" font-weight="normal">The export expands transitions across actions.</text>
+<rect x="52" y="606" width="896" height="2" fill="#cad6d3"/>
+<text x="52" y="674" font-size="28" fill="#142e42" text-anchor="start" font-weight="bold">Neo4j Community 5.26.0</text>
+<text x="184" y="774" font-size="56" fill="#006b67" text-anchor="middle" font-weight="bold">2</text>
+<text x="184" y="831" font-size="25" fill="#142e42" text-anchor="middle" font-weight="normal">MERGE runs</text>
+<text x="500" y="774" font-size="56" fill="#006b67" text-anchor="middle" font-weight="bold">3</text>
+<text x="500" y="831" font-size="25" fill="#142e42" text-anchor="middle" font-weight="normal">Typed vertices</text>
+<text x="816" y="774" font-size="56" fill="#006b67" text-anchor="middle" font-weight="bold">2</text>
+<text x="816" y="831" font-size="25" fill="#142e42" text-anchor="middle" font-weight="normal">Directed edges</text>
+<rect x="52" y="888" width="896" height="2" fill="#cad6d3"/>
+<text x="52" y="948" font-size="26" fill="#006b67" text-anchor="start" font-weight="bold">Both readers rejected the malformed controls.</text>
+<text x="52" y="994" font-size="24" fill="#142e42" text-anchor="start" font-weight="normal">These checks cover syntax and graph readback for the named fixtures.</text>
+</svg>
