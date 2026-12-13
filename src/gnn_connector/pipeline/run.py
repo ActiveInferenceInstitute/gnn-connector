@@ -30,9 +30,9 @@ from gnn_connector import __version__
 from gnn_connector.core.hashing import content_hash, file_hash, pretty_json, sha256_bytes
 from gnn_connector.core.outcomes import Outcome, worst
 from gnn_connector.core.results import OperationResult
-from gnn_connector.gnn_bridge.reader import locate_interpreter
+from gnn_connector.gnn_bridge.reader import GNNRunEvidenceError, locate_interpreter, replay_gnn_run
 from gnn_connector.interfaces import api
-from gnn_connector.prov.attestation import AttestationLog
+from gnn_connector.prov.attestation import AttestationLog, attestation_id, verify_attestation
 from gnn_connector.prov.export import prov_document, rocrate_metadata
 
 STEPS = [
@@ -268,13 +268,16 @@ def c6_ingest(state: RunState) -> None:
     state.record("C6", worst(outcomes), count=len(outcomes))
 
 
-def c9_attest(state: RunState, run_id: str) -> None:
+def c9_attest(state: RunState, run_id: str, replay: dict[str, Any] | None = None) -> None:
     log = AttestationLog(state.run_dir / "09_attest" / "attestations.jsonl")
     records = []
     for result in state.results:
         record = api.attest(
             result, config=state.config, run_id=state.gnn_run_id or run_id, previous=log.head()
         )
+        if replay is not None:
+            record["gnn_run"] = replay
+            record["attestation_id"] = attestation_id(record)
         log.append(record)
         records.append(record)
     state.write("09_attest/provenance.prov.jsonld", pretty_json(prov_document(records)))
@@ -326,7 +329,9 @@ def run(
     out_root: Path | None = None,
     run_id: str | None = None,
     gnn_run_id: str | None = None,
+    gnn_run_dir: Path | None = None,
     include_planned: bool = False,
+    _expected_gnn_run_hash: str | None = None,
 ) -> dict[str, Any]:
     started = time.monotonic()
     inputs = [*models, *(p for _, p in sources or []), *(p for _, p, _ in observations or [])]
@@ -334,6 +339,11 @@ def run(
     run_dir = (out_root or Path(config["output"]["root"])) / run_id
     if run_dir.exists():
         raise FileExistsError(f"{run_dir} exists; a run never reuses inherited output")
+    evidence_dir = gnn_run_dir.resolve() if gnn_run_dir is not None else None
+    replay = replay_gnn_run(evidence_dir, gnn_run_id) if evidence_dir is not None else None
+    evidence_hash = content_hash(replay) if replay is not None else None
+    if _expected_gnn_run_hash is not None and evidence_hash != _expected_gnn_run_hash:
+        raise GNNRunEvidenceError("GNN run evidence changed")
     state = RunState(
         run_dir,
         config,
@@ -353,7 +363,7 @@ def run(
     c6_ingest(state)
     state.record("C7", "not_requested", detail="policy lowering needs an audited target (W3)")
     state.record("C8", "not_requested", detail="co-simulation connectors are planned (W4/W6)")
-    c9_attest(state, run_id)
+    c9_attest(state, run_id, replay)
     c10_report(state, run_id)
     executed = [
         Outcome(s["outcome"]) for s in state.steps.values() if s["outcome"] != "not_requested"
@@ -380,8 +390,21 @@ def run(
         "outcome": worst(executed).value,
         "wall_ms": int((time.monotonic() - started) * 1000),
     }
+    if replay is not None:
+        summary["gnn_run_dir"] = str(evidence_dir)
+        summary["gnn_run_hash"] = evidence_hash
     state.write("summary.json", pretty_json(summary))
     return summary
+
+
+def _attested_replay_hashes(path: Path) -> set[str]:
+    records = AttestationLog(path).records()
+    bound = [record for record in records if isinstance(record, Mapping) and "gnn_run" in record]
+    if bound and (
+        len(bound) != len(records) or any(verify_attestation(record) for record in bound)
+    ):
+        raise GNNRunEvidenceError("Stored GNN run attestations could not be verified")
+    return {content_hash(record["gnn_run"]) for record in bound}
 
 
 def reproduce(run_dir: Path) -> dict[str, Any]:
@@ -396,23 +419,53 @@ def reproduce(run_dir: Path) -> dict[str, Any]:
     ]
     if changed_inputs:
         return {"reproduced": False, "reason": "inputs changed", "inputs": changed_inputs}
+    evidence_dir = None
+    recorded_hash = summary.get("gnn_run_hash")
+    has_binding = "gnn_run_dir" in summary or "gnn_run_hash" in summary
+    log_name = "09_attest/attestations.jsonl"
+    try:
+        attested_hashes = _attested_replay_hashes(run_dir / log_name)
+    except GNNRunEvidenceError as exc:
+        return {"reproduced": False, "reason": str(exc)}
+    except (OSError, ValueError):
+        if has_binding:
+            return {"reproduced": False, "reason": "Stored GNN run attestations could not be read"}
+        attested_hashes = set()
+    if has_binding or attested_hashes:
+        recorded_dir = summary.get("gnn_run_dir")
+        if not isinstance(recorded_dir, str) or not isinstance(recorded_hash, str):
+            return {"reproduced": False, "reason": "GNN run evidence binding is incomplete"}
+        has_attestations = attested_hashes or any(
+            output["path"] == log_name for output in summary["outputs"]
+        )
+        if has_attestations and attested_hashes != {recorded_hash}:
+            return {
+                "reproduced": False,
+                "reason": "GNN run evidence binding differs from attestations",
+            }
+        evidence_dir = Path(recorded_dir)
     model_paths = (
         {i["path"] for i in summary["inputs"]}
         - {p for _, p in summary["sources"]}
         - {o[1] for o in summary["observations"]}
     )
     with tempfile.TemporaryDirectory(prefix="gnn-connector-reproduce-") as tmp:
-        replay = run(
-            models=[Path(p) for p in sorted(model_paths)],
-            connectors=summary["connectors"],
-            config=summary["config"],
-            sources=[(c, Path(p)) for c, p in summary["sources"]],
-            observations=[(c, Path(p), prm) for c, p, prm in summary["observations"]],
-            out_root=Path(tmp),
-            run_id=summary["run_id"],
-            gnn_run_id=summary["gnn_run_id"],
-            include_planned=bool(summary.get("include_planned", False)),
-        )
+        try:
+            replay = run(
+                models=[Path(p) for p in sorted(model_paths)],
+                connectors=summary["connectors"],
+                config=summary["config"],
+                sources=[(c, Path(p)) for c, p in summary["sources"]],
+                observations=[(c, Path(p), prm) for c, p, prm in summary["observations"]],
+                out_root=Path(tmp),
+                run_id=summary["run_id"],
+                gnn_run_id=summary["gnn_run_id"],
+                gnn_run_dir=evidence_dir,
+                _expected_gnn_run_hash=recorded_hash,
+                include_planned=bool(summary.get("include_planned", False)),
+            )
+        except GNNRunEvidenceError as exc:
+            return {"reproduced": False, "reason": str(exc)}
 
         def stable(outs: list[dict[str, str]]) -> dict[str, str]:
             return {

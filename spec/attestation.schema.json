@@ -299,6 +299,117 @@
           }
         }
       }
+    },
+    "gnn_run": {
+      "type": "object",
+      "required": [
+        "gnn",
+        "schemas",
+        "summary_sha256",
+        "index_sha256",
+        "replay"
+      ],
+      "properties": {
+        "gnn": {
+          "type": "object",
+          "required": [
+            "version",
+            "commit"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9][0-9A-Za-z.+!-]*$"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "schemas": {
+          "type": "object",
+          "required": [
+            "run_summary_identity",
+            "run_manifest_index",
+            "run_replay"
+          ],
+          "properties": {
+            "run_summary_identity": {
+              "type": "string",
+              "pattern": "^https://github[.]com/ActiveInferenceInstitute/Generalized_Notation_Notation/schemas/[A-Za-z0-9_.-]+[.]json$"
+            },
+            "run_manifest_index": {
+              "type": "string",
+              "pattern": "^https://github[.]com/ActiveInferenceInstitute/Generalized_Notation_Notation/schemas/[A-Za-z0-9_.-]+[.]json$"
+            },
+            "run_replay": {
+              "type": "string",
+              "pattern": "^https://github[.]com/ActiveInferenceInstitute/Generalized_Notation_Notation/schemas/[A-Za-z0-9_.-]+[.]json$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "summary_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "index_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "replay": {
+          "type": "object",
+          "required": [
+            "schema",
+            "run_id",
+            "run_hash",
+            "overall_status",
+            "evidence_mode",
+            "trace_event_count",
+            "trace_sha256"
+          ],
+          "properties": {
+            "schema": {
+              "const": "gnn.run_replay/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "run_hash": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-f]+$"
+            },
+            "overall_status": {
+              "enum": [
+                "SUCCESS",
+                "SUCCESS_WITH_WARNINGS",
+                "PARTIAL_SUCCESS",
+                "FAILED"
+              ]
+            },
+            "evidence_mode": {
+              "const": "summary"
+            },
+            "trace_event_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "trace_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Optional binding to retained summary-mode evidence verified by the pinned GNN reader."
     }
   }
 }

@@ -68,6 +68,13 @@ def validator(name: str) -> Draft202012Validator:
     return Draft202012Validator(schema, registry=_published_schemas())
 
 
+@cache
+def retained_run_validator() -> Draft202012Validator:
+    """Validate the evidence extension even outside a complete attestation."""
+    schema = load_schema("attestation")["properties"]["gnn_run"]
+    return Draft202012Validator(schema, registry=_published_schemas())
+
+
 def schema_errors(name: str, instance: Any) -> list[str]:
     """Human-readable schema violations, sorted for determinism."""
     errors = validator(name).iter_errors(instance)

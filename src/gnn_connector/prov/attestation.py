@@ -11,6 +11,7 @@ whose values carry entropy.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,7 +19,7 @@ from typing import Any
 
 from gnn_connector.core.hashing import canonical_json, content_hash
 from gnn_connector.core.results import OperationResult
-from gnn_connector.core.schemas import schema_errors
+from gnn_connector.core.schemas import retained_run_validator, schema_errors
 from gnn_connector.prov.evidence import EVIDENCE_KEYS, Evidence
 
 __all__ = [
@@ -108,8 +109,35 @@ def build_attestation(
     return body
 
 
+def _has_redaction_commitment(value: Any) -> bool:
+    if not isinstance(value, Mapping) or value.get(_REDACTED) is not True:
+        return False
+    commitment = value.get("commitment")
+    return (
+        isinstance(commitment, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", commitment) is not None
+    )
+
+
 def verify_attestation(record: Mapping[str, Any]) -> list[str]:
-    problems = schema_errors("attestation", dict(record)) if not _is_redacted(record) else []
+    redacted = _is_redacted(record)
+    problems = [] if redacted else schema_errors("attestation", dict(record))
+    run = record.get("gnn_run")
+    if (
+        redacted
+        and "gnn_run" in record
+        and not _has_redaction_commitment(run)
+        and not retained_run_validator().is_valid(run)
+    ):
+        problems.append("gnn_run: invalid retained evidence")
+    receipt = run.get("replay") if isinstance(run, Mapping) else None
+    if isinstance(receipt, Mapping):
+        replay_id = receipt.get("run_id")
+        if (
+            not isinstance(replay_id, str)
+            or not replay_id
+            or (_field_digest(record.get("run_id")) != content_hash(replay_id))
+        ):
+            problems.append("GNN replay does not match the attested run_id")
     if record.get("attestation_id") != attestation_id(record):
         problems.append("attestation_id does not match the record content")
     return problems

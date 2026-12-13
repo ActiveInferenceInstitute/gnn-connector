@@ -279,6 +279,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--out-root", type=Path)
     p.add_argument("--gnn-run-id", help="bind attestations to an enclosing GNN run")
+    p.add_argument("--gnn-run-dir", type=Path, help="verify retained GNN evidence for --gnn-run-id")
     p.add_argument("--workers", type=int, help="parallel model loads in C2 (GC-PRF-002)")
     p.add_argument(
         "--include-planned",
@@ -504,6 +505,7 @@ def cmd_run(args: argparse.Namespace, config: dict[str, Any]) -> int:
         sources=sources,
         out_root=args.out_root,
         gnn_run_id=args.gnn_run_id,
+        gnn_run_dir=args.gnn_run_dir,
         include_planned=args.include_planned,
     )
     brief = {k: summary[k] for k in ("run_id", "outcome", "steps", "wall_ms")}
