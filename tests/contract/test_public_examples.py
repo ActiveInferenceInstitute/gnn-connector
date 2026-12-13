@@ -159,3 +159,77 @@ def test_api_reference_preserves_every_public_signature() -> None:
         unwrapped = signature.replace("(\n    ", "(").replace(",\n    ", ", ").replace(",\n)", ")")
         assert unwrapped == f"{name}{inspect.signature(getattr(api, name))}"
     assert api.describe("dot.graph").outcome.succeeded
+
+
+def test_asymmetric_planning_against_every_two_trial_policy() -> None:
+    """Sum history probabilities without the belief recursion or one-step score."""
+    from fractions import Fraction as F
+    from itertools import product
+    from math import log
+
+    from scripts.bandit_check import planning_reversal
+
+    # Each policy names the first arm, then the arm after a loss and after a win.
+    # R reveals the context and S pays with probability 7/8 in either context.
+    def utility(policy: str) -> float:
+        wins = F()
+        information = 0.0
+        mass = F()
+        for first, second in product((0, 1), repeat=2):
+            arms = (policy[0], policy[1 + first])
+            joint = []
+            for context in (0, 1):
+                weight = F(1, 2)
+                for arm, outcome in zip(arms, (first, second), strict=True):
+                    rate = F(context) if arm == "R" else F(7, 8)
+                    weight *= rate if outcome else 1 - rate
+                joint.append(weight)
+            mass += sum(joint)
+            wins += (first + second) * sum(joint)
+            # I(context, history) via the joint law. Ignore null histories.
+            for weight in joint:
+                if weight:
+                    information += float(weight) * log(2 * weight / sum(joint))
+        assert mass == 1
+        return 2 * float(wins) + information
+
+    values = {"".join(p): utility("".join(p)) for p in product("RS", repeat=3)}
+    best = max(values.values())
+    assert [p for p, value in values.items() if value == best] == ["RSR"]
+    assert max(values[p] for p in values if p.startswith("S")) == values["SSS"] == 3.5
+    result = planning_reversal()
+    assert result["one_trial_first"] == "safe"
+    assert result["two_trial_first"] == "reveal"
+    assert result["one_trial_advantage"] == pytest.approx(0.75 - log(2), rel=0, abs=1e-12)
+    assert result["two_trial_advantage"] == pytest.approx(best - values["SSS"], rel=0, abs=1e-12)
+    assert result["two_trial_expected_wins"] == "23/16"
+
+
+def test_revelation_threshold_matches_bellman_recursion() -> None:
+    """Check the closed form against backward induction at all reachable beliefs."""
+    from fractions import Fraction as F
+    from math import exp, log
+
+    from scripts.bandit_check import _step
+
+    prior = F(1, 2)
+    constant = log(1 + exp(-1) + exp(1)) + 1
+    for numerator in range(17):
+        rate = F(numerator, 16)
+        arms = [(F(1), F(0)), (rate, rate)]
+        costs = dict.fromkeys((F(0), prior, F(1)), 0.0)
+        for horizon in range(1, 9):
+            updated = {}
+            for belief in costs:
+                totals = []
+                for arm in arms:
+                    _, law, _, score = _step(belief, arm)
+                    totals.append(score + sum(float(m) * costs[q] for q, m in law.items()))
+                if belief == prior:
+                    reveal = horizon + (horizon - 1) * rate + log(2)
+                    safe = 2 * horizon * rate
+                    assert (totals[0] < totals[1]) == (reveal > safe)
+                    expected = horizon * constant - max(reveal, safe)
+                    assert min(totals) == pytest.approx(expected, rel=0, abs=1e-12)
+                updated[belief] = min(totals)
+            costs = updated
