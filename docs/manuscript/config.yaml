@@ -5,9 +5,25 @@ evidence:
   - tests/corpus/tools/networkx_style_lab.graphml
   - tests/corpus/tools/graphviz_appendix_e.dot
   - scripts/manuscript_evidence.py
+  - scripts/manuscript_atlas.py
   - docs/manuscript/reference-readers.json
   - examples/sysml/vehicle.sysml
   - scripts/reference_readers.py
   - scripts/reference/SysmlSyntax.java
   - scripts/reference/CypherGraph.java
 variables: docs/manuscript/variables.json
+front_matter:
+  - image: figures/atlas-cover.svg
+    alt: A GraphML action points to a hidden state which points to an observation
+  - image: figures/atlas-graphml.svg
+    heading: Comparing the directed graphs
+    alt: The GraphML round trip preserves the declared structure even though the native file digests differ.
+  - image: figures/atlas-dot.svg
+    heading: Locating the DOT losses
+    alt: The first import reports eight layout attributes and the reimport reports rank direction alone.
+  - image: figures/atlas-refusal.svg
+    heading: Applying the resource policy
+    alt: An estimate of three nodes exceeds the limit of one. The exporter returns no artifacts.
+  - image: figures/atlas-readers.svg
+    heading: Checking the target formats
+    alt: The vehicle export changes state and transition counts while repeated database writes retain a single graph.
