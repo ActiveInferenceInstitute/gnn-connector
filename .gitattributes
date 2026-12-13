@@ -98,3 +98,13 @@
 /tests/contract/test_public_examples.py -export-ignore
 /scripts/check_gnn_reader.py -export-ignore
 /scripts/bandit_check.py -export-ignore
+
+# Opening images and their reproducibility checks.
+/docs/manuscript/visual-guide.md -export-ignore
+/docs/manuscript/figures/atlas-cover.svg -export-ignore
+/docs/manuscript/figures/atlas-graphml.svg -export-ignore
+/docs/manuscript/figures/atlas-dot.svg -export-ignore
+/docs/manuscript/figures/atlas-refusal.svg -export-ignore
+/docs/manuscript/figures/atlas-readers.svg -export-ignore
+/scripts/manuscript_atlas.py -export-ignore
+/tests/contract/test_manuscript_atlas.py -export-ignore

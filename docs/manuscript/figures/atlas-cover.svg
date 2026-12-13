@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1040" viewBox="0 0 1000 1040" role="img" aria-labelledby="description" font-family="Arial, Liberation Sans, sans-serif">
+<title id="description">A GraphML action points to a hidden state which points to an observation</title>
+<rect x="0" y="0" width="1000" height="1040" fill="#142e42"/>
+<text x="54" y="80" font-size="23" fill="#7be3bd" text-anchor="start" font-weight="bold">GRAPHML   /   DIRECTED STRUCTURE</text>
+<text x="52" y="181" font-size="59" fill="white" text-anchor="start" font-weight="bold">What survives translation?</text>
+<path d="M0 282Q210 154 500 473T1000 282" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 315Q210 187 500 473T1000 315" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 348Q210 220 500 473T1000 348" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 381Q210 253 500 473T1000 381" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 414Q210 286 500 473T1000 414" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 447Q210 319 500 473T1000 447" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 480Q210 352 500 473T1000 480" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 513Q210 385 500 473T1000 513" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 546Q210 418 500 473T1000 546" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 579Q210 451 500 473T1000 579" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 612Q210 484 500 473T1000 612" fill="none" stroke="#315469" stroke-width="2"/>
+<path d="M0 645Q210 517 500 473T1000 645" fill="none" stroke="#315469" stroke-width="2"/>
+<rect x="218" y="470" width="207" height="6" fill="#7be3bd"/>
+<path d="M414 457l24 16 -24 16Z" fill="#7be3bd"/>
+<rect x="548" y="470" width="207" height="6" fill="#7be3bd"/>
+<path d="M744 457l24 16 -24 16Z" fill="#7be3bd"/>
+<circle cx="170" cy="473" r="52" fill="#7be3bd"/>
+<text x="170" y="487" font-size="48" fill="#142e42" text-anchor="middle" font-weight="bold">u</text>
+<text x="170" y="572" font-size="27" fill="white" text-anchor="middle" font-weight="bold">Action</text>
+<circle cx="500" cy="473" r="52" fill="#7be3bd"/>
+<text x="500" y="487" font-size="48" fill="#142e42" text-anchor="middle" font-weight="bold">s</text>
+<text x="500" y="572" font-size="27" fill="white" text-anchor="middle" font-weight="bold">Hidden state</text>
+<circle cx="830" cy="473" r="52" fill="#7be3bd"/>
+<text x="830" y="487" font-size="48" fill="#142e42" text-anchor="middle" font-weight="bold">o</text>
+<text x="830" y="572" font-size="27" fill="white" text-anchor="middle" font-weight="bold">Observation</text>
+<rect x="54" y="751" width="892" height="2" fill="#476477"/>
+<text x="54" y="833" font-size="41" fill="#ffc767" text-anchor="start" font-weight="bold">u → s → o</text>
+<text x="54" y="905" font-size="31" fill="white" text-anchor="start" font-weight="bold">The graph keeps its directed dependencies.</text>
+<text x="54" y="964" font-size="27" fill="white" text-anchor="start" font-weight="normal">Its input and exported files have different digests.</text>
+</svg>
