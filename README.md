@@ -38,3 +38,7 @@ These checks validate the connector manifests, exercise the native fixtures and 
 ## License and citation
 
 The Institute’s original software and this README are available under [Apache-2.0](LICENSE). The manuscript and the original guides identified in [NOTICE](NOTICE) are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Bundled third-party materials carry their own notices and terms. See the [license map](REUSE.toml), [software citation](CITATION.cff) and [security policy](SECURITY.md).
+
+## Active Inference Skills
+
+See the [repository skill bundle](skills/README.md) for portable procedures, their source revisions, and installation instructions.
