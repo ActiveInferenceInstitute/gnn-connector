@@ -1,0 +1,48 @@
+{
+  "schema": "aii-host-skill-bundle/v1",
+  "host_repository": "ActiveInferenceInstitute/gnn-connector",
+  "host_baseline": "e2bb9784ef0e359a18199eeb76f703d779aad87a",
+  "skills_source": {
+    "repository": "ActiveInferenceInstitute/aii-active-inference-skills",
+    "commit": "a51b4323f4aab07011948cb223203b9410a256e5"
+  },
+  "selected_ids": [
+    "aii-reproduce-artifact",
+    "aii-trace-research-claim"
+  ],
+  "selection": {
+    "repository": "ActiveInferenceInstitute/gnn-connector",
+    "revision": "b23441bad67923ffe88e8929321f59476eff71ab",
+    "url": "https://github.com/ActiveInferenceInstitute/gnn-connector/blob/b23441bad67923ffe88e8929321f59476eff71ab/docs/first_use.md",
+    "direct_skills": [
+      "aii-reproduce-artifact"
+    ],
+    "prerequisite_skills": [
+      "aii-trace-research-claim"
+    ],
+    "routes": [
+      {
+        "route_id": "gnn-connector-dot-roundtrip",
+        "revision": "b23441bad67923ffe88e8929321f59476eff71ab",
+        "url": "https://github.com/ActiveInferenceInstitute/gnn-connector/blob/b23441bad67923ffe88e8929321f59476eff71ab/README.md",
+        "runtime": "local",
+        "skills": [
+          "aii-reproduce-artifact"
+        ],
+        "qualification": "reference",
+        "run_ids": []
+      },
+      {
+        "route_id": "repo-1494358581",
+        "revision": "b23441bad67923ffe88e8929321f59476eff71ab",
+        "url": "https://github.com/ActiveInferenceInstitute/gnn-connector/blob/b23441bad67923ffe88e8929321f59476eff71ab/docs/first_use.md",
+        "runtime": null,
+        "skills": [
+          "aii-reproduce-artifact"
+        ],
+        "qualification": "reference",
+        "run_ids": []
+      }
+    ]
+  }
+}
