@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1040" viewBox="0 0 1000 1040" role="img" aria-labelledby="description" font-family="Arial, Liberation Sans, sans-serif">
 <title id="description">An estimate of three nodes exceeds the limit of one. The exporter returns no artifacts.</title>
-<rect x="0" y="0" width="1000" height="1040" fill="#f5f5ee"/>
-<text x="52" y="67" font-size="22" fill="#006b67" text-anchor="start" font-weight="bold">ADMISSION   /   GRAPHML TO DOT</text>
-<text x="50" y="142" font-size="46" fill="#142e42" text-anchor="start" font-weight="bold">A limit stops the export</text>
-<rect x="52" y="182" width="896" height="2" fill="#cad6d3"/>
-<text x="52" y="282" font-size="28" fill="#142e42" text-anchor="start" font-weight="bold">Estimated nodes</text>
-<text x="852" y="282" font-size="42" fill="#a64221" text-anchor="start" font-weight="bold">3</text>
-<rect x="52" y="319" width="896" height="57" fill="#cad6d3"/>
-<rect x="52" y="319" width="896" height="57" fill="#a64221"/>
-<text x="52" y="484" font-size="28" fill="#142e42" text-anchor="start" font-weight="bold">Allowed nodes</text>
-<text x="852" y="484" font-size="42" fill="#006b67" text-anchor="start" font-weight="bold">1</text>
-<rect x="52" y="521" width="896" height="57" fill="#cad6d3"/>
-<rect x="52" y="521" width="299" height="57" fill="#006b67"/>
-<rect x="52" y="666" width="896" height="151" fill="#142e42"/>
-<text x="87" y="759" font-size="39" fill="#ffc767" text-anchor="start" font-weight="bold">REFUSED</text>
+<rect x="0" y="0" width="1000" height="1040" fill="#fafafa"/>
+<text x="52" y="67" font-size="22" fill="#272727" text-anchor="start" font-weight="bold">ADMISSION   /   GRAPHML TO DOT</text>
+<text x="50" y="142" font-size="46" fill="#131313" text-anchor="start" font-weight="bold">A limit stops the export</text>
+<rect x="52" y="182" width="896" height="2" fill="#bebebe"/>
+<text x="52" y="282" font-size="28" fill="#131313" text-anchor="start" font-weight="bold">Estimated nodes</text>
+<text x="852" y="282" font-size="42" fill="#636363" text-anchor="start" font-weight="bold">3</text>
+<rect x="52" y="319" width="896" height="57" fill="#bebebe"/>
+<rect x="52" y="319" width="896" height="57" fill="#636363"/>
+<text x="52" y="484" font-size="28" fill="#131313" text-anchor="start" font-weight="bold">Allowed nodes</text>
+<text x="852" y="484" font-size="42" fill="#272727" text-anchor="start" font-weight="bold">1</text>
+<rect x="52" y="521" width="896" height="57" fill="#bebebe"/>
+<rect x="52" y="521" width="299" height="57" fill="#272727"/>
+<rect x="52" y="666" width="896" height="151" fill="#131313"/>
+<text x="87" y="759" font-size="39" fill="#ffffff" text-anchor="start" font-weight="bold">REFUSED</text>
 <text x="452" y="759" font-size="32" fill="white" text-anchor="start" font-weight="normal">0 artifacts emitted</text>
-<rect x="52" y="888" width="896" height="2" fill="#cad6d3"/>
-<text x="52" y="948" font-size="26" fill="#006b67" text-anchor="start" font-weight="bold">The node estimate exceeds the configured maximum.</text>
-<text x="52" y="994" font-size="24" fill="#142e42" text-anchor="start" font-weight="normal">No exported graph exists for a fidelity comparison.</text>
+<rect x="52" y="888" width="896" height="2" fill="#bebebe"/>
+<text x="52" y="948" font-size="26" fill="#272727" text-anchor="start" font-weight="bold">The node estimate exceeds the configured maximum.</text>
+<text x="52" y="994" font-size="24" fill="#131313" text-anchor="start" font-weight="normal">No exported graph exists for a fidelity comparison.</text>
 </svg>

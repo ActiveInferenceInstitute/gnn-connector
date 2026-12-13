@@ -25,3 +25,10 @@
 - [Licenses and attribution](../NOTICE)
 
 Adapted for this release from the Active Inference Institute’s documentation index under [CC BY 4.0](../LICENSES/CC-BY-4.0.txt).
+
+## What did conversion preserve beyond the graph?
+
+Use the [conversion procedure](manuscript/01_methods.md) to identify the vertices and
+edges preserved by a reader. Check the [round-trip results](manuscript/02_results.md)
+for metadata or layout information discarded during conversion. A downstream inference
+comparison needs separately verified probabilities and axis labels.
