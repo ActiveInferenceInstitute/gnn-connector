@@ -1,4 +1,10 @@
-# Why the first choice is a tie in the bandit
+# When does planning change the first choice?
+
+In the public model, both arms induce the same distribution of future beliefs.
+The best immediate choice stays optimal at every horizon. A [second example](#a-two-trial-reversal)
+changes the likelihoods and shows why a longer horizon can reverse a strict preference.
+
+## The symmetric bandit
 
 The [two-action bandit](../examples/models/two_armed_bandit.gnn.md) hides which
 arm pays more often. Let `p` be the probability that the left arm is better.
@@ -65,3 +71,75 @@ The test suite also sums the probabilities of every binary outcome sequence
 under each possible context and checks expected wins exactly. This is a
 calculation on the input model. The [measured round trips](gallery.md) concern separate
 structural projections.
+
+## A two-trial reversal
+
+Keep the same fixed context, uniform prior, log preferences and additive score.
+Change only the win probabilities for this mathematical example. The published
+GNN file and the reader check above still use the original likelihoods.
+
+| Action | Win in context 1 | Win in context 0 | Belief after the outcome |
+| --- | ---: | ---: | --- |
+| Reveal | 1 | 0 | A win identifies context 1 and a loss identifies context 0. |
+| Safe | 7/8 | 7/8 | Either outcome leaves the prior unchanged. |
+
+At a fixed horizon of H trials, minimizing expected cumulative G is equivalent
+to maximizing **twice the expected wins plus expected information**. The two
+quantities sum to the constant H(log Z + 1). Information is measured in nats.
+A first revelation earns log 2 nats. Once the context is known, no further
+observation can add information.
+
+| Trials | Policy | Expected wins | Information | Twice wins plus information |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | Safe | 7/8 | 0 | 7/4 |
+| 1 | Reveal | 1/2 | log 2 | 1 + log 2 |
+| 2 | Safe twice | 7/4 | 0 | 7/2 |
+| 2 | Reveal, then choose by context | 23/16 | log 2 | 23/8 + log 2 |
+
+With one trial, **choose Safe**. Its advantage is 3/4 − log 2.
+A first Safe leaves that same decision on the second trial.
+With two trials, **choose Reveal**. After a win repeat Reveal, and after a
+loss choose Safe. This improves the expected two-trial score by log 2 − 5/8,
+about 0.06815 nats, even though the expected number of wins falls.
+
+Both signs follow without rounding. Integrate the strictly convex function
+1/x from 1 to 2. Its midpoint and trapezoid estimates give
+2/3 < log 2 < 3/4. Two trials are the shortest possible horizon for a
+reversal because the one-trial optimum is the immediate choice by definition.
+
+### The threshold at any horizon
+
+Let Safe pay with probability r in both contexts, where 0 ≤ r ≤ 1.
+The following values use the same maximization objective.
+
+```text
+Always choose Safe             2Hr
+Reveal now and use the result  1 + log 2 + (H − 1)(1 + r)
+```
+
+Before revelation, Safe observations carry no information. A policy that
+waits k trials before revealing can earn at most the second value minus
+k(1 − r). Each delay replaces an informed trial worth 1 + r on average
+with a Safe trial worth 2r. This also bounds policies whose waiting time
+depends on Safe outcomes, since the time is independent of the context and
+each Safe choice has expected value 2r given the past.
+
+Thus **Reveal is strictly optimal first when r < (H + log 2)/(H + 1)**.
+Above the threshold Safe is optimal, and at equality both actions are optimal.
+For r = 7/8, the threshold crosses this rate between the first and second
+horizons. The conclusion relies on perfect revelation, a static context and conditionally
+independent trials given the context and the selected action.
+
+### Reproduce the comparison
+
+```sh
+python scripts/bandit_check.py
+./run.sh test -k 'asymmetric or revelation'
+```
+
+The standalone script uses only the Python standard library. It computes the
+two Bellman scores using the same risk and ambiguity calculation as the GNN
+example, and checks their signs with rational bounds. The tests independently
+sum all outcome histories under all eight deterministic two-trial policies.
+They also compare the threshold with backward induction for 17 evenly spaced
+rates from 0 to 1 and horizons from one to eight.

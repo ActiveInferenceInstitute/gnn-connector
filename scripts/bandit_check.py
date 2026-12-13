@@ -1,7 +1,7 @@
-"""Check the public bandit's finite-horizon policy against its extracted tensors.
+"""Check the public bandit's policy and a synthetic change to its likelihoods.
 
-The calculation is specific to this fixture. Keep probabilities rational until
-taking logarithms. An outcome with zero mass has no posterior.
+The reader checks the original symmetric fixture. Running this script directly
+checks the asymmetric example. An outcome with zero mass has no posterior.
 """
 
 from __future__ import annotations
@@ -129,3 +129,55 @@ def check_example(root: Path) -> None:
     if not result.outcome.succeeded or result.record is None:
         raise SystemExit(f"Reader failed: {result.outcome.value} {result.reasons}")
     print(json.dumps(evaluate(result.record["extraction"]), sort_keys=True))
+
+
+def planning_reversal() -> dict[str, Any]:
+    """Compare one and two choices in a synthetic variant with the same log preferences.
+
+    The reported advantage is the expected score saved by the best first action.
+    Use the Bellman recursion for the values and rational bounds for both signs.
+    """
+    prior = F(1, 2)
+    rate = F(7, 8)
+    reveal = (F(1), F(0))
+    safe = (rate, rate)
+    win, law, _, reveal_cost = _step(prior, reveal)
+    safe_win, unchanged, _, safe_cost = _step(prior, safe)
+    _check(law == {F(0): prior, F(1): prior}, "revealing arm must identify the context")
+    _check(unchanged == {prior: F(1)}, "safe arm must preserve the prior")
+
+    # Revelation leaves no uncertainty. On trial two maximize win probability.
+    wins = win
+    reveal_total = reveal_cost
+    for p, mass in law.items():
+        options = [_step(p, arm) for arm in (reveal, safe)]
+        best_win, _, _, best_cost = min(options, key=lambda step: step[3])
+        _check(best_win == max(p, rate), "wrong continuation at known context")
+        wins += mass * best_win
+        reveal_total += float(mass) * best_cost
+    safe_total = safe_cost + min(reveal_cost, safe_cost)
+
+    # Only revelation earns log(2) nats. Midpoint and trapezoid bounds on
+    # integral_1^2 dx/x give 2/3 < log(2) < 3/4, so no float decides either sign.
+    one_penalty = 2 * (safe_win - win)
+    _check(one_penalty >= F(3, 4), "safe arm is not certified for one trial")
+    two_penalty = 2 * (2 * safe_win - wins)
+    _check(two_penalty <= F(2, 3), "revelation is not certified for two trials")
+    one_gap = reveal_cost - safe_cost
+    two_gap = safe_total - reveal_total
+    _check(
+        abs(one_gap - (float(one_penalty) - math.log(2))) < 1e-12
+        and abs(two_gap - (math.log(2) - float(two_penalty))) < 1e-12,
+        "Bellman costs disagree with wins and information",
+    )
+    return {
+        "one_trial_first": "safe",
+        "two_trial_first": "reveal",
+        "one_trial_advantage": one_gap,
+        "two_trial_advantage": two_gap,
+        "two_trial_expected_wins": str(wins),
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(planning_reversal(), sort_keys=True))
