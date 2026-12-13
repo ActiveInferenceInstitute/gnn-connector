@@ -42,7 +42,7 @@ check to you. The full test suite includes the manifest test.
 | `./run.sh lint` | Ruff diagnostics and formatting in `src`, `tests` and `scripts`. |
 | `./run.sh types` | mypy with the [project settings](pyproject.toml). |
 | `./run.sh manifests` | Connector IDs, YAML filenames and catalog entries agree. |
-| `./run.sh test` | Pytest with resource warnings treated as errors. Bare `./run.sh` also runs tests. Pass selectors such as `./run.sh test -k roundtrip`. |
+| `./run.sh test` | Pytest with resource warnings treated as errors. Bare `./run.sh` also runs tests. Pass selectors such as `./run.sh test -k manifest`. |
 | `./run.sh api-docs` | Public signatures and docstrings agree with [docs/api.md](docs/api.md). |
 | `./run.sh paper-evidence` | Conversion measurements and the five manuscript illustrations agree with the checked inputs. |
 | `./run.sh help` | List available commands. |
