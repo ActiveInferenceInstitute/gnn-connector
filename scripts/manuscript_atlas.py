@@ -12,13 +12,13 @@ from defusedxml import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "docs/manuscript"
-INK = "#142e42"
-SEA = "#006b67"
-MINT = "#7be3bd"
-GOLD = "#ffc767"
-RUST = "#a64221"
-IVORY = "#f5f5ee"
-LINE = "#cad6d3"
+INK = "#131313"
+SEA = "#272727"
+MINT = "#c4c4c4"
+GOLD = "#ffffff"
+RUST = "#636363"
+IVORY = "#fafafa"
+LINE = "#bebebe"
 LABELS = ("cover", "graphml", "dot", "refusal", "readers")
 
 
@@ -182,10 +182,10 @@ def draw(
         y = 282 + i * 33
         cover.parts.append(
             f'<path d="M0 {y}Q210 {y - 128} 500 473T1000 {y}" '
-            'fill="none" stroke="#315469" stroke-width="2"/>'
+            'fill="none" stroke="#494949" stroke-width="2"/>'
         )
     cover.route(473, dark=True)
-    cover.box(54, 751, 892, 2, "#476477")
+    cover.box(54, 751, 892, 2, "#606060")
     cover.label(54, 833, "u → s → o", 41, GOLD, strong=True)
     cover.label(54, 905, "The graph keeps its directed dependencies.", 31, "white", strong=True)
     cover.label(54, 964, "Its input and exported files have different digests.", 27, "white")
@@ -221,7 +221,7 @@ def draw(
     for i, attr in enumerate(attrs):
         x = 52 + 226 * (i % 4)
         y = 284 + 82 * (i // 4)
-        dot.box(x, y, 211, 67, "#f4e3d6")
+        dot.box(x, y, 211, 67, "#e2e2e2")
         dot.label(x + 105, y + 43, attr, 27, RUST, strong=True, middle=True)
     dot.label(52, 524, "Loss records at each stage", 27, strong=True)
     for i, name in enumerate(("First import", "Export", "Reimport")):
