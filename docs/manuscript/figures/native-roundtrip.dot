@@ -1,12 +1,12 @@
 digraph NativeRoundtrip {
   graph [rankdir=TB, bgcolor="white", pad="0.15", nodesep="0.3", ranksep="0.42", dpi=160];
-  node [shape=box, style="rounded,filled", color="#31536b", fontname="DejaVu Sans", fontsize=12, margin="0.15,0.1", fillcolor="#edf4f6"];
-  edge [color="#31536b", fontcolor="#20323f", fontname="DejaVu Sans", fontsize=11];
+  node [shape=box, style="rounded,filled", color="#363636", fontname="DejaVu Sans", fontsize=12, margin="0.15,0.1", fillcolor="#f6f6f6"];
+  edge [color="#363636", fontcolor="#151515", fontname="DejaVu Sans", fontsize=11];
   native [label="Native document"];
   initial [label="Reference CIR graph"];
   exported [label="Exported native document"];
   restored [label="Reimported CIR graph"];
-  projection [label="Compare the declared projections", fillcolor="#e4efe6", color="#46694f"];
+  projection [label="Compare the declared projections", fillcolor="#dddddd", color="#141414"];
   native -> initial [label="  Import • record source losses"];
   initial -> exported [label="  Export"];
   exported -> restored [label="  Reimport"];

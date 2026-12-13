@@ -1,40 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1040" viewBox="0 0 1000 1040" role="img" aria-labelledby="description" font-family="Arial, Liberation Sans, sans-serif">
 <title id="description">The first import reports eight layout attributes and the reimport reports rank direction alone.</title>
-<rect x="0" y="0" width="1000" height="1040" fill="#f5f5ee"/>
-<text x="52" y="67" font-size="22" fill="#006b67" text-anchor="start" font-weight="bold">GRAPHVIZ DOT   /   LAYOUT AND STYLE</text>
-<text x="50" y="142" font-size="46" fill="#142e42" text-anchor="start" font-weight="bold">Where did the layout go?</text>
-<rect x="52" y="182" width="896" height="2" fill="#cad6d3"/>
-<text x="52" y="251" font-size="27" fill="#142e42" text-anchor="start" font-weight="bold">Attributes reported by the first import</text>
-<rect x="52" y="284" width="211" height="67" fill="#f4e3d6"/>
-<text x="157" y="327" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">bb</text>
-<rect x="278" y="284" width="211" height="67" fill="#f4e3d6"/>
-<text x="383" y="327" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">height</text>
-<rect x="504" y="284" width="211" height="67" fill="#f4e3d6"/>
-<text x="609" y="327" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">lheight</text>
-<rect x="730" y="284" width="211" height="67" fill="#f4e3d6"/>
-<text x="835" y="327" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">lp</text>
-<rect x="52" y="366" width="211" height="67" fill="#f4e3d6"/>
-<text x="157" y="409" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">lwidth</text>
-<rect x="278" y="366" width="211" height="67" fill="#f4e3d6"/>
-<text x="383" y="409" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">pos</text>
-<rect x="504" y="366" width="211" height="67" fill="#f4e3d6"/>
-<text x="609" y="409" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">rankdir</text>
-<rect x="730" y="366" width="211" height="67" fill="#f4e3d6"/>
-<text x="835" y="409" font-size="27" fill="#a64221" text-anchor="middle" font-weight="bold">width</text>
-<text x="52" y="524" font-size="27" fill="#142e42" text-anchor="start" font-weight="bold">Loss records at each stage</text>
-<circle cx="182" cy="633" r="54" fill="#a64221"/>
+<rect x="0" y="0" width="1000" height="1040" fill="#fafafa"/>
+<text x="52" y="67" font-size="22" fill="#272727" text-anchor="start" font-weight="bold">GRAPHVIZ DOT   /   LAYOUT AND STYLE</text>
+<text x="50" y="142" font-size="46" fill="#131313" text-anchor="start" font-weight="bold">Where did the layout go?</text>
+<rect x="52" y="182" width="896" height="2" fill="#bebebe"/>
+<text x="52" y="251" font-size="27" fill="#131313" text-anchor="start" font-weight="bold">Attributes reported by the first import</text>
+<rect x="52" y="284" width="211" height="67" fill="#e2e2e2"/>
+<text x="157" y="327" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">bb</text>
+<rect x="278" y="284" width="211" height="67" fill="#e2e2e2"/>
+<text x="383" y="327" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">height</text>
+<rect x="504" y="284" width="211" height="67" fill="#e2e2e2"/>
+<text x="609" y="327" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">lheight</text>
+<rect x="730" y="284" width="211" height="67" fill="#e2e2e2"/>
+<text x="835" y="327" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">lp</text>
+<rect x="52" y="366" width="211" height="67" fill="#e2e2e2"/>
+<text x="157" y="409" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">lwidth</text>
+<rect x="278" y="366" width="211" height="67" fill="#e2e2e2"/>
+<text x="383" y="409" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">pos</text>
+<rect x="504" y="366" width="211" height="67" fill="#e2e2e2"/>
+<text x="609" y="409" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">rankdir</text>
+<rect x="730" y="366" width="211" height="67" fill="#e2e2e2"/>
+<text x="835" y="409" font-size="27" fill="#636363" text-anchor="middle" font-weight="bold">width</text>
+<text x="52" y="524" font-size="27" fill="#131313" text-anchor="start" font-weight="bold">Loss records at each stage</text>
+<circle cx="182" cy="633" r="54" fill="#636363"/>
 <text x="182" y="648" font-size="43" fill="white" text-anchor="middle" font-weight="bold">1</text>
-<text x="182" y="747" font-size="28" fill="#142e42" text-anchor="middle" font-weight="bold">First import</text>
-<text x="182" y="796" font-size="24" fill="#142e42" text-anchor="middle" font-weight="normal">8 attributes</text>
-<circle cx="499" cy="633" r="54" fill="#006b67"/>
+<text x="182" y="747" font-size="28" fill="#131313" text-anchor="middle" font-weight="bold">First import</text>
+<text x="182" y="796" font-size="24" fill="#131313" text-anchor="middle" font-weight="normal">8 attributes</text>
+<circle cx="499" cy="633" r="54" fill="#272727"/>
 <text x="499" y="648" font-size="43" fill="white" text-anchor="middle" font-weight="bold">0</text>
-<text x="499" y="747" font-size="28" fill="#142e42" text-anchor="middle" font-weight="bold">Export</text>
-<text x="499" y="796" font-size="24" fill="#142e42" text-anchor="middle" font-weight="normal">No loss reported</text>
-<circle cx="816" cy="633" r="54" fill="#a64221"/>
+<text x="499" y="747" font-size="28" fill="#131313" text-anchor="middle" font-weight="bold">Export</text>
+<text x="499" y="796" font-size="24" fill="#131313" text-anchor="middle" font-weight="normal">No loss reported</text>
+<circle cx="816" cy="633" r="54" fill="#636363"/>
 <text x="816" y="648" font-size="43" fill="white" text-anchor="middle" font-weight="bold">1</text>
-<text x="816" y="747" font-size="28" fill="#142e42" text-anchor="middle" font-weight="bold">Reimport</text>
-<text x="816" y="796" font-size="24" fill="#142e42" text-anchor="middle" font-weight="normal">rankdir only</text>
-<rect x="52" y="888" width="896" height="2" fill="#cad6d3"/>
-<text x="52" y="948" font-size="26" fill="#006b67" text-anchor="start" font-weight="bold">The L1 comparison still reports no structural differences.</text>
-<text x="52" y="994" font-size="24" fill="#142e42" text-anchor="start" font-weight="normal">Its reference graph already excludes the original layout attributes.</text>
+<text x="816" y="747" font-size="28" fill="#131313" text-anchor="middle" font-weight="bold">Reimport</text>
+<text x="816" y="796" font-size="24" fill="#131313" text-anchor="middle" font-weight="normal">rankdir only</text>
+<rect x="52" y="888" width="896" height="2" fill="#bebebe"/>
+<text x="52" y="948" font-size="26" fill="#272727" text-anchor="start" font-weight="bold">The L1 comparison still reports no structural differences.</text>
+<text x="52" y="994" font-size="24" fill="#131313" text-anchor="start" font-weight="normal">Its reference graph already excludes the original layout attributes.</text>
 </svg>
