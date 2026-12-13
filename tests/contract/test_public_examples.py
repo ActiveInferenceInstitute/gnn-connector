@@ -4,6 +4,9 @@
 
 import inspect
 import json
+import re
+import subprocess
+from hashlib import sha256
 from importlib.metadata import distribution
 from pathlib import Path
 
@@ -233,3 +236,213 @@ def test_revelation_threshold_matches_bellman_recursion() -> None:
                     assert min(totals) == pytest.approx(expected, rel=0, abs=1e-12)
                 updated[belief] = min(totals)
             costs = updated
+
+
+def _connector_run_args(tmp_path: Path) -> list[str]:
+    model = tmp_path / "synthetic.dot"
+    model.write_text("digraph { observation -> estimate; }\n", encoding="utf-8")
+    return [
+        "run",
+        "--source",
+        f"dot.graph={model}",
+        "--connectors",
+        "dot.graph",
+        "--out-root",
+        str(tmp_path / "connector-output"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("identity", "message"),
+    [([], "--gnn-run-id"), (["--gnn-run-id", "synthetic"], "gnn-env")],
+)
+def test_retained_run_option_fails_before_creating_outputs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    identity: list[str],
+    message: str,
+) -> None:
+    from gnn_connector.interfaces.cli import main
+
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("GNN_CONNECTOR_GNN_PYTHON", "none")
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+
+    args = [*_connector_run_args(tmp_path), "--gnn-run-dir", str(evidence), *identity]
+    assert main(args) != 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["outcome"] == "failed"
+    assert any(message in reason for reason in report["reasons"])
+    assert not (tmp_path / "connector-output").exists()
+
+
+def test_run_id_without_retained_evidence_still_labels_attestations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from gnn_connector.interfaces.cli import main
+    from gnn_connector.pipeline.run import reproduce
+    from gnn_connector.prov.attestation import AttestationLog, verify_attestation
+
+    monkeypatch.setenv("GNN_CONNECTOR_GNN_PYTHON", "none")
+    assert main([*_connector_run_args(tmp_path), "--gnn-run-id", "outer-run"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    run_dir = Path(result["run_dir"])
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["gnn_run_id"] == "outer-run"
+    assert "gnn_run_dir" not in summary and "gnn_run_hash" not in summary
+    records = AttestationLog(run_dir / "09_attest/attestations.jsonl").records()
+    assert records
+    for record in records:
+        assert record["run_id"] == "outer-run"
+        assert "gnn_run" not in record
+        assert verify_attestation(record) == []
+    assert reproduce(run_dir)["reproduced"]
+
+
+def _emit_core_evidence(python: str, evidence: Path, status: str = "SUCCESS") -> Path:
+    path = evidence / "00_pipeline_summary/pipeline_execution_summary.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    summary = {
+        "run_id": "synthetic-retained-run",
+        "run_hash": "1" * 64,
+        "run_hash_schema": "synthetic-v1",
+        "overall_status": status,
+        "steps": [{"script_name": "synthetic.py", "step_number": 3, "status": "SUCCESS"}],
+    }
+    path.write_text(json.dumps(summary), encoding="utf-8")
+    result = evidence / "3_gnn_output/synthetic_result.json"
+    result.parent.mkdir(exist_ok=True)
+    result.write_text(json.dumps({"observations": [0, 1]}), encoding="utf-8")
+    subprocess.run(
+        [
+            python,
+            "-I",
+            "-c",
+            "from pathlib import Path; import sys; "
+            "from gnn.pipeline.run_manifest import emit_run_manifests; "
+            "emit_run_manifests(Path(sys.argv[1]))",
+            str(evidence),
+        ],
+        check=True,
+        timeout=30,
+    )
+    return path
+
+
+@pytest.mark.gnn
+def test_retained_core_run_attests_and_reproduces_public_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from gnn_connector.core.hashing import content_hash
+    from gnn_connector.gnn_bridge.reader import gnn_identity, locate_interpreter
+    from gnn_connector.interfaces.cli import main
+    from gnn_connector.pipeline import run as pipeline
+    from gnn_connector.prov.attestation import (
+        AttestationLog,
+        attestation_id,
+        redact,
+        verify_attestation,
+    )
+
+    monkeypatch.chdir(ROOT)
+    pin = json.loads((ROOT / ".github/gnn-pin.json").read_text(encoding="utf-8"))
+    reader = locate_interpreter(ROOT)
+    if reader is None or (gnn_identity(reader.python) or {}).get("commit") != pin["commit"]:
+        pytest.skip("requires the pinned GNN reader, provisioned by ./run.sh gnn-env")
+
+    evidence = tmp_path / "synthetic-evidence"
+    evidence_summary = _emit_core_evidence(reader.python, evidence)
+    args = [
+        "run",
+        str(ROOT / "examples/models/two_armed_bandit.gnn.md"),
+        "--connectors",
+        "jsonld.cir",
+        "--out-root",
+        str(tmp_path / "connector-output"),
+        "--gnn-run-dir",
+        str(evidence),
+        "--gnn-run-id",
+    ]
+    assert main([*args, "unrelated-run"]) != 0
+    assert json.loads(capsys.readouterr().out)["outcome"] == "failed"
+    assert not (tmp_path / "connector-output").exists()
+
+    assert main([*args, "synthetic-retained-run"]) in (0, 2)
+    result = json.loads(capsys.readouterr().out)
+    assert result["steps"]["C9"]["outcome"] == "ok"
+    connector_dir = Path(result["run_dir"])
+    summary_path = connector_dir / "summary.json"
+    summary_text = summary_path.read_text(encoding="utf-8")
+    summary = json.loads(summary_text)
+    log = AttestationLog(connector_dir / "09_attest/attestations.jsonl")
+    records = log.records()
+    assert records and log.verify() == []
+    assert summary["gnn_run_dir"] == str(evidence.resolve())
+    assert summary["gnn_run_hash"] == content_hash(records[0]["gnn_run"])
+
+    index_bytes = (evidence / "v3_run_manifest/index.json").read_bytes()
+    index = json.loads(index_bytes)
+    for record in records:
+        assert verify_attestation(record) == []
+        receipt = record["gnn_run"]
+        assert record["run_id"] == receipt["replay"]["run_id"] == "synthetic-retained-run"
+        assert receipt["gnn"]["commit"] == pin["commit"]
+        assert set(receipt["schemas"]) == {
+            "run_summary_identity",
+            "run_manifest_index",
+            "run_replay",
+        }
+        assert receipt["summary_sha256"] == index["provenance"]["summary_sha256"]
+        assert receipt["index_sha256"] == sha256(index_bytes).hexdigest()
+        assert receipt["replay"]["evidence_mode"] == "summary"
+        assert receipt["replay"]["trace_event_count"] == 1
+        assert re.fullmatch(r"[0-9a-f]{64}", receipt["replay"]["trace_sha256"])
+        assert evidence.name not in json.dumps(record)
+        assert "--replay" not in json.dumps(record.get("leases", []))
+
+    first = records[0]
+    invalid_attestations = (
+        {**first, "run_id": "different-attested-run"},
+        {**first, "run_id": None},
+        {key: value for key, value in first.items() if key != "run_id"},
+    )
+    for invalid in invalid_attestations:
+        invalid["attestation_id"] = attestation_id(invalid)
+        for candidate in (invalid, redact(invalid, ["inputs"])):
+            problems = verify_attestation(candidate)
+            assert any("run_id" in problem or "run ID" in problem for problem in problems)
+    assert verify_attestation(redact(first, ["gnn_run"])) == []
+    assert verify_attestation(redact(first, ["run_id"])) == []
+    forged_parent = {
+        **first,
+        "run_id": {"redacted": True, "commitment": content_hash("different-attested-run")},
+    }
+    forged_parent["attestation_id"] = attestation_id(forged_parent)
+    assert "GNN replay does not match the attested run_id" in verify_attestation(forged_parent)
+    assert pipeline.reproduce(connector_dir)["reproduced"]
+
+    def unexpected_work(_: object) -> None:
+        pytest.fail("reproduction ran the Connector pipeline before checking retained evidence")
+
+    monkeypatch.setattr(pipeline, "c0_preflight", unexpected_work)
+    unbound = {
+        key: value for key, value in summary.items() if key not in {"gnn_run_dir", "gnn_run_hash"}
+    }
+    summary_path.write_text(json.dumps(unbound), encoding="utf-8")
+    try:
+        report = pipeline.reproduce(connector_dir)
+        assert not report["reproduced"]
+        assert "evidence" in report["reason"] and "binding" in report["reason"]
+    finally:
+        summary_path.write_text(summary_text, encoding="utf-8")
+
+    evidence_summary.write_text("{", encoding="utf-8")
+    assert not pipeline.reproduce(connector_dir)["reproduced"]
+    _emit_core_evidence(reader.python, evidence, "SUCCESS_WITH_WARNINGS")
+    changed = pipeline.reproduce(connector_dir)
+    assert not changed["reproduced"]
+    assert "evidence changed" in changed["reason"]
+    evidence_summary.unlink()
+    assert not pipeline.reproduce(connector_dir)["reproduced"]
