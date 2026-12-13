@@ -673,6 +673,60 @@ def render(framework: str, path: Path) -> dict[str, Any]:
         }
 
 
+def replay_run(directory: Path, run_id: str, revision: str) -> dict[str, Any]:
+    """Verify retained evidence in summary mode without executing the GNN pipeline."""
+    from jsonschema import Draft202012Validator
+    from referencing import Registry
+
+    identity = gnn_identity()
+    if identity["commit"] != revision:
+        raise ValueError("GNN run replay requires the pinned reader")
+
+    from gnn.pipeline.receipt_schemas import receipt_schema, summary_sha256
+    from gnn.pipeline.run_manifest import replay_run_manifest
+
+    root = directory.resolve(strict=True)
+    schemas: dict[str, str] = {}
+
+    def validate(name: str, record: dict[str, Any]) -> None:
+        schema = receipt_schema(name)
+        validator = Draft202012Validator(schema, registry=Registry())
+        failure = next(validator.iter_errors(record), None)
+        if failure is not None:
+            raise ValueError(f"Invalid {name} at {failure.json_path}")
+        schemas[name] = schema["$id"]
+
+    def read(relative: str) -> bytes:
+        path = (root / relative).resolve(strict=True)
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError("GNN evidence must be a regular file inside the run directory")
+        return path.read_bytes()
+
+    summary_path = "00_pipeline_summary/pipeline_execution_summary.json"
+    index_path = "v3_run_manifest/index.json"
+    summary_bytes = read(summary_path)
+    index_bytes = read(index_path)
+    summary = json.loads(summary_bytes)
+    index = json.loads(index_bytes)
+    validate("run_summary_identity", summary)
+    validate("run_manifest_index", index)
+    if summary["run_id"] != run_id or summary["overall_status"] == "RUNNING":
+        raise ValueError("Expected a completed GNN run with the requested ID")
+    if not index["trace_integrity_ok"] or index["provenance"].get("mode") != "summary":
+        raise ValueError("GNN run manifest lacks verified summary evidence")
+    receipt = replay_run_manifest(root, expected_run_id=run_id)
+    validate("run_replay", receipt)
+    if read(summary_path) != summary_bytes or read(index_path) != index_bytes:
+        raise ValueError("GNN evidence changed during replay")
+    return {
+        "gnn": identity,
+        "schemas": schemas,
+        "summary_sha256": summary_sha256(summary),
+        "index_sha256": hashlib.sha256(index_bytes).hexdigest(),
+        "replay": receipt,
+    }
+
+
 def main(argv: list[str]) -> int:
     # stdout carries exactly one JSON document; anything GNN prints goes to stderr.
     out = sys.stdout
@@ -682,6 +736,8 @@ def main(argv: list[str]) -> int:
                 payload: Any = gnn_identity()
             elif argv and argv[0] == "--typecheck":
                 payload = typecheck([Path(p) for p in argv[1:]])
+            elif len(argv) == 4 and argv[0] == "--replay":
+                payload = replay_run(Path(argv[1]), argv[2], argv[3])
             elif argv == ["--formats"]:
                 payload = formats()
             elif argv == ["--render-frameworks"]:
@@ -703,7 +759,7 @@ def main(argv: list[str]) -> int:
                     "usage: probe.py [--compose] FILE | --typecheck FILE... | --identity"
                     " | --formats | --export-format FORMAT FILE | --import-format FORMAT FILE"
                     " | --render-frameworks | --render FRAMEWORK FILE"
-                    " | --capabilities [KIND,...]"
+                    " | --capabilities [KIND,...] | --replay DIRECTORY RUN_ID REVISION"
                 )
                 return 64
     except Exception:
