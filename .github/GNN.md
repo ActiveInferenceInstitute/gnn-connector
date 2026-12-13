@@ -19,6 +19,31 @@ The default v6.0.0 check also runs the [eight-trial bandit calculation](../docs/
 on the extracted matrices. The calendar profile continues to verify the six
 export receipts independently.
 
+## Bind retained run evidence to a Connector run
+
+From the Connector checkout, run the setup commands above. Pass a retained
+GNN run directory and its run ID when you want Connector to verify the run
+and bind its evidence to the conversion attestations.
+
+```sh
+uv run --frozen gnn-connector run examples/models/two_armed_bandit.gnn.md --connectors jsonld.cir \
+  --out-root out --gnn-run-dir "$GNN_RUN_DIR" --gnn-run-id "$GNN_RUN_ID"
+uv run --frozen gnn-connector reproduce "out/$CONNECTOR_RUN_ID"
+```
+
+Set `GNN_RUN_DIR` and `GNN_RUN_ID` to the path and ID of an existing GNN
+run with a terminal summary and a run manifest. Use the Connector run ID
+from the first command for `CONNECTOR_RUN_ID`. The pinned reader checks
+the retained summary and trace without executing the GNN pipeline. The
+`gnn_run` field in each Connector attestation records the reader identity,
+schema IDs, and evidence digests. A standalone `--gnn-run-id` still works
+as a run label.
+
+Connector stores the evidence directory in the local `summary.json` so it
+can check the same files again during reproduction. Use the attestation
+records when sharing the binding. The summary contains machine-local
+paths. Missing, invalid, or changed evidence causes reproduction to fail.
+
 ## Reproduce the additional calendar profile
 
 The `core-2026-12-12` profile is tested against the accepted [calendar-version Core revision](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5). The following commands install only the dependencies needed for the model reader and run the six measured exports.

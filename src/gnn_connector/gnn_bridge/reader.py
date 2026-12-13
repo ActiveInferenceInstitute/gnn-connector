@@ -25,7 +25,7 @@ from typing import Any
 from gnn_connector.core.diagnostics import Diagnostic, error, warning
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.reader_profile import is_calendar_version, qualified_calendar_reader
-from gnn_connector.core.schemas import schema_errors
+from gnn_connector.core.schemas import retained_run_validator, schema_errors
 from gnn_connector.runtime.lease import LeaseLimits, LeaseRecord, run_lease
 
 PROBE = Path(__file__).resolve().parent / "probe.py"
@@ -324,3 +324,43 @@ def run_render_probe(
     return run_format_probe(
         ["--render", framework, str(Path(path).resolve())], project_root=project_root
     )
+
+
+class GNNRunEvidenceError(ValueError):
+    """The pinned reader could not verify retained GNN evidence."""
+
+
+def replay_gnn_run(directory: Path, run_id: str | None) -> dict[str, Any]:
+    """Check the retained run in the checkout's pinned reader and return its binding."""
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise GNNRunEvidenceError("--gnn-run-dir requires --gnn-run-id")
+    pin_path = PROJECT_ROOT / ".github/gnn-pin.json"
+    if not pin_path.is_file():
+        raise GNNRunEvidenceError(
+            "GNN run replay requires a Connector checkout with its reader pin"
+        )
+    try:
+        revision = json.loads(pin_path.read_text(encoding="utf-8"))["commit"]
+    except (KeyError, TypeError, ValueError, OSError) as exc:
+        raise GNNRunEvidenceError("GNN run replay requires a valid reader pin") from exc
+    if (
+        not isinstance(revision, str)
+        or len(revision) != 40
+        or any(c not in "0123456789abcdef" for c in revision)
+    ):
+        raise GNNRunEvidenceError("GNN run replay requires a valid reader pin")
+    interpreter = locate_interpreter(PROJECT_ROOT)
+    if interpreter is None:
+        raise GNNRunEvidenceError("GNN run replay requires ./run.sh gnn-env")
+    lease = _run_probe(["--replay", str(directory), run_id, revision], interpreter)
+    if not lease.ok or lease.truncated:
+        raise GNNRunEvidenceError("GNN run evidence could not be verified")
+    try:
+        record: dict[str, Any] = json.loads(lease.stdout)
+    except (ValueError, UnicodeError) as exc:
+        raise GNNRunEvidenceError("GNN run replay returned invalid evidence") from exc
+    if not retained_run_validator().is_valid(record):
+        raise GNNRunEvidenceError("GNN run replay returned invalid evidence")
+    if record["gnn"]["commit"] != revision or record["replay"]["run_id"] != run_id:
+        raise GNNRunEvidenceError("GNN run replay identity mismatch")
+    return record

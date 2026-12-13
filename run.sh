@@ -24,7 +24,7 @@ case "$command" in
     if [[ ! -x .gnn-venv/bin/python ]]; then
       uv venv --python 3.14 .gnn-venv
     fi
-    uv pip install --python .gnn-venv/bin/python defusedxml psutil pyyaml numpy
+    uv pip install --python .gnn-venv/bin/python defusedxml jsonschema numpy psutil pydantic pyyaml
     uv pip install --python .gnn-venv/bin/python --no-deps \
       "git+https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation.git@$revision"
     ;;
