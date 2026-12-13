@@ -1,0 +1,91 @@
+<!-- SPDX-FileCopyrightText: 2026 Active Inference Institute -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+# Working on GNN Connector
+
+Use the public [gnn-connector repository](https://github.com/ActiveInferenceInstitute/gnn-connector).
+The [run.sh](run.sh) script defines the checks. Run them from the repository root
+in Bash with Git and [uv](https://docs.astral.sh/uv/) 0.13.6 or later in the
+0.13 series. Connector supports Python 3.12–3.14. The separate GNN reader
+uses Python 3.14. The first setup needs access to the package sources and GitHub.
+
+## Check a fresh clone
+
+Start in a directory without an existing `gnn-connector` checkout.
+
+```sh
+git clone https://github.com/ActiveInferenceInstitute/gnn-connector.git
+cd gnn-connector
+./run.sh setup
+./run.sh gnn-env
+./run.sh gnn
+./run.sh lint
+./run.sh types
+./run.sh manifests
+./run.sh test
+./run.sh api-docs
+./run.sh paper-evidence
+```
+
+`setup` runs `uv sync --frozen` for the project and its development tools.
+The checks use `uv run --frozen`. Keep [uv.lock](uv.lock) in sync with
+intentional dependency changes. Native conversions work without GNN.
+Provision the reader before the full test run so the retained evidence
+test can exercise the pinned installation.
+
+For subsequent checks, `./run.sh all` runs lint, types, test, api-docs and
+paper-evidence. It leaves setup, reader provisioning and the separate reader
+check to you. The full test suite includes the manifest test.
+
+| Command | What to check |
+| --- | --- |
+| `./run.sh lint` | Ruff diagnostics and formatting in `src`, `tests` and `scripts`. |
+| `./run.sh types` | mypy with the [project settings](pyproject.toml). |
+| `./run.sh manifests` | Connector IDs, YAML filenames and catalog entries agree. |
+| `./run.sh test` | Pytest with resource warnings treated as errors. Bare `./run.sh` also runs tests. Pass selectors such as `./run.sh test -k manifest`. |
+| `./run.sh api-docs` | Public signatures and docstrings agree with [docs/api.md](docs/api.md). |
+| `./run.sh paper-evidence` | Conversion measurements and the five manuscript illustrations agree with the checked inputs. |
+| `./run.sh help` | List available commands. |
+
+## Use the recorded reader
+
+[.github/gnn-pin.json](.github/gnn-pin.json) is the source of the default
+GNN repository, tag, commit and model list. `./run.sh gnn-env` provisions
+`.gnn-venv` with the validation dependencies and installs that exact Git
+commit. Never substitute a floating branch or an unpinned package install.
+Keep GNN in its own process and environment.
+
+`./run.sh gnn` (also `./run.sh test-gnn`) checks reader identity. The
+default profile verifies the importer pointer, type checks the model and
+runs the bandit calculation. An explicit `GNN_CONNECTOR_GNN_PYTHON`
+takes priority over the project reader. Unset it to select the fresh
+`.gnn-venv`. The [reader guide](.github/GNN.md) describes separately
+qualified calendar revisions and their export checks.
+
+## Keep changes in the owning files
+
+- [src/gnn_connector](src/gnn_connector/) contains the package, connector
+  implementations and [manifests](src/gnn_connector/data/manifests/).
+  Keep each manifest aligned with the [catalog](docs/connectors/README.md).
+- [spec](spec/) is the schema source. The wheel build copies these files into
+  `gnn_connector/_schemas`. Edit the originals.
+- [tests](tests/) separates executable contracts from corpus fixtures.
+  Check stage losses as well as the final fidelity comparison.
+- [examples](examples/) contains the model and format examples. Keep the
+  pinned model list aligned when changing a GNN example.
+- [scripts](scripts/) owns measurement, generation and distribution checks.
+  [docs](docs/README.md) contains guides and the [manuscript](docs/manuscript/README.md).
+  For deliberate changes use `./run.sh api-docs --write` or
+  `./run.sh paper-evidence --write` as appropriate. Inspect the generated
+  diff and rerun the checks without `--write`.
+
+## Protect the public tree
+
+Keep private and unpublished material, local run summaries containing machine
+paths, credentials and unreviewed third-party inputs out of this repository.
+Follow the [security policy](SECURITY.md). Preserve SPDX headers,
+[REUSE.toml](REUSE.toml), [LICENSES](LICENSES/) and [NOTICE](NOTICE).
+Original software uses [Apache-2.0](LICENSE). The manuscript and specified
+guides use CC BY 4.0. Third-party components retain their own terms.
+Review [Git archive rules](.gitattributes) and the package inclusion lists
+in [pyproject.toml](pyproject.toml) before adding distribution files.
