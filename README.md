@@ -48,7 +48,7 @@ With [uv](https://docs.astral.sh/uv/) 0.13.6 or later in the 0.13 series, run th
 
 For native formats, `setup` and `all` suffice. The full reproduction also uses `gnn-env` to install the [pinned GNN reader](.github/gnn-pin.json) separately. Run `gnn` to verify reader identity, type-check the model and compute the [eight-trial bandit](docs/bandit.md). If you set `GNN_CONNECTOR_GNN_PYTHON`, it takes precedence over the newly installed reader.
 
-`all` runs lint, type checks, tests (including manifest checks), API documentation checks and a comparison with the [paper’s recorded results](docs/manuscript/README.md). It omits the separate reader command.
+`all` runs lint, type checks, tests (including manifest checks), API documentation checks and a comparison with the [paper’s recorded results](docs/manuscript/README.md). Contributor changes follow the [local qualification gate](AGENTS.md#qualify-a-change-locally), which includes the pinned reader check.
 
 The [first-use guide](docs/first_use.md) covers the Python API and workflow replay. The [API reference](docs/api.md) lists the public Python signatures. The [visual guide](docs/manuscript/visual-guide.md) traces the five opening illustrations to their source files. The [documentation index](docs/README.md) links to the data formats, validation tools and independent reader checks.
 
