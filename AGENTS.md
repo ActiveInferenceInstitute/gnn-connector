@@ -62,6 +62,19 @@ takes priority over the project reader. Unset it to select the fresh
 `.gnn-venv`. The [reader guide](.github/GNN.md) describes separately
 qualified calendar revisions and their export checks.
 
+## Verify a round trip across interfaces
+
+Start with `./run.sh test tests/contract/test_public_examples.py`. The
+[DOT and GraphML fixtures](tests/contract/test_public_examples.py) both
+pass structural comparison. DOT records attribute loss on import and
+GraphML has empty loss lists. Preserve both cases when changing projections.
+
+Use the [Python example](README.md#try-a-structural-round-trip) to inspect
+`data["stages"]` and compare the achieved level and differences with the
+[CLI](src/gnn_connector/interfaces/cli.py) and
+[MCP](src/gnn_connector/interfaces/mcp_server.py) summaries. Both adapters
+omit the stage list. Document stage details against the Python result.
+
 ## Keep changes in the owning files
 
 - [src/gnn_connector](src/gnn_connector/) contains the package, connector
