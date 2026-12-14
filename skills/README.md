@@ -4,24 +4,25 @@ Use this portable bundle to choose a procedure and record what its result suppor
 
 | Skill | Observable output | Role |
 | --- | --- | --- |
+| [Check GNN roundtrip fidelity](aii-check-gnn-roundtrip-fidelity/SKILL.md) | Fidelity and loss report with one verdict per comparison | Task skill |
 | [Reproduce a research artifact](aii-reproduce-artifact/SKILL.md) | Artifact comparison and source-bound run record | Task skill |
 | [Trace a research claim to its evidence](aii-trace-research-claim/SKILL.md) | Versioned source-to-claim evidence trail | Prerequisite |
 
 ## Choose a workflow
 
-- [gnn-connector-dot-roundtrip](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/b23441bad67923ffe88e8929321f59476eff71ab/README.md) uses `local`. Catalogue status `reference`. Documentary route.
+- [gnn-connector-dot-roundtrip](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/b23441bad67923ffe88e8929321f59476eff71ab/README.md) uses `local`. Catalogue status `pass`. Recorded run IDs `gnn-dot-roundtrip-controls`.
 - [repo-1494358581](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/b23441bad67923ffe88e8929321f59476eff71ab/docs/first_use.md) uses `unspecified runtime`. Catalogue status `reference`. Documentary route.
 
 The source links identify reviewed procedures. Check the runtime, input and revision listed by the route before using a retained check as evidence. Record a new observation separately.
 
 ## Install or refresh
 
-Use the [pinned Active Inference Skills source](https://github.com/ActiveInferenceInstitute/aii-active-inference-skills/tree/a51b4323f4aab07011948cb223203b9410a256e5) with Python 3.14 or 3.15. Set the source and destination to your checkouts. Review the dry run before installing in a project.
+Use the [pinned Active Inference Skills source](https://github.com/ActiveInferenceInstitute/aii-active-inference-skills/tree/bf2042e70430b9ec5787559c7fca26b87d3c15aa) with Python 3.14 or 3.15. Set the source and destination to your checkouts. Review the dry run before installing in a project.
 
 ```sh
 skills_source=/path/to/aii-active-inference-skills
 project=/path/to/agent-project
-test "$(git -C "$skills_source" rev-parse HEAD)" = "a51b4323f4aab07011948cb223203b9410a256e5" && \
+test "$(git -C "$skills_source" rev-parse HEAD)" = "bf2042e70430b9ec5787559c7fca26b87d3c15aa" && \
 PYTHONPATH="$skills_source/src" python3.14 -m aii_skills export \
   --target codex --out "$project" --repository ActiveInferenceInstitute/gnn-connector --dry-run
 ```
