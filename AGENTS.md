@@ -9,9 +9,12 @@ in Bash with Git and [uv](https://docs.astral.sh/uv/) 0.13.6 or later in the
 0.13 series. Connector supports Python 3.12–3.14. The separate GNN reader
 uses Python 3.14. The first setup needs access to the package sources and GitHub.
 
-## Check a fresh clone
+## Qualify a change locally
 
-Start in a directory without an existing `gnn-connector` checkout.
+Use the local checks as the default merge gate. Run them on the exact
+proposed commit and retain its SHA, the Python and uv versions, and the
+results with the review. Start in a directory without an existing
+`gnn-connector` checkout when qualifying from a fresh clone.
 
 ```sh
 git clone https://github.com/ActiveInferenceInstitute/gnn-connector.git
@@ -19,12 +22,7 @@ cd gnn-connector
 ./run.sh setup
 ./run.sh gnn-env
 ./run.sh gnn
-./run.sh lint
-./run.sh types
-./run.sh manifests
-./run.sh test
-./run.sh api-docs
-./run.sh paper-evidence
+./run.sh all
 ```
 
 `setup` runs `uv sync --frozen` for the project and its development tools.
@@ -33,9 +31,10 @@ intentional dependency changes. Native conversions work without GNN.
 Provision the reader before the full test run so the retained evidence
 test can exercise the pinned installation.
 
-For subsequent checks, `./run.sh all` runs lint, types, test, api-docs and
-paper-evidence. It leaves setup, reader provisioning and the separate reader
-check to you. The full test suite includes the manifest test.
+`./run.sh all` runs lint, types, test, api-docs and paper-evidence. The full
+test suite includes the manifest test. On a provisioned checkout, recheck
+the pinned reader with `./run.sh gnn` before running `./run.sh all`.
+Follow the development setup above when the lock or reader pin changes.
 
 | Command | What to check |
 | --- | --- |
