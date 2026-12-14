@@ -16,7 +16,18 @@ gnn-connector describe dot.graph
 gnn-connector roundtrip dot.graph sample.dot
 ```
 
-The round trip imports the graph, exports it to DOT and imports the result again. The example should report `data.pass` as true, `data.level_achieved` as `L1` and no structural differences. Check `data.stages` for information lost in each step. In the [measured Graphviz example](docs/gallery.md), the graph passes structural comparison even though its visual attributes were dropped at import.
+The round trip imports the graph, exports it to DOT and imports the result again. The example should report `data.pass` as true, `data.level_achieved` as `L1` and no structural differences. The CLI prints a summary. To inspect losses at each stage, run the [measured Graphviz example](docs/gallery.md) with the Python API from the checkout root.
+
+```python
+from gnn_connector import roundtrip
+
+report = roundtrip("dot.graph", "tests/corpus/tools/graphviz_appendix_e.dot")
+assert report.outcome.succeeded
+print(report.data["pass"], report.data["level_achieved"])
+print([item["code"] for item in report.data["stages"][0]["loss"]["items"]])
+```
+
+The first line prints `True L1` because the graph structure survives. The second prints `['LOSS-DOT-ATTRIBUTES']` because import drops visual attributes. If layout matters to your application, inspect those losses before accepting the conversion.
 
 If your environment already includes a GNN host with installed command support,
 you can also run `gnn connect roundtrip dot.graph sample.dot`. See
@@ -30,10 +41,16 @@ With [uv](https://docs.astral.sh/uv/) 0.13.6 or later in the 0.13 series, run th
 
 ```sh
 ./run.sh setup
+./run.sh gnn-env
+./run.sh gnn
 ./run.sh all
 ```
 
-These checks validate the connector manifests, exercise the native fixtures and compare their output to the [paper’s recorded results](docs/manuscript/README.md). The [first-use guide](docs/first_use.md) covers the Python API and workflow replay. The [API reference](docs/api.md) lists the public Python signatures. The [visual guide](docs/manuscript/visual-guide.md) traces the five opening illustrations to their source files. The [documentation index](docs/README.md) links to the data formats, validation tools and independent reader checks.
+For native formats, `setup` and `all` suffice. The full reproduction also uses `gnn-env` to install the [pinned GNN reader](.github/gnn-pin.json) separately. Run `gnn` to verify reader identity, type-check the model and compute the [eight-trial bandit](docs/bandit.md). If you set `GNN_CONNECTOR_GNN_PYTHON`, it takes precedence over the newly installed reader.
+
+`all` runs lint, type checks, tests (including manifest checks), API documentation checks and a comparison with the [paper’s recorded results](docs/manuscript/README.md). It omits the separate reader command.
+
+The [first-use guide](docs/first_use.md) covers the Python API and workflow replay. The [API reference](docs/api.md) lists the public Python signatures. The [visual guide](docs/manuscript/visual-guide.md) traces the five opening illustrations to their source files. The [documentation index](docs/README.md) links to the data formats, validation tools and independent reader checks.
 
 ## License and citation
 

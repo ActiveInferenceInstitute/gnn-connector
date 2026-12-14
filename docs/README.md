@@ -11,6 +11,12 @@
 
 ## Interpret the result
 
+A structural pass can coexist with loss of layout attributes. Follow the
+[worked DOT example](../README.md#try-a-structural-round-trip) to compare
+the CLI verdict with the Python stage records. Use the
+[GraphML case](gallery.md) to see a conversion that preserves structure
+with no recorded loss.
+
 - [How fidelity projections define structural and numerical agreement](decisions/0003-fidelity-projections.md)
 - [Machine-readable schemas for models, reports and manifests](../spec/)
 - [Independent SysML and Cypher checks](reference-readers.md)
@@ -20,7 +26,7 @@
 ## Verify a release
 
 - [Wheel installation and measured reader profiles](distribution.md)
-- [Conversion, packaging and source checks](../README.md#reproduce-the-measurements)
+- [Native measurements and the separate GNN reader check](../README.md#reproduce-the-measurements)
 - [Security policy](../SECURITY.md)
 - [Licenses and attribution](../NOTICE)
 
