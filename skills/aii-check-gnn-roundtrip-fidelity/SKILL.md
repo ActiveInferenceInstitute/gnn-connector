@@ -21,7 +21,7 @@ If the installed connector cannot describe or parse the format, preserve the mis
 
 ## First check
 
-Open the [worked case](references/dot-fidelity.md) for the positive, nearby, and rejected inputs.
+Use the [DOT case](references/dot-fidelity.md). Compare the graph's directed edges and the style loss report separately. For a consumer that depends on red status colouring, preserve topology success and fail delivery of the required attribute if the loss report shows it was dropped. For an unsupported dialect return the exact capability or parser diagnostic.
 
 ## Inputs
 
