@@ -101,3 +101,15 @@ Original software uses [Apache-2.0](LICENSE). The manuscript and specified
 guides use CC BY 4.0. Third-party components retain their own terms.
 Review [Git archive rules](.gitattributes) and the package inclusion lists
 in [pyproject.toml](pyproject.toml) before adding distribution files.
+
+## Read the Institute readiness results
+
+Connector is an installable package for model interchange. An adapter check demonstrates the input and output it exercised. Qualify the separate pinned GNN reader independently.
+
+The [readiness manifest](.aii/readiness.json) declares the Python library
+tier because the package does not operate a persistent HTTP service.
+Its baseline identifies the default commit examined before adoption.
+Keep the local commands above as the project checks. Record the candidate
+commit, interpreter, command, exit status, executed tests and skips together.
+A missing hosted check stays missing in the Institute report. The manifest
+grants no waivers and publishes no status.
