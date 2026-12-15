@@ -22,3 +22,7 @@ has the same topology. Check the import loss report for attribute loss before ma
 visual-preservation claim. The malformed graph must fail parsing or fail the
 roundtrip gate. Preserve the exact observed diagnostics. A parser that does not
 execute should be reported separately.
+
+## Admit the converted graph for its stated consumer
+
+For a plain reachability check, compare the directed edge `sensor -> estimate` in source and import and keep the achieved level with the result. For a classification that uses the sensor's red attribute, inspect `styled-loss.json` before accepting the converted input. If the required colour is lost, preserve the successful topology result and report the attribute gap. The malformed control has no comparable directed graph.
