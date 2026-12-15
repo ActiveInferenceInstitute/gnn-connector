@@ -1,0 +1,11 @@
+{
+  "schema": "aii-readiness/v1",
+  "repo": "ActiveInferenceInstitute/gnn-connector",
+  "tier": "python-library",
+  "standard_version": "1.1.0",
+  "baseline": {
+    "commit": "4c792e44514b4441aa3bbc1e616b98d44dd901a8",
+    "measured_at": "2026-12-15"
+  },
+  "waivers": []
+}
