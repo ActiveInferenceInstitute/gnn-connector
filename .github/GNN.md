@@ -57,3 +57,7 @@ GNN_CONNECTOR_GNN_PYTHON="$PWD/.calendar-reader/bin/python" ./run.sh gnn
 ```
 
 The command verifies the installed version, source commit and model-record contract. It compares every artifact digest and reported loss code against the [measured calendar exports](../docs/manuscript/calendar-reader-main.json). The [earlier reader](../docs/manuscript/calendar-reader.json) has a separate reference record. Use a Git-based installation to retain the required commit identity.
+
+The profile also qualifies Core commit `65363ceda82a1ee5e048e307bef96078de625829`, which reports package version `2026.12.12`. Substitute that exact commit in the install command to reproduce its [six measured exports](../docs/manuscript/calendar-reader-dec15.json). The retained-run verification and default bandit calculation continue to use the v6.0.0 reader pin.
+
+Use the same procedure for the [sensing revision](../docs/manuscript/calendar-reader-sensing.json) at `7a50479c0f899f95022b224432092f01a789c354`. The six exports are measured separately for each revision.

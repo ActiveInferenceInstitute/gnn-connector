@@ -49,6 +49,8 @@ def inspect_archives(wheel: Path, sdist: Path) -> int:
             "scripts/api_reference.py",
             "docs/manuscript/calendar-reader.json",
             "docs/manuscript/calendar-reader-main.json",
+            "docs/manuscript/calendar-reader-dec15.json",
+            "docs/manuscript/calendar-reader-sensing.json",
             "docs/manuscript/reference-readers.json",
             "scripts/check_calendar_reader.py",
             "scripts/reference_readers.py",

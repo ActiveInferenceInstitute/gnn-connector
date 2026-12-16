@@ -87,6 +87,8 @@ only-include = [
     "docs/manuscript/evidence.json",
     "docs/manuscript/calendar-reader.json",
     "docs/manuscript/calendar-reader-main.json",
+    "docs/manuscript/calendar-reader-dec15.json",
+    "docs/manuscript/calendar-reader-sensing.json",
     "scripts/api_reference.py",
     "scripts/check_calendar_reader.py",
     "scripts/bandit_check.py",

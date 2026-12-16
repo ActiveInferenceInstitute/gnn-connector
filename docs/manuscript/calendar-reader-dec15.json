@@ -1,0 +1,105 @@
+{
+  "exports": {
+    "dot.graph": {
+      "artifacts": [
+        {
+          "hash": "sha256:e4a8fad10ad2cfb73d54639902629c0e659218b9f637ef157f7bdcdd6b598968",
+          "media_type": "text/vnd.graphviz",
+          "name": "model.dot"
+        },
+        {
+          "hash": "sha256:cb065baca201a5ed4077c37e9c074fbee6485d543ee47450708490a865de54d6",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-TENSOR-DROPPED"
+      ],
+      "outcome": "ok"
+    },
+    "gnn.model": {
+      "artifacts": [
+        {
+          "hash": "sha256:0ad1564e6f24ea82f9a2462e13066915ca2015f3b24d887a19677afc55f83cec",
+          "media_type": "text/markdown; variant=gnn",
+          "name": "model.gnn.md"
+        }
+      ],
+      "loss_codes": [],
+      "outcome": "ok"
+    },
+    "graphml.graph": {
+      "artifacts": [
+        {
+          "hash": "sha256:256b02f3cfc670dbca7a8e418073a77cdab7c1fae8857f4008095957cba520e0",
+          "media_type": "application/graphml+xml",
+          "name": "model.graphml"
+        },
+        {
+          "hash": "sha256:cb065baca201a5ed4077c37e9c074fbee6485d543ee47450708490a865de54d6",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-ONTOLOGY-DROPPED",
+        "LOSS-TENSOR-DROPPED"
+      ],
+      "outcome": "ok"
+    },
+    "mermaid.stateDiagram": {
+      "artifacts": [
+        {
+          "hash": "sha256:b546ee93a4305d09faf3d0c19334e14a641c02402a30e1421d6233b27d8aba4f",
+          "media_type": "text/vnd.mermaid",
+          "name": "model.state.mmd"
+        },
+        {
+          "hash": "sha256:cb065baca201a5ed4077c37e9c074fbee6485d543ee47450708490a865de54d6",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-NOT-IN-VIEW",
+        "LOSS-PROBABILITIES-DROPPED"
+      ],
+      "outcome": "ok"
+    },
+    "neo4j.cypher": {
+      "artifacts": [
+        {
+          "hash": "sha256:22f02647338a22232f6d13d0de2dd8a7843428d489f3d107c3cfec5b2873d4ab",
+          "media_type": "application/x-cypher-query",
+          "name": "model.cypher"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-CYPHER-JSON-STRING"
+      ],
+      "outcome": "ok"
+    },
+    "sysml.v2.text": {
+      "artifacts": [
+        {
+          "hash": "sha256:fd0d39c82f6e2937835a23a2cf54c6be568a6bbd6ffd902862055d9447a042e9",
+          "media_type": "text/x-sysml",
+          "name": "model.sysml"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-NOT-IN-VIEW",
+        "LOSS-PROBABILITIES-DROPPED"
+      ],
+      "outcome": "ok"
+    }
+  },
+  "fixture": "examples/models/two_armed_bandit.gnn.md",
+  "input_sha256": "sha256:68fe93aee8a8585880f09d425cbe35eebea8b1065b92eb886cd7ae33c1033d32",
+  "profile": "core-2026-12-12",
+  "reader": {
+    "commit": "65363ceda82a1ee5e048e307bef96078de625829",
+    "version": "2026.12.12"
+  }
+}

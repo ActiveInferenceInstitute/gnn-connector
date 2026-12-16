@@ -37,6 +37,8 @@
 /docs/manuscript/03_reproducibility.md -export-ignore
 /docs/manuscript/README.md -export-ignore
 /docs/manuscript/calendar-reader-main.json -export-ignore
+/docs/manuscript/calendar-reader-dec15.json -export-ignore
+/docs/manuscript/calendar-reader-sensing.json -export-ignore
 /docs/manuscript/calendar-reader.json -export-ignore
 /docs/manuscript/config.yaml -export-ignore
 /docs/manuscript/evidence.json -export-ignore
