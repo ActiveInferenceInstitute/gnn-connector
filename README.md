@@ -33,7 +33,7 @@ If your environment already includes a GNN host with installed command support,
 you can also run `gnn connect roundtrip dot.graph sample.dot`. See
 [using the GNN CLI](docs/first_use.md#using-the-gnn-cli) for discovery and installation.
 
-To work with GNN input, use a [separate reader environment](.github/GNN.md). For prebuilt wheels and the manuscript, see the [GitHub release](https://github.com/ActiveInferenceInstitute/gnn-connector/releases/tag/v2026.12.12).
+To work with GNN input, use a [separate reader environment](.github/GNN.md). For prebuilt wheels and the manuscript, see the [GitHub releases](https://github.com/ActiveInferenceInstitute/gnn-connector/releases).
 
 ## Reproduce the measurements
 
