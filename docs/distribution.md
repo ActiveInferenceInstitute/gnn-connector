@@ -6,6 +6,15 @@ The [calendar reader checks](../.github/GNN.md) qualify six exports against each
 
 GNN Connector translates between Generalized Notation Notation and external formats. It reports what each conversion preserves, which information was lost, and which artifacts it produced. Connectors declare a fidelity level for each supported operation.
 
+## Comparing exported artifacts across releases
+
+The generated Markdown carries the connector version. Its full digest can change even when the graph, native round trips and displayed excerpts stay identical. The [current gallery](gallery.md) replays the same fixtures with `./run.sh paper-evidence`. The [2026.12.12 gallery](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/3b9d444208a821f37c478daa984749162650d96b/docs/gallery.md) recorded these historical SHA-256 values.
+
+| Fixture format | 2026.12.12 Markdown |
+| --- | --- |
+| DOT | `50a07a45dfdd23fe64639e2fc30855d620557232c5c21330141210808a020e56` |
+| GraphML | `865ad341d89d5f43f661fad5870b3fdd4a09d9cc6e30939a04a61a3ffc0a89e3` |
+
 ## Run the first conversion
 
 Use Python 3.12, 3.13, or 3.14. Install the candidate wheel supplied by the distributor into an empty environment, then create an input file in the current directory.
