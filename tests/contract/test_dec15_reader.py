@@ -15,6 +15,7 @@ def test_bound_commit():
     for suffix, revision in (
         ("dec15", "65363ceda82a1ee5e048e307bef96078de625829"),
         ("sensing", "7a50479c0f899f95022b224432092f01a789c354"),
+        ("matrix", "736e74491ccecaa41101e4b117582be36122f09c"),
     ):
         name = f"docs/manuscript/calendar-reader-{suffix}.json"
         assert name in included
