@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gnn-connector"
-version = "2026.12.12"
+version = "2026.12.16"
 description = "Typed connector framework bridging Generalized Notation Notation (GNN) to external languages, standards and tools"
 readme = "docs/distribution.md"
 requires-python = ">=3.12,<3.15"
