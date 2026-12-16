@@ -12,6 +12,9 @@ from gnn_connector.core.reader_profile import (
     ACCEPTED_CALENDAR_COMMIT,
     CALENDAR_COMMIT,
     CALENDAR_PROFILE,
+    DEC15_CALENDAR_COMMIT,
+    MATRIX_CALENDAR_COMMIT,
+    SENSING_CALENDAR_COMMIT,
     qualified_calendar_reader,
 )
 from gnn_connector.gnn_bridge.reader import gnn_identity, locate_interpreter
@@ -56,6 +59,9 @@ def main() -> None:
         "exports": results,
     }
     receipts = {
+        DEC15_CALENDAR_COMMIT: "calendar-reader-dec15.json",
+        SENSING_CALENDAR_COMMIT: "calendar-reader-sensing.json",
+        MATRIX_CALENDAR_COMMIT: "calendar-reader-matrix.json",
         CALENDAR_COMMIT: "calendar-reader.json",
         ACCEPTED_CALENDAR_COMMIT: "calendar-reader-main.json",
     }
