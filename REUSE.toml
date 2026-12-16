@@ -3,7 +3,7 @@ version = 1
 # Original software and package metadata. Specific third-party components keep
 # their upstream terms and notices (below, and in the package itself).
 [[annotations]]
-path = [".gitattributes", ".gitignore", ".github/gnn-pin.json", "run.sh", "examples/bpmn/order_to_cash.bpmn", "tests/contract/test_source_archive.py", "tests/contract/test_manuscript_atlas.py", "src/gnn_connector/**", "spec/**", "scripts/**", "pyproject.toml", "uv.toml", "uv.lock", "CITATION.cff", "NOTICE", "REUSE.toml", "SECURITY.md", "docs/manuscript/evidence.json", "docs/manuscript/calendar-reader.json", "docs/manuscript/calendar-reader-main.json", "docs/manuscript/reference-readers.json", "examples/sysml/vehicle.sysml", "examples/models/two_armed_bandit.gnn.md", "tests/corpus/tools/graphviz_appendix_e.dot", "tests/corpus/tools/networkx_style_lab.graphml"]
+path = [".gitattributes", ".gitignore", ".github/gnn-pin.json", "run.sh", "examples/bpmn/order_to_cash.bpmn", "tests/contract/test_source_archive.py", "tests/contract/test_manuscript_atlas.py", "src/gnn_connector/**", "spec/**", "scripts/**", "pyproject.toml", "uv.toml", "uv.lock", "CITATION.cff", "NOTICE", "REUSE.toml", "SECURITY.md", "docs/manuscript/evidence.json", "docs/manuscript/calendar-reader.json", "docs/manuscript/calendar-reader-main.json", "docs/manuscript/calendar-reader-dec15.json", "docs/manuscript/calendar-reader-sensing.json", "docs/manuscript/reference-readers.json", "examples/sysml/vehicle.sysml", "examples/models/two_armed_bandit.gnn.md", "tests/corpus/tools/graphviz_appendix_e.dot", "tests/corpus/tools/networkx_style_lab.graphml"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"

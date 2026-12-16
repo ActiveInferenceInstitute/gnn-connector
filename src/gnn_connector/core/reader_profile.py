@@ -3,6 +3,8 @@
 CALENDAR_VERSION = "2026.12.12"
 CALENDAR_COMMIT = "52872d0d083730a2497264a4e739cd2d80c783ee"
 ACCEPTED_CALENDAR_COMMIT = "2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5"
+DEC15_CALENDAR_COMMIT = "65363ceda82a1ee5e048e307bef96078de625829"
+SENSING_CALENDAR_COMMIT = "7a50479c0f899f95022b224432092f01a789c354"
 CALENDAR_PROFILE = "core-2026-12-12"
 
 
@@ -12,4 +14,9 @@ def is_calendar_version(version: str) -> bool:
 
 
 def qualified_calendar_reader(version: str, commit: str | None) -> bool:
-    return version == CALENDAR_VERSION and commit in (CALENDAR_COMMIT, ACCEPTED_CALENDAR_COMMIT)
+    return version == CALENDAR_VERSION and commit in (
+        CALENDAR_COMMIT,
+        ACCEPTED_CALENDAR_COMMIT,
+        DEC15_CALENDAR_COMMIT,
+        SENSING_CALENDAR_COMMIT,
+    )
