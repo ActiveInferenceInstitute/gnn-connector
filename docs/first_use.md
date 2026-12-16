@@ -10,9 +10,9 @@ child interpreter (`.gnn-venv` or `GNN_CONNECTOR_GNN_PYTHON`).
 From a built wheel or sdist (outside the checkout):
 
 ```bash
-pip install gnn_connector-2026.12.12-py3-none-any.whl
+pip install gnn_connector-2026.12.16-py3-none-any.whl
 # optional MCP entry point:
-pip install "gnn_connector-2026.12.12-py3-none-any.whl[mcp]"
+pip install "gnn_connector-2026.12.16-py3-none-any.whl[mcp]"
 ```
 
 From a source checkout using the committed lock:

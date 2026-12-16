@@ -1,5 +1,9 @@
 # GNN Connector
 
+## Version 2026.12.16
+
+The [calendar reader checks](../.github/GNN.md) qualify six exports against each of the December 15, sensing and matrix revisions of Core. The connector version identifies the wheel. Preserve the reader commit with each exported record because several reader revisions report the same package version.
+
 GNN Connector translates between Generalized Notation Notation and external formats. It reports what each conversion preserves, which information was lost, and which artifacts it produced. Connectors declare a fidelity level for each supported operation.
 
 ## Run the first conversion
@@ -8,7 +12,7 @@ Use Python 3.12, 3.13, or 3.14. Install the candidate wheel supplied by the dist
 
 ```sh
 python -m venv .venv
-.venv/bin/python -m pip install /path/to/gnn_connector-2026.12.12-py3-none-any.whl
+.venv/bin/python -m pip install /path/to/gnn_connector-2026.12.16-py3-none-any.whl
 printf '%s\n' 'digraph { sensor -> estimate; }' > sample.dot
 .venv/bin/gnn-connector describe dot.graph
 .venv/bin/gnn-connector roundtrip dot.graph sample.dot
