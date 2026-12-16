@@ -3,6 +3,8 @@ message: "If you use GNN-Connector, please cite it as below."
 title: "GNN-Connector: typed connectors for Generalized Notation Notation"
 type: software
 version: 2026.12.16
+doi: "10.5281/zenodo.25308176"
+date-released: "2026-12-16"
 license: Apache-2.0
 authors:
   - name: "Active Inference Institute"
