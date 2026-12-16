@@ -13,4 +13,9 @@ references:
   - type: software
     title: "Generalized Notation Notation"
     repository-code: "https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation"
+    authors:
+      - family-names: "Friedman"
+        given-names: "Daniel Ari"
+        orcid: "https://orcid.org/0000-0001-6232-9096"
+        affiliation: "Active Inference Institute"
     version: 6.0.0
