@@ -13,8 +13,8 @@ from gnn_connector.core.reader_profile import (
     CALENDAR_COMMIT,
     CALENDAR_PROFILE,
     DEC15_CALENDAR_COMMIT,
-    SENSING_CALENDAR_COMMIT,
     MATRIX_CALENDAR_COMMIT,
+    SENSING_CALENDAR_COMMIT,
     qualified_calendar_reader,
 )
 from gnn_connector.gnn_bridge.reader import gnn_identity, locate_interpreter
