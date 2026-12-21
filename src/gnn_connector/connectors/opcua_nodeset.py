@@ -25,8 +25,8 @@ Arrays, structures, strings and other non-numeric values, views, reference
 types, variable types and method arguments are loss items.
 
 ``ingest`` reads the same document's variables through OPC UA, from a local
-test server only. The pinned asyncua (``opcua`` tool, ``.tools/opcua``) runs
-``data/tools/opcua_read.py`` in a lease without network: it starts asyncua's
+test server only. A separate interpreter with asyncua runs
+``data/tools/opcua_read.py`` in a lease. It starts asyncua's
 server on the loopback interface with the NodeSet loaded and, for each declared
 sample, sets the sample's values on that server and reads the variables back
 through an asyncua client. Each ``Good`` reading becomes an observation record
@@ -131,6 +131,20 @@ def _body(value: Element | None) -> Iterator[Element]:
         yield from value.iter()
 
 
+def _boolean(text: str, where: str) -> bool:
+    value = text.strip().lower()
+    if value not in ("true", "1", "false", "0"):
+        raise NodesetError("GC-OPCUA-003", f"{where}: invalid Boolean {text!r}")
+    return value in ("true", "1")
+
+
+def _integer(element: Element, key: str, default: str) -> int:
+    try:
+        return int(element.get(key, default))
+    except ValueError as exc:
+        raise NodesetError("GC-OPCUA-003", f"{element.get('NodeId')}: invalid {key}") from exc
+
+
 class _Reader:
     def __init__(self, root: Element, origin: Origin) -> None:
         self.root = root
@@ -152,9 +166,8 @@ class _Reader:
             refs = child(element, "References")
             for ref in children(refs, "Reference") if refs is not None else []:
                 kind = self.resolve(str(ref.get("ReferenceType")))
-                node.refs.append(
-                    (kind, self.resolve(_text(ref) or ""), ref.get("IsForward", "true") != "false")
-                )
+                forward = _boolean(ref.get("IsForward", "true"), f"{node_id} IsForward")
+                node.refs.append((kind, self.resolve(_text(ref) or ""), forward))
             self.nodes[node_id] = node
         if not self.nodes:
             raise NodesetError("UNSUPPORTED", "the NodeSet defines no node")
@@ -226,7 +239,7 @@ class _Reader:
     def domain(self, var: UaNode, where: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
         element = var.element
         data_type = self.resolve(element.get("DataType", "i=24"))
-        rank = int(element.get("ValueRank", "-1") or "-1")
+        rank = _integer(element, "ValueRank", "-1")
         if rank != -1:
             self.drop("LOSS-OPCUA-ARRAY", where)
             return None
@@ -313,14 +326,17 @@ class _Reader:
         text = _text(scalar)
         if not text or len(scalar):
             return None
+        if domain["type"] == "categorical" and local(scalar.tag) == "Boolean":
+            return _boolean(text, var.node_id)
         try:
-            if domain["type"] == "categorical" and local(scalar.tag) == "Boolean":
-                return text.lower() == "true"
             if domain["type"] == "categorical":
                 return int(text)
-            return float(text)
-        except ValueError:
-            return None
+            number = float(text)
+            if not math.isfinite(number):
+                raise ValueError("non-finite number")
+            return number
+        except ValueError as exc:
+            raise NodesetError("GC-OPCUA-003", f"{var.node_id}: invalid value {text!r}") from exc
 
     # -- building ----------------------------------------------------------------
     def build(self) -> None:
@@ -335,7 +351,7 @@ class _Reader:
                 attrs["type_definition"] = (
                     self.nodes[target].browse_name if target in self.nodes else target
                 )
-            if node.element.get("IsAbstract") == "true":
+            if _boolean(node.element.get("IsAbstract", "false"), f"{node.node_id} IsAbstract"):
                 attrs["abstract"] = True
             agent = self.b.agent(
                 label, "object_type" if node.tag == "UAObjectType" else "object", attrs
@@ -408,7 +424,7 @@ class _Reader:
             return
         domain, attrs = found
         unit = attrs.pop("_unit", None)
-        writable = bool(int(var.element.get("AccessLevel", "1") or "1") & 2)
+        writable = bool(_integer(var.element, "AccessLevel", "1") & 2)
         role = (
             Role.PARAMETER
             if relation == "HasProperty"
@@ -666,7 +682,7 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
     (``opcua.nodeset.yaml``)."""
 
     def admit(self, request: AdmissionRequest) -> AdmissionResult:
-        # Import is pure data; only ingest runs the pinned asyncua.
+        # Only ingest needs the separate asyncua interpreter.
         missing = self.missing_tools() if request.direction == "ingest" else []
         return evaluate(self.manifest, request, missing_tools=missing)
 

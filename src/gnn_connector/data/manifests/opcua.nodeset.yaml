@@ -67,13 +67,10 @@ evidence:
 - source_hash
 - tool_version
 - loss_report
-notes: >-
-  Import is pure data. Ingest runs the pinned asyncua 2.1.0 (LGPL-3.0-or-later; .tools/opcua,
-  ./run.sh tool-env opcua; docs/audits/opcua.nodeset.md) in a lease without network: asyncua's
-  server, loaded with the NodeSet, listens on the loopback interface, each sample sets its values
-  on that server only, and the asyncua client reads them back over OPC UA. No other server is
-  contacted and no method is called. Reading a remote endpoint (S1, read-only) is not
-  implemented.
+notes: Import reads a local file. Ingest needs a separate Python interpreter with
+  asyncua (tested with 2.1.0, LGPL-3.0-or-later) selected by GNN_CONNECTOR_OPCUA or
+  .tools/opcua. The client and test server run on loopback in one lease. Only the local
+  server receives sample values. Remote endpoints and method calls are unsupported.
 options:
   params:
     type: object

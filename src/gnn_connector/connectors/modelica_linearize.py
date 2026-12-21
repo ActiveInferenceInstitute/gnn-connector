@@ -144,19 +144,27 @@ def read_dump(text: str) -> LinearDump:
     sizes = {
         k: int(v) for k, v in re.findall(r"parameter\s+Integer\s+(n|m|p|nz)\s*=\s*(\d+)", text)
     }
-    if not {"n", "m", "p"} <= set(sizes) or sizes["n"] > MAX_STATES:
+    if any(k not in sizes or sizes[k] > MAX_STATES for k in ("n", "m", "p")):
         raise ModelicaError("GC-MODELICA-002", "missing or oversized n, m, p")
     n, m, p = sizes["n"], sizes["m"], sizes["p"]
 
-    def value(name: str, dims: str) -> str:
+    def value(name: str, *dimensions: str) -> str:
+        dims = r"\s*,\s*".join(dimensions)
         found = re.search(
-            rf"parameter\s+Real\s+{name}\s*\[{dims}\]\s*=\s*"
+            rf"parameter\s+Real\s+{name}\s*\[\s*{dims}\s*\]\s*=\s*"
             r"(?P<v>\[[^\]]*\]|\{[^}]*\}|zeros\([^)]*\))\s*;",
             text,
         )
         if found is None:
             raise ModelicaError("GC-MODELICA-002", f"no parameter {name}")
-        return found.group("v")
+        literal = found.group("v")
+        if literal.startswith("zeros("):
+            args = [part.strip() for part in literal[6:-1].split(",")]
+            actual = [int(arg) if arg.isdecimal() else sizes.get(arg) for arg in args]
+            expected = [sizes[key] for key in dimensions]
+            if actual != expected:
+                raise ModelicaError("GC-MODELICA-002", f"{name}: {literal} must match {expected}")
+        return literal
 
     eqs = " ".join(text.split("equation", 1)[1].split()) if "equation" in text else ""
     if "der(x) = A * x + B * u;" not in eqs or "y = C * x + D * u;" not in eqs:
@@ -174,10 +182,10 @@ def read_dump(text: str) -> LinearDump:
         name=head.group("name") or "linearized_model",
         x0=_vector(value("x0", "n"), n, "x0"),
         u0=_vector(value("u0", "m"), m, "u0"),
-        a=_matrix(value("A", r"n,\s*n"), n, n, "A"),
-        b=_matrix(value("B", r"n,\s*m"), n, m, "B"),
-        c=_matrix(value("C", r"p,\s*n"), p, n, "C"),
-        d=_matrix(value("D", r"p,\s*m"), p, m, "D"),
+        a=_matrix(value("A", "n", "n"), n, n, "A"),
+        b=_matrix(value("B", "n", "m"), n, m, "B"),
+        c=_matrix(value("C", "p", "n"), p, n, "C"),
+        d=_matrix(value("D", "p", "m"), p, m, "D"),
         states=names("x", n),
         inputs=names("u", m),
         outputs=names("y", p),
@@ -330,11 +338,15 @@ class ModelicaLinearizeConnector(Connector):
         if run.outcome is Outcome.UNAVAILABLE:
             return None, {}
         produced = run.files.get("linearized_model.mo")
-        if run.outcome is not Outcome.OK or produced is None:
-            detail = run.problem() or (run.stdout + run.stderr)[-400:]
+        if run.outcome is not Outcome.OK or run.exit_code != 0 or produced is None:
+            detail = run.problem() or f"exit {run.exit_code}: {(run.stdout + run.stderr)[-400:]}"
             raise ModelicaError("GC-MODELICA-004", f"OpenModelica did not linearize: {detail}")
+        try:
+            dump = read_dump(produced.decode("utf-8"))
+        except UnicodeDecodeError as exc:
+            raise ModelicaError("GC-MODELICA-004", "OpenModelica dump is not UTF-8") from exc
         record = tools.tool_record(MODELICA, run.location) if run.location else {}
-        return read_dump(produced.decode("utf-8")), record
+        return dump, record
 
     def _linear(
         self,
@@ -408,6 +420,7 @@ class ModelicaLinearizeConnector(Connector):
             inputs=[src.ref()],
             cir=graph,
             loss=loss,
+            tools=[record] if record else [],
             data={
                 "source": "openmodelica-dump" if structure is None else "openmodelica-run",
                 **({"tool": record} if record else {}),
