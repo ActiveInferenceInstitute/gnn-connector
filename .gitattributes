@@ -116,6 +116,7 @@
 /tests/fixtures/tapaal -export-ignore
 /tests/fixtures/tapaal/runs.json -export-ignore
 /tests/contract/test_local_inputs.py -export-ignore
+/tests/contract/test_opcua_observe.py -export-ignore
 /tests/contract/test_modelica.py -export-ignore
 /scripts/connector_gallery.py -export-ignore
 /scripts/check_gnn_reader.py -export-ignore

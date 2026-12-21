@@ -47,7 +47,7 @@ from xml.etree.ElementTree import Element
 
 from gnn_connector.cir.graph import Node, Origin, Role
 from gnn_connector.connectors import xmlsafe
-from gnn_connector.connectors.base import Options, Source
+from gnn_connector.connectors.base import Connector, Options, Source
 from gnn_connector.connectors.observation import ObservationJsonlConnector
 from gnn_connector.connectors.schemabuild import (
     SchemaBuilder,
@@ -56,7 +56,7 @@ from gnn_connector.connectors.schemabuild import (
     finite,
     import_result,
 )
-from gnn_connector.connectors.toolscript import run_script
+from gnn_connector.connectors.toolscript import ScriptResult, run_script
 from gnn_connector.connectors.xmlsafe import child, children, local
 from gnn_connector.core.admission import AdmissionRequest, AdmissionResult, evaluate
 from gnn_connector.core.diagnostics import Diagnostic, Span, error, warning
@@ -584,14 +584,14 @@ class _Point:
         return {"vector": [number]}
 
 
-def _points(reader: _Reader, names: Any) -> list[_Point]:
+def _points(reader: _Reader, names: Any, *, observations_only: bool = False) -> list[_Point]:
     """The variables to read: ``names``, or every observation of an object instance."""
     readable = {
         str(n.get("name")): n
         for n in reader.b.graph.nodes.values()
         if n.get("role") and n.get("node_id") and n.get("domain")
     }
-    if names is None:
+    if names is None or observations_only:
 
         def instance_observation(node: Node) -> bool:
             holder = reader.nodes.get(reader.parent.get(str(node.get("node_id")), ""))
@@ -601,7 +601,9 @@ def _points(reader: _Reader, names: Any) -> list[_Point]:
                 and holder.tag == "UAObject"
             )
 
-        chosen = sorted(name for name, n in readable.items() if instance_observation(n))
+        readable = {name: n for name, n in readable.items() if instance_observation(n)}
+    if names is None and not observations_only:
+        chosen = sorted(readable)
         if not chosen:
             raise NodesetError("UNSUPPORTED", "no observation variable of an object to read")
     else:
@@ -677,7 +679,7 @@ def _expanded(node_id: str, uris: list[str]) -> str:
     return node_id
 
 
-class OpcuaNodesetConnector(ObservationJsonlConnector):
+class OpcuaNodesetConnector(Connector):
     """Import of NodeSet2 information models and ingest from a local test server
     (``opcua.nodeset.yaml``)."""
 
@@ -746,9 +748,27 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
             [NODESET_FILE, REQUEST_FILE],
             {NODESET_FILE: src.data, REQUEST_FILE: json.dumps(request, sort_keys=True).encode()},
         )
+        return OpcuaReadings(self.manifest).convert(src, params, points, uris, len(samples), run)
+
+
+class OpcuaReadings(ObservationJsonlConnector):
+    """Map the same ordered read results from replay and read-only simulation."""
+
+    def convert(
+        self,
+        src: Source,
+        params: Mapping[str, Any],
+        points: list[_Point],
+        uris: list[str],
+        sample_count: int,
+        run: ScriptResult,
+        *,
+        simulation: bool = False,
+    ) -> OperationResult:
+        nodes = [p.node_id for p in points]
         if run.outcome is Outcome.UNAVAILABLE:
             return OperationResult.unavailable("ingest", self.id, run.reason or f"{TOOL} missing")
-        if not run.ok or run.payload is None or not _answers(run.payload, len(samples), nodes):
+        if not run.ok or run.payload is None or not _answers(run.payload, sample_count, nodes):
             reason = run.reason or "the read script's output does not answer the request"
             failed = OperationResult(
                 "ingest",
@@ -768,9 +788,11 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
         trust_mapping = str(params.get("trust_mapping", "generic"))
         by_node = {p.node_id: p for p in points}
         lines: list[str] = []
+        seen: set[str] = set()
+        repeats = 0
         skipped: dict[str, list[str]] = {}
         readings = 0
-        for sample in run.payload["samples"]:
+        for number, sample in enumerate(run.payload["samples"], start=1):
             for reading in sample["readings"]:
                 point = by_node[reading["node"]]
                 readings += 1
@@ -778,22 +800,42 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
                 try:
                     if status != "Good" or value is None:
                         raise ValueError(f"status {status}" if status != "Good" else "no value")
+                    stamp = reading.get("source_time")
+                    if simulation:
+                        if not isinstance(stamp, str) or not stamp.endswith("Z"):
+                            raise ValueError("missing or invalid source timestamp")
+                        stamp = normalize(stamp).utc
+                        if point.integer and type(value) is not int:
+                            raise ValueError("expected an integer")
+                        if (
+                            point.kind == "continuous"
+                            and type(value) is int
+                            and float(value) != value
+                        ):
+                            raise ValueError("integer is not exactly representable")
                     discretized = bool((obs_map.get(point.name) or {}).get("discretize"))
                     fields = point.reading(value, discretized)
-                except ValueError as exc:
-                    skipped.setdefault(point.name, []).append(f"{sample.get('time')}: {exc}")
+                except (ValueError, OverflowError) as exc:
+                    when = sample.get("time", f"sample {number}")
+                    skipped.setdefault(point.name, []).append(f"{when}: {exc}")
                     continue
                 obs_map.setdefault(point.name, {}).setdefault("trust_mapping", trust_mapping)
                 record = {
-                    "time": reading.get("source_time") or sample.get("time"),
-                    "time_source": "declared",
+                    "time": stamp or sample.get("time"),
+                    "time_source": "simulation" if simulation else "declared",
                     "factor": point.name,
                     "source": _expanded(point.node_id, uris),
                     "signed": False,
                     "native_trust": "T0",
                     **fields,
                 }
-                lines.append(json.dumps(record, sort_keys=True) + "\n")
+                line = json.dumps(record, sort_keys=True) + "\n"
+                if simulation:
+                    if line in seen:
+                        repeats += 1
+                        continue
+                    seen.add(line)
+                lines.append(line)
         diagnostics: list[Diagnostic] = [
             warning(
                 "GC-OPCUA-005",
@@ -804,18 +846,36 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
             for name, items in sorted(skipped.items())
         ]
         summary = {
-            "server": "local",
+            "server": "simulation" if simulation else "local",
             "asyncua": run.payload.get("asyncua"),
-            "samples": len(samples),
+            "samples": sample_count,
             "variables": [p.name for p in points],
             "readings": readings,
             "skipped": sum(len(items) for items in skipped.values()),
         }
+        loss = self._ingest_loss(skipped)
+        if simulation:
+            summary.update(
+                port=params["port"],
+                namespace_indexes=dict(params["namespace_indexes"]),
+                repeats=repeats,
+            )
+            if repeats:
+                loss.add(
+                    LossItem(
+                        "LOSS-OPCUA-REPEAT",
+                        LossSeverity.INFO,
+                        f"{repeats} repeated reading(s) at the same source time collapsed",
+                    )
+                )
         if not lines:
             failed = OperationResult.failed(
                 "ingest", self.id, "no reading of the local test server was recorded", diagnostics
             )
             failed.inputs, failed.tools, failed.data["opcua"] = [src.ref()], run.tool, summary
+            failed.loss = loss
+            if run.lease is not None:
+                failed.data["lease"] = run.lease
             return failed
 
         inner = {k: params[k] for k in PASSED_ON if k in params}
@@ -827,7 +887,7 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
         result.inputs = [src.ref()]
         result.tools = run.tool
         result.diagnostics = diagnostics + result.diagnostics
-        result.loss = self._ingest_loss(skipped)
+        result.loss = loss
         result.data["opcua"] = summary
         if run.lease is not None:
             result.data["lease"] = run.lease
@@ -851,7 +911,7 @@ class OpcuaNodesetConnector(ObservationJsonlConnector):
                     "LOSS-OPCUA-READ",
                     LossSeverity.WARN,
                     f"{sum(len(v) for v in skipped.values())} reading(s) without a Good status "
-                    "or a usable value not recorded",
+                    "or a usable timestamp and value not recorded",
                     scope=", ".join(sorted(skipped)),
                 )
             )
