@@ -1,9 +1,7 @@
 """Storm 2.0 command-line output and scheduler files.
 
-The shapes below were read from Storm's sources (``moves-rwth/storm`` at
-``b1cf237``, after release 2.0.0; ``src/storm-cli/model-handling-main-cli.h``,
-``src/storm-pomdp-cli/storm-pomdp.cpp``, ``src/storm/storage/scheduler/
-Scheduler.cpp``), not from runs: no Storm binary was available here.
+The optional live controls in ``tests/contract/test_storm.py`` exercise both
+executables. Storm prints the scheduler export and its result on the same line.
 
 * ``storm``: ``Model checking property "<name>": <formula> ...`` then
   ``Result (for initial states): <value>`` where the value may be followed by
@@ -29,8 +27,11 @@ from typing import Any
 
 _PROPERTY = re.compile(r'^Model checking property "(?P<name>[^"]*)": (?P<formula>.*) \.\.\.$')
 _RESULT = re.compile(r"^Result(?: till abort)?(?: \(for [^)]*\))?: (?P<rest>.*)$")
-_NUMBER = r"(-?inf|-?[0-9][0-9./eE+-]*|\?)"
-_BOUNDS = re.compile(r"\[" + _NUMBER + r", " + _NUMBER + r"\]")
+_NUMBER = r"(?:-?\d+/\d+|-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?|-?inf|\?)"
+_INTERVAL = rf"\[({_NUMBER}),\s*({_NUMBER})\]"
+_BOUNDS = re.compile(rf"{_INTERVAL}(?: \(width=({_NUMBER})\))?")
+_SCALAR = re.compile(rf"({_NUMBER})(?: \(approx\. {_NUMBER}\))?(?:\. Exact solution\.)?")
+_SOLUTION = re.compile(rf"{_INTERVAL}(?: \(approx\. {_INTERVAL}\))?\.?")
 _ERROR = re.compile(r"^(?:ERROR|.*\bERROR\b)[^:]*: ?(?P<message>.*)$")
 MAX_LINES = 1_000_000
 
@@ -40,13 +41,13 @@ class StormOutputError(ValueError):
 
 
 def number(text: str) -> float | None:
-    text = text.strip().rstrip(".")
+    text = text.strip()
     if text in ("?", ""):
         return None
     if text in ("inf", "-inf"):
         return float(text)
     try:
-        return float(Fraction(text))
+        return float(Fraction(text)) if "/" in text else float(text)
     except (ValueError, ZeroDivisionError, OverflowError):
         return None
 
@@ -69,26 +70,48 @@ class StormResult:
 def parse_value(rest: str) -> tuple[float | None, tuple[float | None, float | None] | None]:
     """A result line's value and bounds (lower, upper)."""
     rest = rest.strip()
-    head = rest.split(" (approx.", 1)[0].split(". Exact solution", 1)[0]
-    if head.startswith(("≥", "≤")):
-        bound = number(head[1:].strip())
-        return None, (bound, None) if head.startswith("≥") else (None, bound)
-    bounds = None
-    if head.startswith("[") or "Solution bounds" in rest:
-        found = _BOUNDS.search(rest)
+    if rest.startswith(("[", "≥", "≤")):
+        head, approx, tail = rest.partition(" (approx. ")
+        if approx:
+            approximation = tail.removesuffix(")")
+            if not tail.endswith(")") or not (
+                _BOUNDS.fullmatch(approximation)
+                or re.fullmatch(rf"[≥≤]?\s*{_NUMBER}", approximation)
+            ):
+                raise StormOutputError("invalid approximation")
+        if head.startswith(("≥", "≤")):
+            bound = number(head[1:].strip())
+            return None, (bound, None) if head.startswith("≥") else (None, bound)
+        found = _BOUNDS.fullmatch(head)
         if found is None:
             raise StormOutputError(f"unreadable bounds {rest[:80]!r}")
-        low, high = number(found.group(1)), number(found.group(2))
-        if (low is None and found[1] != "?") or (high is None and found[2] != "?"):
-            raise StormOutputError(f"invalid numeric bounds {rest[:80]!r}")
-        bounds = (low, high)
-        if head.startswith("["):
-            mid = (low + high) / 2 if low is not None and high is not None else None
-            return mid, bounds
-    value = number(head.partition(". Solution bounds")[0])
-    if value is None:
+        if found[3] is not None:
+            width = number(found[3])
+            if width is None or not math.isfinite(width) or width < 0:
+                raise StormOutputError("invalid interval width")
+        low, high = _bounds(found)
+        mid = (low + high) / 2 if low is not None and high is not None else None
+        return mid, (low, high)
+    head, marker, tail = rest.partition(". Solution bounds: ")
+    scalar = _SCALAR.fullmatch(head)
+    if scalar is None or (value := number(scalar[1])) is None:
         raise StormOutputError(f"unreadable result {rest[:80]!r}")
-    return value, bounds
+    if not marker:
+        return value, None
+    found = _SOLUTION.fullmatch(tail)
+    if found is None:
+        raise StormOutputError(f"unreadable bounds {rest[:80]!r}")
+    low, high = _bounds(found)
+    if (low is not None and value < low) or (high is not None and value > high):
+        raise StormOutputError("result outside solution bounds")
+    return value, (low, high)
+
+
+def _bounds(found: re.Match[str]) -> tuple[float | None, float | None]:
+    low, high = number(found[1]), number(found[2])
+    if (low is None and found[1] != "?") or (high is None and found[2] != "?"):
+        raise StormOutputError("invalid numeric bounds")
+    return low, high
 
 
 def parse_output(stdout: str) -> tuple[list[StormResult], list[str]]:
@@ -96,12 +119,18 @@ def parse_output(stdout: str) -> tuple[list[StormResult], list[str]]:
     results: list[StormResult] = []
     errors: list[str] = []
     pending: StormResult | None = None
-    for raw in stdout.splitlines()[:MAX_LINES]:
-        line = raw.strip()
+    for index, raw in enumerate(stdout.splitlines()):
+        if index >= MAX_LINES:
+            raise StormOutputError("too many output lines")
+        line = raw.strip().removeprefix("Exporting scheduler ... ")
         prop = _PROPERTY.match(line)
         if prop:
+            if pending is not None:
+                raise StormOutputError(f"missing result for {pending.property}")
             pending = StormResult(prop["name"], prop["formula"])
             continue
+        if line.startswith("Model checking property"):
+            raise StormOutputError("unreadable property heading")
         result = _RESULT.match(line)
         if result:
             if line.startswith("Result till abort"):
@@ -121,6 +150,8 @@ def parse_output(stdout: str) -> tuple[list[StormResult], list[str]]:
         if line.startswith("ERROR") or " ERROR " in f" {line} ":
             found = _ERROR.match(line)
             errors.append(found["message"] if found else line)
+    if pending is not None and not errors:
+        raise StormOutputError(f"missing result for {pending.property}")
     return results, errors
 
 
@@ -142,12 +173,14 @@ def parse_scheduler(text: str) -> list[SchedulerEntry]:
         data = json.loads(text)
     except (ValueError, RecursionError) as exc:
         raise StormOutputError(f"scheduler is not JSON: {exc}") from exc
-    if not isinstance(data, list):
-        raise StormOutputError("a scheduler is a JSON list")
+    if not isinstance(data, list) or not data:
+        raise StormOutputError("expected a nonempty scheduler list")
     out = []
     for item in data:
         if not isinstance(item, dict) or "s" not in item or not isinstance(item.get("c"), list):
             raise StormOutputError("a scheduler entry needs s and c")
+        if not item["c"] or "m" in item:
+            raise StormOutputError("expected a memoryless choice at each state")
         state = item["s"]
         if isinstance(state, dict):
             if any(type(v) is not int for v in state.values()):
@@ -156,15 +189,18 @@ def parse_scheduler(text: str) -> list[SchedulerEntry]:
             raise StormOutputError("a scheduler state is an index or a valuation")
         choices = []
         for choice in item["c"]:
-            if not isinstance(choice, dict) or not isinstance(choice.get("labels", []), list):
-                raise StormOutputError("expected an object with optional choice labels")
+            if not isinstance(choice, dict) or not isinstance(choice.get("labels"), list):
+                raise StormOutputError("expected a labelled choice")
+            if not all(isinstance(label, str) for label in choice["labels"]):
+                raise StormOutputError("choice labels must be strings")
             prob = choice.get("prob", 1)
             value = number(str(prob))
             if value is None or not 0 <= value <= 1:
                 raise StormOutputError(f"unreadable choice probability {prob!r}")
-            choices.append(Choice(tuple(str(x) for x in choice.get("labels") or []), value))
-        if choices and not math.isclose(sum(c.probability for c in choices), 1.0):
+            choices.append(Choice(tuple(choice["labels"]), value))
+        if not math.isclose(sum(c.probability for c in choices), 1.0):
             raise StormOutputError("scheduler probabilities must sum to one")
-        memory = item.get("m")
-        out.append(SchedulerEntry(state, choices, int(memory) if isinstance(memory, int) else None))
+        if len({c.labels for c in choices}) != len(choices):
+            raise StormOutputError("duplicate scheduler action")
+        out.append(SchedulerEntry(state, choices))
     return out

@@ -10,10 +10,9 @@ request and read the operation's outcome, diagnostics and losses. The
 [executable gallery](../first_use.md#replay-the-connector-gallery) shows these
 distinctions on the bundled models.
 
-* `storm.check` runs a local Storm executable. PRISM POMDPs also require
-  `storm-pomdp`. JANI POMDPs are unsupported. Storm carries through the
-  underlying export losses and makes an L0 claim. Simulated output tests
-  exercise parsing and annotation handling only.
+* `storm.check` runs a [local Storm installation](#check-a-model-with-storm).
+  It reports values, belief bounds and MDP strategies at L0 and retains the
+  underlying export losses.
 * `eventb.machine` checks XML structure and links in one Rodin project.
 * `tapaal.net` checks the structure of a single XML net. Export with
   [`evaluate_queries=true`](../first_use.md#evaluate-tapaal-deadlines)
@@ -28,6 +27,47 @@ distinctions on the bundled models.
   separate asyncua interpreter and a local loopback test server.
 * `darwincore.occ` accepts local Occurrence archives with a declared spatial
   grid. Check the losses for absences, unmapped terms and date precision.
+
+## Check a model with Storm
+
+Install [Storm 2.0.0](https://github.com/stormchecker/storm/releases/tag/2.0.0)
+separately. The [GPL-3.0-only tool](https://github.com/stormchecker/storm/blob/2.0.0/LICENSE)
+runs in a child process. Connector neither downloads nor bundles it. Normal operations
+look on `PATH` or use the overrides below. Set them explicitly to run the live controls.
+
+```sh
+export GNN_CONNECTOR_STORM="$(command -v storm)"
+export GNN_CONNECTOR_STORM_POMDP="$(command -v storm-pomdp)"
+test -x "$GNN_CONNECTOR_STORM" && test -x "$GNN_CONNECTOR_STORM_POMDP" &&
+  ./run.sh test tests/contract/test_storm.py -m 'storm and not prism'
+```
+
+The [controls](../../tests/contract/test_storm.py) use a three-state model.
+An attempt can win with probability 3/8, return to the initial state with
+probability 1/2 or lose. Repeating the attempt gives eventual success 3/4.
+An alternative action with success 1/2 and no retries is better on the last
+step. With both actions available, the optimal two-step probability is 5/8.
+The tests check these values in PRISM and JANI, the PRISM reward and the
+unbounded MDP scheduler's original state and action IDs. A scheduler failure
+leaves a warning and the independently checked property values.
+
+For an independent engine comparison, install
+[PRISM 4.12](https://www.prismmodelchecker.org/download.php) (GPL version 2)
+separately and keep both Storm variables set. This compares PRISM's exact
+transition matrix with the model and its numerical answers with Storm on the
+same PRISM artifact. The two POMDP intervals must contain the analytical optimum.
+
+```sh
+export GNN_CONNECTOR_PRISM="$(command -v prism)"
+test -x "$GNN_CONNECTOR_PRISM" && ./run.sh test tests/contract/test_storm.py -m prism
+```
+
+PRISM POMDPs require `storm-pomdp`. Each property runs separately because
+Storm-POMDP 2.0.0 reads only the first query. When both bounds are present,
+the reported value is their midpoint. A single bound supplies no point
+estimate. JANI POMDPs and artifacts
+without properties are unsupported. Missing executables report `unavailable`.
+Failed or incomplete property checks produce no annotations.
 
 ## Implemented (124)
 
