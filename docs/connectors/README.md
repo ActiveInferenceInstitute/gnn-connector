@@ -2,6 +2,29 @@
 
 Select a connector to read its machine-readable manifest. Run `gnn-connector describe ID` to inspect the installed entry, including its options, fidelity and supported directions. See [fidelity projections](../decisions/0003-fidelity-projections.md) and the [first-use guide](../first_use.md).
 
+## What a check establishes
+
+`describe` reports whether the manifest's tools were found in `data.self_test`.
+Availability can depend on the direction and input. Use `admit` for a specific
+request and read the operation's outcome, diagnostics and losses. The
+[executable gallery](../first_use.md#replay-the-connector-gallery) shows these
+distinctions on the bundled models.
+
+* `storm.check` runs a local Storm executable. PRISM POMDPs also require
+  `storm-pomdp`. JANI POMDPs are unsupported. Storm carries through the
+  underlying export losses and makes an L0 claim. Simulated output tests
+  exercise parsing and annotation handling only.
+* `eventb.machine` checks XML structure and links in one Rodin project.
+  `tapaal.net` checks XML nets and reports query evaluation as unavailable.
+  A deadline query requires a completion condition.
+* `modelica.linearize` reads a linearized dump as data. Deriving dynamics
+  from model source requires OpenModelica. With `structure_only=true` the
+  source scan returns declarations and reports equation loss.
+* `opcua.nodeset` imports local NodeSet2 XML without a server. Ingest uses a
+  separate asyncua interpreter and a local loopback test server.
+* `darwincore.occ` accepts local Occurrence archives with a declared spatial
+  grid. Check the losses for absences, unmapped terms and date precision.
+
 ## Implemented (124)
 
 | Connector | Directions | Fidelity | Safety | Family | Name |

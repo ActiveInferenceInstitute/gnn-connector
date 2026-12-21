@@ -1,8 +1,6 @@
 """``eventb.machine``: Event-B machines and contexts for Rodin (issue #119).
 
-The transition support of a discrete model as a Rodin project (the XML files
-Rodin stores, verified against Rodin-written files; see
-``docs/audits/eventb.machine.md``):
+The transition support of a discrete model as a Rodin project:
 
 * context ``C0`` (``.buc``): an enumerated carrier set per factor
   (``partition(S_s, {idle}, {busy})``) and, per factor and own action value, a
@@ -25,8 +23,7 @@ Formulas use Rodin's Unicode notation (Rodin's parser is Unicode-only).
 ``validate_target`` checks the files or the project archive structurally:
 element and attribute names, unique internal names, identifiers, one
 ``INITIALISATION``, assignments to declared variables, and in an archive the
-``SEES``/``REFINES`` targets. No Event-B tool is run (ProB's site is blocked
-here and the Rossi checker could not be run; see the audit).
+``SEES``/``REFINES`` targets. The structural check runs no Event-B prover.
 """
 
 from __future__ import annotations
@@ -330,6 +327,9 @@ def check_file(data: bytes, file: str) -> tuple[list[Diagnostic], Checked | None
         return [error("GC-EVENTB-003", f"{file}: the root is <{root.tag}>")], None
     found = Checked(kinds[root.tag])
     problems: list[Diagnostic] = []
+    suffix = ".bum" if found.kind == "machine" else ".buc"
+    if file.endswith((".bum", ".buc")) and not file.endswith(suffix):
+        problems.append(error("GC-EVENTB-003", f"{file}: expected {suffix} for a {found.kind}"))
     allowed = MACHINE_CHILDREN if found.kind == "machine" else CONTEXT_CHILDREN
 
     def tag(element: ET.Element) -> str:
@@ -393,6 +393,7 @@ def check_file(data: bytes, file: str) -> tuple[list[Diagnostic], Checked | None
 def check_archive(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
     problems: list[Diagnostic] = []
     files: dict[str, Checked] = {}
+    directories: set[str] = set()
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as bundle:
             members = [m for m in bundle.infolist() if not m.is_dir()]
@@ -402,14 +403,22 @@ def check_archive(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
                 stem = member.filename.rsplit("/", 1)[-1]
                 if not stem.endswith((".bum", ".buc")):
                     continue
+                directories.add(member.filename.rpartition("/")[0])
                 if member.file_size > MAX_ARTIFACT_BYTES:
                     return [error("GC-EVENTB-009", f"{stem} is too large")], {}
                 found, checked = check_file(bundle.read(member), stem)
                 problems += found
                 if checked is not None:
+                    if stem[:-4] in files:
+                        problems.append(error("GC-EVENTB-004", f"repeated component {stem[:-4]}"))
+                        continue
                     files[stem[:-4]] = checked
     except zipfile.BadZipFile as exc:
         return [error("GC-EVENTB-002", f"not a zip archive: {exc}")], {}
+    if not files and not problems:
+        problems.append(error("GC-EVENTB-003", "archive contains no .bum or .buc components"))
+    if len(directories) > 1:
+        problems.append(error("GC-EVENTB-010", "components span multiple project directories"))
     contexts = {n for n, c in files.items() if c.kind == "context"}
     machines = {n: c for n, c in files.items() if c.kind == "machine"}
     for name, concrete in machines.items():
@@ -542,7 +551,11 @@ class EventbMachineConnector(Connector):
                 "validate_target", self.id, [f"{artifact.name} is above {MAX_ARTIFACT_BYTES} bytes"]
             )
         result = OperationResult("validate_target", self.id, Outcome.OK, inputs=[artifact.ref()])
-        if artifact.data[:2] == b"PK":
+        if (
+            artifact.name.lower().endswith(".zip")
+            or artifact.media_type == ZIP_MEDIA_TYPE
+            or artifact.data.startswith(b"PK")
+        ):
             problems, summary = check_archive(artifact.data)
         else:
             problems, checked = check_file(artifact.data, artifact.name)

@@ -54,10 +54,9 @@ evidence:
 - source_hash
 - tool_version
 - loss_report
-notes: Audited against PRISM 4.11 (docs/audits/prism.export.md; pinned binary release,
-  .github/prism-pin.json). PRISM runs only in leases (validate_target, export check=true);
-  property results come back as CIR value annotations. Learning, continuous and hybrid models
-  are unsupported.
+notes: Writing a model and properties needs no executable. validate_target or the check
+  option requests a local PRISM run in a lease. The header maps action labels to joint
+  control indices. Learning, continuous and hybrid models are unsupported.
 options:
   params:
     type: object
@@ -92,5 +91,5 @@ options:
           (default 200000)
       check:
         type: boolean
-        description: run the pinned PRISM after export (validate_target) and attach the property
+        description: request a local PRISM check after export (validate_target) and attach the property
           results to the returned CIR as value annotations (default false)

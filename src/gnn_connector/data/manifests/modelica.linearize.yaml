@@ -40,9 +40,10 @@ evidence:
 - source_hash
 - tool_version
 - loss_report
-notes: OpenModelica is optional and not pinned (no conda or apt toolchain in the tool builder); a
-  model needs omc (GNN_CONNECTOR_MODELICA or PATH), an OpenModelica linearized_model dump does not.
-  Models are never evaluated in this process.
+notes: A linearized_model dump is read as data. Linearizing Modelica source needs
+  omc (GNN_CONNECTOR_MODELICA or PATH) in a separate process. For source, structure_only
+  returns declarations without dynamics. Inspect loss items for assumed noise, dropped
+  feedthrough and unmeasured validity of the linear approximation.
 options:
   params:
     type: object
@@ -60,4 +61,4 @@ options:
         description: NoiseAssumption {q, r, q_kind, prior_cov, basis} (reported as assumed)
       structure_only:
         type: boolean
-        description: without omc, return the structural scan as a schema CIR instead of unavailable
+        description: for source, return a structural schema without running omc or deriving dynamics

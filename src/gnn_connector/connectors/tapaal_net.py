@@ -22,14 +22,12 @@ place ``deadline_missed``) and the query ``EF (deadline_missed=1 and <the
 process has not completed>)``: satisfied when some run misses the deadline.
 
 The format is the one TAPAAL's engines read (``unfoldTACPN``'s PNML parser,
-used by verifydtapn 3.6.1; see ``docs/audits/tapaal.net.md``): ``<pnml><net
+used by verifydtapn 3.6.1): ``<pnml><net
 type="P/T net">`` with ``<place id name invariant initialMarking>``,
 ``<transition id name urgent>``, ``<inputArc inscription="[a,b]" weight>``
 and ``<outputArc inscription="1" weight>``; queries in TAPAAL's text syntax
-(``EF (P=1 and Q>=1)``). No TAPAAL engine is pinned (verifydtapn publishes no
-Linux binary release and its source build fetches Boost from a host this
-environment cannot reach): ``validate_target`` checks the structure the parser
-needs and is ``unavailable`` for the queries.
+(``EF (P=1 and Q>=1)``). ``validate_target`` checks net structure only.
+Query evaluation is ``unavailable``.
 """
 
 from __future__ import annotations
@@ -68,10 +66,7 @@ RESERVED = frozenset(
 INTERVAL = re.compile(r"^\s*([\[(])\s*(\d+)\s*,\s*(\d+|inf)\s*([\])])\s*$")
 INVARIANT = re.compile(r"^\s*(<=?)\s*(\d+|inf)\s*$")
 MAX_TIME = 1_000_000
-ENGINE = (
-    "no TAPAAL engine is pinned: verifydtapn 3.6.1 publishes no Linux binary release and its "
-    "source build downloads Boost from a host this environment cannot reach"
-)
+ENGINE = "this connector has no TAPAAL query engine"
 
 
 class TapaalError(ValueError):
@@ -301,6 +296,22 @@ def queries(net: TimedNet) -> list[dict[str, str]]:
 
 
 # ------------------------------------------------------------------ structure
+def _timed_interval(text: str) -> bool | None:
+    """Return None for an invalid or empty interval, False for all nonnegative ages."""
+    found = INTERVAL.fullmatch(text)
+    if not found:
+        return None
+    left, start, stop, right = found.groups()
+    if stop == "inf":
+        if right != ")":
+            return None
+        return left != "[" or int(start) != 0
+    low, high = int(start), int(stop)
+    if low > high or (low == high and (left, right) != ("[", "]")):
+        return None
+    return True
+
+
 def check_structure(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
     """What unfoldTACPN's parser needs: ids, arc ends, intervals, invariants, weights."""
     try:
@@ -314,11 +325,13 @@ def check_structure(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
     if len(nets) != 1:
         return [error("GC-TAPAAL-003", f"{len(nets)} <net> elements, expected one")], {}
     net = nets[0]
+    ids = [node.get("id", "") for node in net if node.tag in ("place", "transition")]
+    if not ids:
+        problems.append(error("GC-TAPAAL-004", "the net contains no places or transitions"))
+    elif any(not name.strip() for name in ids) or len(set(ids)) != len(ids):
+        problems.append(error("GC-TAPAAL-004", "missing or repeated place/transition ids"))
     places = {p.get("id") for p in net.findall("place")}
     transitions = {t.get("id") for t in net.findall("transition")}
-    ids = [*places, *transitions]
-    if None in places or None in transitions or len(set(ids)) != len(ids):
-        problems.append(error("GC-TAPAAL-004", "missing or repeated place/transition ids"))
     for place in net.findall("place"):
         marking = place.get("initialMarking", "0")
         if not marking.isdigit():
@@ -348,16 +361,12 @@ def check_structure(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
             if not weight.isdigit() or int(weight) < 1:
                 problems.append(error("GC-TAPAAL-005", f"{kind}: weight {weight!r}"))
             if kind == "inputArc":
-                found = INTERVAL.match(arc.get("inscription", "[0,inf)"))
-                if (
-                    not found
-                    or (found[3] == "inf" and found[4] != ")")
-                    or (found[3] != "inf" and int(found[2]) > int(found[3]))
-                ):
+                constrained = _timed_interval(arc.get("inscription", "[0,inf)"))
+                if constrained is None:
                     problems.append(
                         error("GC-TAPAAL-005", f"inputArc: interval {arc.get('inscription')!r}")
                     )
-                elif arc.get("inscription", "[0,inf)") != "[0,inf)":
+                elif constrained:
                     timed += 1
     summary = {
         "places": len(places),
@@ -393,6 +402,11 @@ class TapaalNetConnector(Connector):
                 "export",
                 self.id,
                 f"{self.id} needs a process (BPMN, PNML) or a discrete model: {exc}",
+            )
+        found = queries(net)
+        if params.get("deadline") is not None and not any(q["name"] == "deadline" for q in found):
+            return OperationResult.unsupported(
+                "export", self.id, "a deadline query needs a process with a completion condition"
             )
         loss = LossReport(self.id, "export", self.claimed_level("export"))
         loss.add(
@@ -438,7 +452,6 @@ class TapaalNetConnector(Connector):
             "places": {p.ident: p.original for p in net.places},
             "transitions": {t.ident: t.original for t in net.transitions},
         }
-        found = queries(net)
         text = write(net, header, "TAPN1")
         artifacts = [Artifact(ARTIFACT, MEDIA_TYPE, text)]
         artifacts += [
@@ -455,7 +468,10 @@ class TapaalNetConnector(Connector):
                 "queries": found,
                 "places": len(net.places),
                 "transitions": len(net.transitions),
-                "timed_arcs": sum(1 for a in net.inputs if a.interval != (0, None)),
+                "timed_arcs": sum(
+                    a.interval != (0, None) or net.transitions[a.transition].ident == LATE
+                    for a in net.inputs
+                ),
                 "identifiers": {"places": header["places"], "transitions": header["transitions"]},
             },
         ).settle()
@@ -466,10 +482,15 @@ class TapaalNetConnector(Connector):
             return OperationResult.refused(
                 "validate_target", self.id, [f"{artifact.name} is above {MAX_ARTIFACT_BYTES} bytes"]
             )
-        problems, summary = check_structure(artifact.data)
         result = OperationResult("validate_target", self.id, Outcome.OK, inputs=[artifact.ref()])
+        if artifact.media_type == QUERY_MEDIA_TYPE or artifact.name.endswith(".q"):
+            result.outcome = Outcome.UNAVAILABLE
+            result.reasons.append(f"the query was not evaluated: {ENGINE}")
+            return result
+        problems, summary = check_structure(artifact.data)
         result.diagnostics.extend(problems)
         result.data["structure"] = summary
+        result.data["structure_valid"] = not problems
         if problems:
             result.outcome = Outcome.FAILED
             result.reasons.append("the XML does not follow TAPAAL's net format")
