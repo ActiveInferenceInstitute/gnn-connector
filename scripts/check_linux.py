@@ -12,11 +12,19 @@ import platform
 import shlex
 import subprocess
 import sys
+import tarfile
+import tempfile
 from pathlib import Path
 
 from defusedxml import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
+NATIVE_MARKERS = {
+    "modelica": "modelica and live",
+    "tapaal": "tapaal and live",
+    "storm": "storm and live and not prism",
+    "prism": "prism and live",
+}
 
 
 def results(report: Path) -> dict[str, int]:
@@ -43,6 +51,29 @@ def run(out: Path, name: str, *args: str, **env: str) -> str:
     return proc.stdout.strip()
 
 
+def check_source_wheel(out: Path, epoch: str) -> None:
+    """The public Git download must rebuild the same wheel as the sdist."""
+    (wheel,) = out.glob("*.whl")
+    with tempfile.TemporaryDirectory() as tmp:
+        source_dir = Path(tmp) / "source"
+        with tarfile.open(out / "source.tar") as archive:
+            archive.extractall(source_dir, filter="data")
+        run(
+            out,
+            "rebuild",
+            "uv",
+            "build",
+            "--no-sources",
+            "--wheel",
+            "-o",
+            tmp,
+            str(source_dir),
+            SOURCE_DATE_EPOCH=epoch,
+        )
+        if (Path(tmp) / wheel.name).read_bytes() != wheel.read_bytes():
+            raise ValueError("wheels built from the Git archive and sdist differ")
+
+
 def source(out: Path, head: str) -> None:
     reader = os.getenv("GNN_CONNECTOR_GNN_PYTHON", str(ROOT / ".gnn-venv/bin/python"))
     pin = json.loads((ROOT / ".github/gnn-pin.json").read_bytes())
@@ -60,7 +91,18 @@ def source(out: Path, head: str) -> None:
 
     run(out, "archive", "git", "archive", "--format=tar", "-o", str(out / "source.tar"), head)
     epoch = run(out, "epoch", "git", "show", "-s", "--format=%ct", head)
-    run(out, "build", "uv", "build", "--no-sources", "-o", str(out), SOURCE_DATE_EPOCH=epoch)
+    run(
+        out,
+        "build",
+        "uv",
+        "build",
+        "--no-sources",
+        "--no-create-gitignore",
+        "-o",
+        str(out),
+        SOURCE_DATE_EPOCH=epoch,
+    )
+    check_source_wheel(out, epoch)
     constraints = out / "constraints.txt"
     run(
         out,
@@ -117,7 +159,7 @@ def verify(out: Path, native: str | None) -> None:
             "./run.sh",
             "test",
             "-m",
-            f"{native} and live",
+            NATIVE_MARKERS[native],
             f"--junitxml={out}/tests.xml",
             PYTEST_ADDOPTS="",
         )
@@ -139,7 +181,7 @@ def verify(out: Path, native: str | None) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="a new directory outside the checkout")
-    parser.add_argument("--native", choices=("modelica", "tapaal", "storm", "prism"))
+    parser.add_argument("--native", choices=NATIVE_MARKERS)
     args = parser.parse_args()
     try:
         verify(args.output.resolve(), args.native)
