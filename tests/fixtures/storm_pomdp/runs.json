@@ -1,0 +1,96 @@
+{
+ "archive_sha256": "6ce5ce98f19dbb67e2f2c50c2a67a2611d08bb317d414b7fd9c6ef4faec75ca6",
+ "archive_url": "https://github.com/stormchecker/homebrew-stormchecker/releases/download/stormchecker-2.0.0_1/stormchecker-2.0.0_1.arm64_golden_gate.bottle.tar.gz",
+ "executable_sha256": "bfc7a0424eff5b89b30893d5b55b39af8549d35060b256f07b252c82c7237dfa",
+ "identity": {
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": "Storm-POMDP 2.0.0\n"
+ },
+ "member": "stormchecker/2.0.0_1/bin/storm-pomdp-2.0.0",
+ "platform": "Darwin-arm64",
+ "runs": [
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--belief-exploration",
+    "both"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:6f27375be1f4da8458377fd2c199c0faf8afcb813983cb9c871a80fec6d8535a"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:f03d77669e845431474500ca2d83dc30f2c7e6611bb8e600435c63bf51394654"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Analyzing property 'Pmax=? [F \"pref_signal\"]'\nResult: [0.7421875, 0.75] (width=0.0078125)\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--belief-exploration",
+    "both"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:ec2f1a7f124ca1fb8fc98e63468739be7cec775a794b83f053955dd194e87d4d"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:60751b77ad9560b332e134117c69825255ef9e2fccb33658d131bc4c3d4982b8"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Analyzing property 'Pmax=? [F \"pref_flag\"]'\nResult: 1\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--belief-exploration",
+    "both"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:ec2f1a7f124ca1fb8fc98e63468739be7cec775a794b83f053955dd194e87d4d"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:f03d77669e845431474500ca2d83dc30f2c7e6611bb8e600435c63bf51394654"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Analyzing property 'Pmax=? [F \"pref_signal\"]'\nResult: [0.7421875, 0.75] (width=0.0078125)\n"
+  }
+ ],
+ "schema": "gnn-connector/tool-runs/v1",
+ "tool": "storm_pomdp",
+ "tool_license": "GPL-3.0-only",
+ "version": "2.0.0"
+}
