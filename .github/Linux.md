@@ -47,10 +47,10 @@ The [distribution check](../scripts/check_distribution.py) compares schemas
 with `spec/`, checks required files, and runs both installations outside the
 checkout with GNN disabled. Each must report the expected version, achieve L1
 on a DOT round trip and reproduce a recorded workflow. The verifier exports
-runtime constraints for these installs from `uv.lock`. The reader's validation
-dependencies and isolated build requirements resolve separately. Keep the
-actual interpreter and tool versions with the results. Both builds use
-the commit timestamp for `SOURCE_DATE_EPOCH`.
+runtime constraints for these installs from `uv.lock`. The reader installs
+its own locked `gnn-reader` group with hash checks. Isolated build requirements
+resolve separately. Keep the actual interpreter and tool versions with the
+results. Both builds use the commit timestamp for `SOURCE_DATE_EPOCH`.
 
 Each run requires a new output directory outside the checkout. Keep
 `context.json`, `commands.jsonl`, `tests.xml`, `results.json`, the logs and
@@ -126,6 +126,31 @@ Inspect each skipped case in `tests.xml` before describing coverage. A missing
 tool can produce a normal skip in the full suite. An all-skipped native run
 fails verification.
 
+### Prepare VerifyTAPN on Linux x86-64
+
+Start from a clean checkout on Ubuntu 24.04 x86-64 with uv 0.13.15 and
+Python 3.14.11. The [preparation script](../scripts/prepare_verifytapn.py)
+checks the [pinned TAPAAL 4.0.4 ZIP](../src/gnn_connector/data/tools/tapaal-pin.json)
+before opening it. It reads only the named VerifyTAPN 1.3.3 member, verifies
+its SHA-256 before writing it and refuses to replace an existing file.
+Use a private temporary directory outside the checkout. No GNN setup is required.
+
+```bash
+set -euo pipefail
+work=$(mktemp -d)
+export UV_PYTHON=3.14.11 GNN_CONNECTOR_GNN_PYTHON=none
+./run.sh setup
+uv run --frozen python scripts/prepare_verifytapn.py --archive /path/to/tapaal-4.0.4-linux64.zip \
+  "$work/verifytapn64"
+GNN_CONNECTOR_TAPAAL="$work/verifytapn64" \
+  uv run --frozen python scripts/check_linux.py --native tapaal "$work/evidence"
+(cd "$work/evidence" && sha256sum --strict --check SHA256SUMS)
+```
+
+To fetch the pinned archive with curl, replace `--archive /path/to/tapaal-4.0.4-linux64.zip`
+with `--download`. Keep both printed hashes with the evidence. The live test
+checks the executable again and compares actual query results with replay.
+
 ## Optional manual mirror
 
 The [Linux workflow](workflows/linux.yml) accepts only a manual dispatch on
@@ -134,3 +159,9 @@ at a time, using the same commands. It reads repository contents, disables
 credential persistence and dependency caching, and prints the checksums to
 the run log. It does not install optional native engines, publish artifacts
 or replace the local gate. Record hosted results only for jobs that ran.
+
+The separate [VerifyTAPN workflow](workflows/linux-native.yml) runs only on a
+manual dispatch on `main` with `run_tapaal` explicitly enabled. It uses the
+x86-64 procedure above with `--download`, reads repository contents and
+prints the checksums. It uploads no binaries or evidence. Other native tools
+remain local checks.
