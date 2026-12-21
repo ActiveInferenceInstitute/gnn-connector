@@ -18,11 +18,7 @@ from enum import IntEnum
 from typing import TYPE_CHECKING, Any
 
 from gnn_connector.core.outcomes import Outcome
-from gnn_connector.core.reader_profile import (
-    CALENDAR_PROFILE,
-    is_calendar_version,
-    qualified_calendar_reader,
-)
+from gnn_connector.core.reader_profile import calendar_profile, is_calendar_version
 from gnn_connector.core.units import UnitRequirement, check_requirements
 from gnn_connector.runtime.lease import RateLimit, effective_rate_limits
 from gnn_connector.safety.classes import SafetyPolicy, check
@@ -158,9 +154,8 @@ def evaluate(
         gnn = manifest.data.get("gnn", {})
         gnn_range = gnn.get("range")
         if request.gnn_version and is_calendar_version(request.gnn_version):
-            if CALENDAR_PROFILE not in gnn.get("profiles", ()) or not qualified_calendar_reader(
-                request.gnn_version, request.gnn_commit
-            ):
+            profile = calendar_profile(request.gnn_version, request.gnn_commit)
+            if profile is None or profile not in gnn.get("profiles", ()):
                 raise _Stop(Outcome.UNAVAILABLE, "GNN calendar reader lacks a qualified profile")
         elif (
             gnn_range

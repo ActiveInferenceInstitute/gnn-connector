@@ -7,14 +7,15 @@ them in the leased GNN child instead of re-implementing any of them:
 
 * **export**: CIR -> GNN Markdown (``gnn_bridge.emit``) -> GNN's serializer
   for the format. The probe parses the text back with GNN's parser for the
-  same format and compares every model field, so each field that does not
-  survive becomes a loss item: the loss is measured, not claimed. The probe
+  same format and compares the parsed fields in ``FIELD_MEANING``. Each field
+  that does not survive becomes a loss item. The probe
   fixes GNN's parse-time ``created_at``/``modified_at`` stamps to the Unix
   epoch (GNN 6 serializers no longer write them) and serializes twice; a
   serializer whose two texts still differ (one that writes the current time,
   as GNN 5.4.x's PKL and Python serializers did) is reported as
   ``LOSS-GNN-FORMAT-NONDETERMINISTIC`` (``warn``): its output is not
-  reproducible. On the pinned GNN every serializer is byte-stable.
+  reproducible. A deterministic serializer can still lose fields on import
+  and produce different bytes when the imported graph is exported again.
 * **import**: GNN's parser for the format -> GNN Markdown -> the ``gnn.model``
   bridge (parser, extractor, model kinds, both gates) -> CIR.
 """
@@ -28,7 +29,8 @@ from typing import Any
 
 from gnn_connector.cir.graph import CIRGraph
 from gnn_connector.cir.validate import validate
-from gnn_connector.connectors.base import Connector, Options, Source
+from gnn_connector.connectors.base import Options, Source
+from gnn_connector.connectors.gnn_reader import GnnReaderConnector
 from gnn_connector.core.diagnostics import warning
 from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
 from gnn_connector.core.outcomes import Outcome
@@ -69,14 +71,14 @@ FIELD_MEANING = {
     "name": "model name",
     "version": "model version",
     "annotation": "model annotation",
-    "variables": "variable declarations (names, dimensions, types)",
+    "variables": "variable declarations (names, dimensions, constraints, types)",
     "descriptions": "variable descriptions",
     "connections": "connections",
     "parameters": "parameter values",
     "parameter_sections": "parameter sections (InitialParameterization or ModelParameters)",
     "ontology": "ontology annotations",
     "equations": "equations",
-    "time": "time specification",
+    "time": "time specification and source declarations",
     "sections": "GNNSection, Footer, Signature and custom sections",
 }
 
@@ -95,22 +97,11 @@ def _format(opts: Options | None) -> str:
 def _lease_data(result: OperationResult, read: Any) -> None:
     if read.lease is not None:
         result.data.setdefault("leases", []).append(read.lease.to_dict())
-    if read.record is not None or read.interpreter is not None:
-        result.tools = [read.tool]
+    if read.record is not None and read.tool not in result.tools:
+        result.tools.append(read.tool)
 
 
-class GnnFormatConnector(Connector):
-    def tool_status(self) -> list[dict[str, object]]:
-        interpreter = locate_interpreter()
-        return [
-            {
-                "name": "gnn",
-                "found": interpreter is not None,
-                "path": interpreter.python if interpreter else None,
-                "origin": interpreter.origin if interpreter else None,
-            }
-        ]
-
+class GnnFormatConnector(GnnReaderConnector):
     def export(self, cir: CIRGraph, opts: Options | None = None) -> OperationResult:
         started = time.monotonic()
         fmt = _format(opts)
@@ -134,7 +125,9 @@ class GnnFormatConnector(Connector):
         result = OperationResult("export", self.id, read.outcome, reasons=list(read.reasons))
         _lease_data(result, read)
         payload = read.record or {}
-        if not read.outcome.succeeded or payload.get("text") is None:
+        if not read.outcome.succeeded:
+            return result
+        if payload.get("text") is None:
             result.outcome = Outcome.FAILED
             result.reasons.extend(payload.get("errors") or [])
             return result.settle()
@@ -210,11 +203,13 @@ class GnnFormatConnector(Connector):
                 inputs=[src.ref()],
             )
             _lease_data(result, parsed)
+            if not parsed.outcome.succeeded:
+                return result
             payload = parsed.record or {}
             for message in (payload.get("parse") or {}).get("warnings", []):
                 result.diagnostics.append(warning("GC-GNN-030", f"GNN {fmt} parser: {message}"))
             markdown = payload.get("markdown")
-            if not parsed.outcome.succeeded or markdown is None:
+            if markdown is None:
                 result.outcome = Outcome.FAILED
                 result.reasons.extend((payload.get("parse") or {}).get("errors") or [])
                 if not result.reasons:

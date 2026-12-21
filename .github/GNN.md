@@ -16,8 +16,8 @@ From the repository root, install the pinned parser and its required validation 
 The local check reads the installed Git commit before running `python -m gnn.importers check --repo . --require-pointer` in the parser environment. A warning or a missing specification fails the type check. Set `GNN_CONNECTOR_GNN_PYTHON` to an existing interpreter to select it explicitly.
 
 The default v6.0.0 check also runs the [eight-trial bandit calculation](../docs/bandit.md)
-on the extracted matrices. The calendar profile continues to verify the six
-export receipts independently.
+on the extracted matrices. The two optional checks below have different scopes.
+Use the default reader for the local qualification suite and retained runs.
 
 ## Bind retained run evidence to a Connector run
 
@@ -56,8 +56,68 @@ uv pip install --python .calendar-reader/bin/python --no-deps \
 GNN_CONNECTOR_GNN_PYTHON="$PWD/.calendar-reader/bin/python" ./run.sh gnn
 ```
 
-The command verifies the installed version, source commit and model-record contract. It compares every artifact digest and reported loss code against the [measured calendar exports](../docs/manuscript/calendar-reader-main.json). The [earlier reader](../docs/manuscript/calendar-reader.json) has a separate reference record. Use a Git-based installation to retain the required commit identity.
+The command verifies the installed version, source commit and model-record contract.
+It compares the six exports and reported loss codes with the
+[calendar measurements](../docs/manuscript/calendar-reader-main.json).
+The [earlier reader](../docs/manuscript/calendar-reader.json) has a separate
+reference record. Use a Git-based installation to retain the required commit identity.
+
+Connector `2026.12.12` produced the recorded Markdown. The check binds the
+raw Markdown digests to the measured Connector versions `2026.12.12` and
+`2026.12.16`. It independently verifies the current version and graph ID
+in the emitted line, then computes the historical digest with just the
+producer version restored in memory. It prints both hashes. All other
+artifact digests must match directly.
+This profile measures first exports. Reattaching a sidecar records its
+origin in the graph, which can change a later sidecar's digest.
 
 The profile also qualifies Core commit `65363ceda82a1ee5e048e307bef96078de625829`, which reports package version `2026.12.12`. Substitute that exact commit in the install command to reproduce its [six measured exports](../docs/manuscript/calendar-reader-dec15.json). The retained-run verification and default bandit calculation continue to use the v6.0.0 reader pin.
 
 Use the same procedure for the [sensing revision](../docs/manuscript/calendar-reader-sensing.json) at `7a50479c0f899f95022b224432092f01a789c354`. The [matrix revision](../docs/manuscript/calendar-reader-matrix.json) at `736e74491ccecaa41101e4b117582be36122f09c` uses the same test. The six exports are measured separately for each revision.
+
+## Check the first export through reimport
+
+The optional `core-2026-12-16-formats` profile covers `gnn.model` and
+`gnn.format` only. It requires version `2026.12.16` from
+[this exact Core commit](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/6a271c7e7c0554b77aea8deba30a9a62c203170e)
+and an explicit interpreter. From a Connector checkout after `./run.sh setup`,
+use a separate environment and select it for this command alone.
+
+```sh
+uv venv --python 3.14 .gnn-canary-venv
+uv pip install --python .gnn-canary-venv/bin/python defusedxml pyyaml psutil numpy jsonschema scipy networkx
+uv pip install --python .gnn-canary-venv/bin/python --no-deps \
+  'git+https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation.git@6a271c7e7c0554b77aea8deba30a9a62c203170e'
+GNN_CONNECTOR_GNN_PYTHON="$PWD/.gnn-canary-venv/bin/python" ./run.sh gnn
+```
+
+The [check](../scripts/check_gnn_formats.py) uses the bandit,
+[two controls with a shared action](../tests/corpus/gnn/desk_controls.gnn.md)
+and [two continuous gauges](../tests/corpus/gnn/instrument_needles.gnn.md).
+For each of the 20 formats it writes the first export, imports that exact
+file and exports the resulting graph. It requires matching bytes, a validated
+model of the expected kinds, unchanged structure and tensors, and an exact
+reader identity and empty loss list at each stage. The command prints the
+three file hashes for each case as JSON. It leaves the six-export receipts
+above untouched.
+
+These checks cover the measured models and parsed fields. Source comments
+and Markdown layout can change during a format conversion. For example, the
+bandit's commented equation is absent from the parser's equation list.
+The separate Markdown cycle checks the graph and its extra sections. Its
+emitted provenance line includes the originating graph ID, so the file
+hash can change after reimport.
+
+### Interpret the results
+
+- `gnn.format` reports `deterministic` when two serializations of the same
+  parsed model agree. A parser can still discard information. For example,
+  the default v6.0.0 Lean parser reads the bandit's symbolic dimension
+  `G[π]` as `G[1]`. Inspect the first export's loss report even if later
+  exports agree. Losing a parameter's section can prevent reimport of
+  the continuous example because the reader needs `num_factors`.
+- `gnn.render` is export-only and stays outside both calendar profiles.
+  With the default reader, `receipt_matches_artifacts` compares the complete
+  output paths and file digests. The receipt's source digest covers the
+  emitted Markdown including provenance. The check does not execute the
+  generated code or establish its numerical accuracy.
