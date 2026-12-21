@@ -24,6 +24,2597 @@
       ]
     }
   },
+  "example_inputs": {
+    "hash": "sha256:fe0150acb941f51f168b083b265c15bde84ebfdc2a6f8a19ba3b0992d0a8074d",
+    "path": "examples/gallery/inputs.yaml"
+  },
+  "examples": {
+    "aadl.model": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:48bff2a37d51e69b6d02673928c0d080c4cd813ebdaa84b55e82bb2aa263ef88",
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:44fb92299aaf50722e1f17624d535277d181fb620471f497e6865de7d17699c7",
+          "name": "door.aadl"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:883224ac462bde5ea2eda8752353cea3f110d33902d47f0a96aa4e66b27ec6cd",
+      "nodes": 5,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "aas.asset": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:cd60efb40be2fed1f413cf6643050fbdd834a8556266b692a6659d75dd9078c5",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:92f134e1b49384ad6baa9b47171e8422532149b38020324590712b820093ae6d",
+          "name": "indicator.aas.json"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:bf3d68a483c15c735459aaffa32b9e4cb667ad8d390edd05afe5391a4792feeb",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "ach.matrix": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:cc6e73976e01516a3869e04496c63a8129a15dfbfb6f85fe23272e9ec6f19520",
+      "edges": 4,
+      "input": [
+        {
+          "hash": "sha256:1727f75c5df60d98f5c71fcd3eb6e89e625c5f914bcda3fd9b2f451d7e4a911b",
+          "name": "indicator.ach.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-ACH-CALIBRATION",
+        "LOSS-ACH-INDEPENDENCE"
+      ],
+      "loss_report": "sha256:86eb6bad21377c49b95b61f9e7a392f67ca776409b1b06c6a544bc448d1a6fc1",
+      "mapping_profile": {
+        "hash": "sha256:5b23a3e3922084d77fddf1b23eebe17425532a5af656a51be6bfad097cd5c5a2",
+        "name": "ach.ratings/ach3",
+        "version": "1.0.0"
+      },
+      "nodes": 5,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "agentspeak.bdi": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:5db50b8dbd7b43615ae66cf56417631585ac4144db94c430a55477bc6af771da",
+      "edges": 8,
+      "input": [
+        {
+          "hash": "sha256:552dc77fe0231f3ae13c8f8c74264ced8f0f32f2092dbaf3ecdb0228df857f7c",
+          "name": "door.asl"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-ASL-SELECTION"
+      ],
+      "loss_report": "sha256:e0be308216b88171634925b1f4bd50ab32a76d9c2b0e0228f640a34b391c029a",
+      "nodes": 7,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "alloy.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:3d853cf7c25e34dbfc0687606248e5bffbb7b8f06df92706045687f4e4159d61",
+          "media_type": "text/x-alloy",
+          "name": "model.als"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-ALLOY-OBSERVATIONS",
+        "LOSS-LTS-PROBABILITIES"
+      ],
+      "loss_report": "sha256:f950b3516cb0dbb3e672d197c71ff2ff43167c2bada38235e92477e786039d0e",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "asyncapi.events": {
+      "artifacts": [
+        {
+          "hash": "sha256:251e4fe0233a6da2376eb6f24dcab2e79550e54ba43019e17e706184d40ea1d8",
+          "media_type": "application/json",
+          "name": "catalog.json"
+        }
+      ],
+      "cir_graph_id": "sha256:676fe9210c4c0708cb03f9aa3f6a7fbf1ab6477d412b81d6f6eba442c3baea15",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:90784235b7852004435b9395b633997fb6c3d6f89777c1813852045edb8f9b27",
+          "name": "indicator.asyncapi.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-ASYNCAPI-SCHEMAS"
+      ],
+      "loss_report": "sha256:d55476f07cd87ee15f07042b0ad9453121ac0aaf94a5c0a7638b15b3ac9b8bd6",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "behaviortree.xml": {
+      "artifacts": [
+        {
+          "hash": "sha256:92cd8d4f10b55c6f11eabb953e71eac0a176c2cb59b99429fbdbf43ed2dc8174",
+          "media_type": "application/xml",
+          "name": "policy.bt.xml"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-BT-MODEL",
+        "LOSS-BT-OPEN-LOOP"
+      ],
+      "loss_report": "sha256:cefdc2b41a06c2e879e37f7f618150cbeaed297a1c1e5b61bb7c0cb85a578721",
+      "operation": "export",
+      "outcome": "ok",
+      "params": {
+        "plan": [
+          "press",
+          "wait"
+        ]
+      },
+      "source": "pomdp.cassandra"
+    },
+    "bids.events": {
+      "artifacts": [
+        {
+          "hash": "sha256:5ca521c614cffb7ce953e1106d8af95b1107fcc1b00fd2d9f2a3c69e2dd3f3ef",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:750a17573a53fe7ba0756bf5359d10e87fee08d34dfedbf7faba2e06c149adcc",
+          "media_type": "application/json",
+          "name": "streams.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:3c3f8fb5e97170dd755a4b7278ddd67e942c9986c4e077cf910f8c54619bd354",
+          "name": "sub-01_task-lights_events.tsv"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-BIDS-COLUMN-UNMAPPED"
+      ],
+      "loss_report": "sha256:aada731d1a3948857a3795502bc62019538db03cce047fd8f364bb4d5a646705",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "observation_map": {
+          "observations": {
+            "light": {
+              "column": "trial_type",
+              "levels": [
+                "red",
+                "blue"
+              ]
+            }
+          }
+        }
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:680675b032aad9bebf16c45e66dbe268f09ac1531191bc211e5b5469629c2549",
+      "trust_profile": "task-events",
+      "trust_profile_hash": "sha256:24859b02fe9c1b3ad4e15a460674047896f3306af0bf7e4faeaf7f0aa2b0a10a"
+    },
+    "bif.bayesnet": {
+      "cir_graph_id": "sha256:e08a90e03d58542dff924e17e8f922d61c1842cae10c5366cba4c1ef616eb6c3",
+      "differences": [],
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:1f22e78cce9e6f2dc66a74f2523578ada9cc33180bcd07e881bbab7cf22b530d",
+          "name": "entrance.bif"
+        }
+      ],
+      "level": "L2",
+      "nodes": 4,
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:e08a90e03d58542dff924e17e8f922d61c1842cae10c5366cba4c1ef616eb6c3",
+          "input": [
+            {
+              "hash": "sha256:1f22e78cce9e6f2dc66a74f2523578ada9cc33180bcd07e881bbab7cf22b530d",
+              "name": "entrance.bif"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-BIF-NOT-POMDP"
+          ],
+          "loss_report": "sha256:9d0df889e968dfadfaa7dc2407120ddc44a72607b3385f2d6ac4f9a0d725c450",
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:5fa2e71fe705ce3b8f86f32f952f5a1ad4eb4666568d30dc05bc82f88e5eae2c",
+              "media_type": "text/x-bif",
+              "name": "model.bif"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-BIF-METADATA"
+          ],
+          "loss_report": "sha256:b10e73748873b45fb853c568008f696aa5be9d91703a04d8f653c98160499538",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:aa5998e013bf1bd4d415c9a84ce7e2d60f685ecb66e2f00c6fc28683beba5906",
+          "input": [
+            {
+              "hash": "sha256:5fa2e71fe705ce3b8f86f32f952f5a1ad4eb4666568d30dc05bc82f88e5eae2c",
+              "name": "model.bif"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-BIF-NOT-POMDP"
+          ],
+          "loss_report": "sha256:9d0df889e968dfadfaa7dc2407120ddc44a72607b3385f2d6ac4f9a0d725c450",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "bpmn.engine.history": {
+      "artifacts": [
+        {
+          "hash": "sha256:164afbc9d95f59bd929ac5e5f3409d07d1eeb42ae8dcad418016c5e7cd5b2dc2",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:832d25467696ec98d50b3a6194003e7abcdc795e8109268ddfbcabe358021899",
+          "media_type": "application/json",
+          "name": "traces.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:805236ee27cf55c5f983be30e894866e4656d0970ff091db17e12a4259360612",
+          "name": "packing.csv"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-ENGINE-ATTRIBUTES"
+      ],
+      "loss_report": "sha256:d34a033524b7ebe999a17e5b10c8a906d4c97c33f9085a77a0ef79f448f0669b",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "observation_labels": [
+          "Wrap",
+          "Post"
+        ]
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:607ca6cd51e79ef06eb813e861e9fb068d2f0c1645bf7e1f05ef0bf41217a261",
+      "trust_profile": "event-log",
+      "trust_profile_hash": "sha256:5554e048b6e816f751daf21d51cc40d26d8bc3e8a560e98d7c30281f74d7a262"
+    },
+    "capella.arcadia": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:ce32bec98f418d2ee4bc7796ae7ed66bd4f73c24b80bdbc89517c44a5b4e88fe",
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:f8d853aa2a954663b8951b332575e2f90b4221305d542a00d83c64bf41084bb4",
+          "name": "door.capella"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:10ba29583fdf35d7f797b416b78074358cab65228454fe24b7f7f4691005b799",
+      "nodes": 4,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "catlab.acset": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:b26bb102c35d02268cf3ee62ca14c9ac7e90a0438b9b89183196e72238241802",
+              "media_type": "application/json",
+              "name": "model.acset.json"
+            },
+            {
+              "hash": "sha256:c26a387fa93cff8bb1438531ca2ac3c0161aa4a5589675dc5e8e2bf821928fcf",
+              "media_type": "application/json",
+              "name": "wiring_diagram.schema.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-CATLAB-METADATA"
+          ],
+          "loss_report": "sha256:64ef54f0dd5bf79689f3f0f42e05af311a80d7220d8e35bf1f5942ee066982d9",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:71aaa75359cc6f96df60141a5143a0c96311123ab5d7edd2b2100d264a0487fa",
+          "input": [
+            {
+              "hash": "sha256:b26bb102c35d02268cf3ee62ca14c9ac7e90a0438b9b89183196e72238241802",
+              "name": "model.acset.json"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:3cf1e464d977147781ea5880bfdfc0c1adbe073248b01143512b27089f5182dc",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "cmmn.case": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:6c8e4fc9d63a0c150ecddcd462eedb962d3931024dfac9be3fb1f88192fbc3b0",
+      "edges": 7,
+      "input": [
+        {
+          "hash": "sha256:563ec1deb56b44755d6f35941f832a09a6f1e8265481cd4a0a1cfe0b427f3d88",
+          "name": "packing.cmmn"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:0e7f912f9e87b830a64aeb774c4dab44039982ecbe215512ae7fce32d90edd60",
+      "nodes": 8,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "coq.certificate": {
+      "artifacts": [
+        {
+          "hash": "sha256:fbfb7aeec262815eb8cea20d051d66d134c688038a785422c12c7c5c97b8af60",
+          "media_type": "text/x-coq",
+          "name": "Certificate.v"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-NOT-IN-VIEW"
+      ],
+      "loss_report": "sha256:b1741e9187abf3d8c4696569e985abb72b3fe26d7efb0492968daa58093b2e12",
+      "operation": "export",
+      "outcome": "ok",
+      "source": "pomdp.cassandra"
+    },
+    "cwl.workflow": {
+      "cir_graph_id": "sha256:bdf766c6110b9223f4904d015f5910ca49c3b1b9ebe27740afe6058b09fd8c94",
+      "differences": [],
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:6e28dfd432563142db11d55603433391e2de75831069ebd183f0cc72e5a32257",
+          "name": "label.cwl"
+        }
+      ],
+      "level": "L1",
+      "nodes": 3,
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:bdf766c6110b9223f4904d015f5910ca49c3b1b9ebe27740afe6058b09fd8c94",
+          "input": [
+            {
+              "hash": "sha256:6e28dfd432563142db11d55603433391e2de75831069ebd183f0cc72e5a32257",
+              "name": "label.cwl"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:996298090436fae69bd442a0f4874c3393a5848ac55aabea47ba218cfc794f2d",
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:02054d4c10cc32ae0170154242966a1ae657c76bc0588e97d0169c7d67065797",
+              "media_type": "application/x-yaml",
+              "name": "workflow.cwl"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-CWL-ABSTRACT"
+          ],
+          "loss_report": "sha256:40a2e3d20d881597e86c08b1ae380086d3ce6c7c995659f019470f57e92c07cb",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:e345ae7a6622b4542970ba58866d6c2313e171cb38cfce744a2eac0cabc3a989",
+          "input": [
+            {
+              "hash": "sha256:02054d4c10cc32ae0170154242966a1ae657c76bc0588e97d0169c7d67065797",
+              "name": "workflow.cwl"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:996298090436fae69bd442a0f4874c3393a5848ac55aabea47ba218cfc794f2d",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "darwincore.occ": {
+      "artifacts": [
+        {
+          "hash": "sha256:fc0c330cd619ad302d7441a539394927bf55b121e79fab5d11664729ec9a3c8a",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:d69681c9e2642d5a37fad5bd36fc6a9b7653146db9b91ba2298ecfbc50ac3a2c",
+          "name": "garden.zip"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-DWC-ABSENCE"
+      ],
+      "loss_report": "sha256:c2bd5ee976fbe81ae869edc0c8ee5b6e28256c869006728b8a69011177c335dd",
+      "operation": "ingest",
+      "outcome": "ok_with_warnings",
+      "params": {
+        "spatial": {
+          "bbox": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "cell_deg": 0.5,
+          "kind": "latlon_grid"
+        }
+      },
+      "records": 1,
+      "time_factor_value_hash": "sha256:1cae66edba4255f93d856fd7e227cf71f10fba1225323eacb5ff6590249143d7",
+      "trust_profile": "biodiversity",
+      "trust_profile_hash": "sha256:050f5281010949be06f9df037bc790bfc11d609350495a83e907e6ac743ad533"
+    },
+    "dmn.decision": {
+      "cir_graph_id": "sha256:545bbedc36e448f51b46f083cd4ff8e7c619804ec9fd9215df20e549ee24388e",
+      "control": {
+        "artifacts": [],
+        "diagnostics": [
+          "GC-DMN-003"
+        ],
+        "input": [
+          {
+            "hash": "sha256:5ca59bc5963f69be68bcd8108277e7e72763ad24056340c144b85103c0edeebe",
+            "name": "button.dmn"
+          }
+        ],
+        "operation": "import",
+        "outcome": "failed"
+      },
+      "differences": [],
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:3863679d3b46d24124ccca85ee47e0a9661d41d43775f27e97057bbd4e7207da",
+          "name": "button.dmn"
+        }
+      ],
+      "level": "L1",
+      "nodes": 3,
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:545bbedc36e448f51b46f083cd4ff8e7c619804ec9fd9215df20e549ee24388e",
+          "input": [
+            {
+              "hash": "sha256:3863679d3b46d24124ccca85ee47e0a9661d41d43775f27e97057bbd4e7207da",
+              "name": "button.dmn"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:b31c0489fdf11ff2fe8ce90ccdf24395e26c60b420176f444aebf09be0c23e44",
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:a1543a8fb60946593ffce9d2ee3614c00e87835f7c491026c618f9d06f8cb864",
+              "media_type": "application/xml",
+              "name": "model.dmn"
+            },
+            {
+              "hash": "sha256:f039ff3b41e6fadb1df50f4b4c85fa3277e656be782c1d7da3d21dbe5fb37664",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:367227aa7d3dad448073d2f4ffbbc34dbf72cacddff2c561823dd47b52be4c91",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:5cba6cad0fcbe13d2974d68d45b7a620ab8f959b9c04c27c8296bf1b6d063b4c",
+          "input": [
+            {
+              "hash": "sha256:a1543a8fb60946593ffce9d2ee3614c00e87835f7c491026c618f9d06f8cb864",
+              "name": "model.dmn"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:b31c0489fdf11ff2fe8ce90ccdf24395e26c60b420176f444aebf09be0c23e44",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "dtdl.twin": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:5e7897d1be2cac5a81d628f6e4787ab0ec7df55aebd547bb01d2cfe5293c7f0b",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:d106b27c7a4045c39d4fa3e127812a429fd4367c8a8dc73df6c085d4f5880bde",
+          "name": "indicator.dtdl.json"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:a00befd814b319ce5d6e0db38f5edf72c0dd826b4bb52cc5a8b93313e20bd72c",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "fhir.observation": {
+      "artifacts": [
+        {
+          "hash": "sha256:8799549805017dc6704a47594793e910da6ff872f161ac82d95999d48ae231fe",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:8876aa2e5e74701931badb9c02e06e8b5c41ea10dfffc316e628c49e10163edf",
+          "media_type": "application/json",
+          "name": "subjects.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:85f5513452c5a91d069e09e78003b9f65488ec1115e294bb6f0b0dd9a7d1ebae",
+          "name": "indicator.fhir.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-FHIR-IDENTIFIERS"
+      ],
+      "loss_report": "sha256:4ca9e268f9d7d94ab507cb7992a5b1b48920c93b1ff0b11008ee2bc011ed59c7",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "code_map": {
+          "urn:example:lamp|lit": {
+            "categories": [
+              "false",
+              "true"
+            ],
+            "factor": "lit"
+          }
+        }
+      },
+      "records": 1,
+      "time_factor_value_hash": "sha256:8aaadc4395e99cac07c6a2e7527a8991e996a20d7bd9813da9a3e975a2a40bcd",
+      "trust_profile": "event-log",
+      "trust_profile_hash": "sha256:5554e048b6e816f751daf21d51cc40d26d8bc3e8a560e98d7c30281f74d7a262"
+    },
+    "frictionless.package": {
+      "artifacts": [
+        {
+          "hash": "sha256:2e0a9021713900f2aaaa6c1311d238bc902fa477bc6a11b9298c19547285fbf6",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:f385a20e39be87a96de87fd0c0767c415bc0c7eefbb4112b5aac09ad2b2abbda",
+          "name": "datapackage.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-FDP-UNMAPPED"
+      ],
+      "loss_report": "sha256:d2a91a82eaf175e19155483126628369b15258f54f921a6e94c58c658765feeb",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "field_map": {
+          "lit": {
+            "factor": "lit"
+          }
+        }
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:93b67338cf21e6a4057a6011609d27d379935355ccc4eade17fb2deb139e5895",
+      "trust_profile": "default",
+      "trust_profile_hash": "sha256:fa5cc4098de6967d7b5515b51bd0af858ca443bf0e5ce63cd49a2d2079e902ca"
+    },
+    "gambit.efg": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:7abdc3e206a1ae017332b7d6938ac963e0caa05bfa260c8c426ef247c39f90f7",
+              "media_type": "text/x-gambit-efg",
+              "name": "model.efg"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-GAMBIT-HORIZON",
+            "LOSS-GAMBIT-IMPLICIT-PLAYERS",
+            "LOSS-GAMBIT-PAYOFF"
+          ],
+          "loss_report": "sha256:437b556133fa440663c08d47ee65c4f6f4ec41ca4d7c7b1506b4619c9279d9e7",
+          "operation": "export",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:8e8ca454449b3a859e7f62eea34cb964aab97f2f6bc3adaf65a111c39b341c1e",
+          "input": [
+            {
+              "hash": "sha256:7abdc3e206a1ae017332b7d6938ac963e0caa05bfa260c8c426ef247c39f90f7",
+              "name": "model.efg"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-GAMBIT-TREE-TO-CIR"
+          ],
+          "loss_report": "sha256:762a8379a1d154bca6d01569dfb133a3d68cad6f4c5c84aea3b53301821eca3a",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "geojson.features": {
+      "artifacts": [
+        {
+          "hash": "sha256:0082b2d215c5415454ba3c9fc6ad41f86fe13439c7873169f20fb12643a55ddf",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:4c19505777a5c2265914ede8532a96c274b45cbcc35f09df0e9d899f4ffd7704",
+          "name": "marker.geojson"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-GEOJSON-FOREIGN",
+        "LOSS-GEOJSON-PROPERTIES"
+      ],
+      "loss_report": "sha256:ba09d64fc97c5fa404a63c06cc1cf8beae8273532301fce4860e4ecc8c445249",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "index": {
+          "bbox": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "cell_deg": 0.5,
+          "kind": "latlon_grid"
+        }
+      },
+      "records": 1,
+      "time_factor_value_hash": "sha256:9c7a1c326dbd8653aa0c2f996f8ed631fa2ed931971b4047b70c2ed11e475ac8",
+      "trust_profile": "default",
+      "trust_profile_hash": "sha256:fa5cc4098de6967d7b5515b51bd0af858ca443bf0e5ce63cd49a2d2079e902ca"
+    },
+    "hddl.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:0486129084c20105bd78bca2e8d26c3bfd3cd84fbcee45a652624a905ff60c2e",
+          "media_type": "text/plain",
+          "name": "task.hddl"
+        },
+        {
+          "hash": "sha256:deaa213aaa253035ac13edbbb915b1af21abf268911d954233f6d7a9c88ba380",
+          "media_type": "text/plain",
+          "name": "domain.hddl"
+        },
+        {
+          "hash": "sha256:ac95fa2bf5581b4c8d15b05d76e56bb9cca6434a528a1f8893ce4b5b01addc8b",
+          "media_type": "text/plain",
+          "name": "problem.hddl"
+        },
+        {
+          "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-HDDL-DETERMINIZED",
+        "LOSS-HDDL-OBSERVATIONS",
+        "LOSS-HDDL-PATHS"
+      ],
+      "loss_report": "sha256:a821c777650cb92b9fa6054b2cc74e1848aaca70c5be8d25bc64e9164809810f",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "hed.tags": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:3eaa27f164c0010c0c4dad62a7387db5c910dc943578321a8b0f21001596dc7a",
+      "edges": 0,
+      "input": [
+        {
+          "hash": "sha256:88507a6ea0c91122f503e743fcc5b61d2a3b3c1418360d8bb4f3d9a04b82753a",
+          "name": "lights_events.json"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:67c9d8fa8238814c9a99abc53df440dd8c98b6626fe1252aa3121cb9fb18e6e7",
+      "nodes": 1,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "icd203.lexicon": {
+      "artifacts": [
+        {
+          "hash": "sha256:bbed51b117a926033a80ce505d469abf189be0fcfc61f79754210939facda392",
+          "media_type": "application/json",
+          "name": "estimates.json"
+        },
+        {
+          "hash": "sha256:664f09b325eea9706196371cc522be34552f0ef9b2997eb3f58866a949d65895",
+          "media_type": "text/markdown",
+          "name": "estimates.md"
+        }
+      ],
+      "cir_graph_id": "sha256:cc6e73976e01516a3869e04496c63a8129a15dfbfb6f85fe23272e9ec6f19520",
+      "loss_codes": [
+        "LOSS-ICD203-PRECISION"
+      ],
+      "loss_report": "sha256:e8169625bb56cb8a2262d48e4b26f9c851548ea17e5ee5389ea69991993f5b67",
+      "mapping_profile": {
+        "hash": "sha256:4fa599f4c62181fac800e3d913a89fd68141865c2786681a8cbfc0aca6e642d4",
+        "name": "icd203.lexicon",
+        "version": "1.0.0"
+      },
+      "operation": "export",
+      "outcome": "ok",
+      "source": "ach.matrix"
+    },
+    "jsoncanvas.board": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:7d46c8033defae2f31aa3e471804df24bc43742be81adfd00fbd8703b7e4e7a3",
+              "media_type": "application/json",
+              "name": "model.canvas"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-TENSOR-DROPPED",
+            "LOSS-TENSOR-DROPPED",
+            "LOSS-TENSOR-DROPPED",
+            "LOSS-TENSOR-DROPPED"
+          ],
+          "loss_report": "sha256:3dce7b874fa18a998a3f4be62da49d40090df8b56b996d196e95d6b66ce290be",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:356df89fdfb4b65982359a829ef076a0192042189c8c8db3bc786613069ca46a",
+          "input": [
+            {
+              "hash": "sha256:7d46c8033defae2f31aa3e471804df24bc43742be81adfd00fbd8703b7e4e7a3",
+              "name": "model.canvas"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-LAYOUT"
+          ],
+          "loss_report": "sha256:c5d68971f817bc3e7ce8e03f7e7e939e964f84bd9a05e2b9b560e6a9a65f1dbd",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "jsonld.cir": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L2",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:5945b787cfd640af1bca38cbb27af6a2d814816a2985c03b43ccfd30880a0a9b",
+              "media_type": "application/ld+json",
+              "name": "model.cir.jsonld"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:207f11b3208da005ff0a46e316838ff7e2a9b800b3ac196a1c7f7331ec1028fa",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+          "input": [
+            {
+              "hash": "sha256:5945b787cfd640af1bca38cbb27af6a2d814816a2985c03b43ccfd30880a0a9b",
+              "name": "model.cir.jsonld"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:2d93c272fdcaa0c1f7c46e9c0087fafaefbb069e8ee8f634e1e3860b1c0d6393",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "jspsych.timeline": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:32ab9b2a23d310436194f6a9740b3743e988beab87a226311108a99cf848dce7",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:ea5b0b255dd281ed93d277851af8634fc44b5e005c2081017d9725df20562869",
+          "name": "lights.timeline.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-JSPSYCH-PRESENTATION"
+      ],
+      "loss_report": "sha256:582018ae08ec4a67045b82ab4414dd9490135f5e9ac93507ecb70e9b8a29f8a8",
+      "nodes": 4,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "langgraph.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:56845d35cd9c6a6224000dfda1397c11def531491ebfa0b6bfe5be60cb2a184f",
+          "media_type": "application/json",
+          "name": "graph.json"
+        },
+        {
+          "hash": "sha256:90f804d02c24b86a2853acde8a3d0af98ce43d0b20508f78e9405d313967f0d3",
+          "media_type": "text/x-python",
+          "name": "graph_skeleton.py"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LANGGRAPH-BEHAVIOUR",
+        "LOSS-LANGGRAPH-MODEL",
+        "LOSS-LANGGRAPH-OPEN-LOOP"
+      ],
+      "loss_report": "sha256:4ca3eb3535867346866b6e95b44932d25867f5ac34ed770f871285bcf1302bc3",
+      "operation": "export",
+      "outcome": "ok",
+      "params": {
+        "plan": [
+          "press",
+          "wait"
+        ]
+      },
+      "source": "pomdp.cassandra"
+    },
+    "lean.certificate": {
+      "artifacts": [
+        {
+          "hash": "sha256:de208e312a86928a17960cd9093dc5c0312419cc3712aefa7e9a8ea1f8540aa0",
+          "media_type": "text/x-lean4",
+          "name": "Certificate.lean"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-NOT-IN-VIEW"
+      ],
+      "loss_report": "sha256:bed8d5e167998f197b1bd03d80e6ecfb9e1ee65a7a0d1d3fb089e4be55e85479",
+      "operation": "export",
+      "outcome": "ok",
+      "source": "pomdp.cassandra"
+    },
+    "lts.aut": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:bd3a643f93293d158f4471f1418b98dec951594354a6fd98799e521003290eae",
+              "media_type": "text/x-aldebaran",
+              "name": "model.aut"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-AUT-NO-OBSERVATIONS",
+            "LOSS-AUT-STATE-LABELS",
+            "LOSS-LTS-PROBABILITIES"
+          ],
+          "loss_report": "sha256:ce5dd4de86b130a6dac8d43347fe0f777577255c997e43d21732180067d0e2e2",
+          "operation": "export",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:ce5c7a6e8130e849e5f29523be059b704f0f875eefd5484e670a293c41915d02",
+          "input": [
+            {
+              "hash": "sha256:bd3a643f93293d158f4471f1418b98dec951594354a6fd98799e521003290eae",
+              "name": "model.aut"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-AUT-NO-OBSERVATIONS",
+            "LOSS-AUT-UNIFORM"
+          ],
+          "loss_report": "sha256:dfc9f53d40beba22f42a617a9f6db45ceabca4fd49f936a76d63dc3a03cdf87c",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "lustre.kind2": {
+      "artifacts": [
+        {
+          "hash": "sha256:f539f4a24496ceba4aa8677b55b3a16c2fc95372d9bf7dc5b446ac5d3bb796be",
+          "media_type": "text/x-lustre",
+          "name": "model.lus"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-LUSTRE-LABELS",
+        "LOSS-LUSTRE-OPEN-LOOP"
+      ],
+      "loss_report": "sha256:183571a44e399d63766a776bdca3e81a48f256952a4ec4a75470aba39563ef32",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "maude.spec": {
+      "artifacts": [
+        {
+          "hash": "sha256:65e96e585d1b3e176b7ec4f35331e7ae3924ced4da7321c9253639d39422044b",
+          "media_type": "text/x-maude",
+          "name": "model.maude"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-MAUDE-OBSERVATIONS",
+        "LOSS-MAUDE-START"
+      ],
+      "loss_report": "sha256:8057fadc007656b005305f96b5756f843d9eb16b577c55e8ab5de741a4d4699d",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "mcp.tools": {
+      "artifacts": [
+        {
+          "hash": "sha256:9af4c58af984a24057609467f0fa19109e36446270c123ce1f07d0f67b239591",
+          "media_type": "application/json",
+          "name": "catalog.json"
+        }
+      ],
+      "cir_graph_id": "sha256:b7ffb6fa0cc031d8ce81b3fe85bdfad27a641c360fdc0f1cf99d7edcfdb80b6e",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:bd9516c793ae384ad05a055cc87e8dca1157159c4e4214ab3859069be3a89ba2",
+          "name": "indicator.tools.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-MCP-CONTENT",
+        "LOSS-MCP-SCHEMAS"
+      ],
+      "loss_report": "sha256:4c82b9608bda5f29e43a4996c154f6bd5eccc786ab19b7acb761763361f446d6",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "mcrl2.spec": {
+      "artifacts": [
+        {
+          "hash": "sha256:87851d80026b6db068b0398bc9e594d5cf05a4f050de3dfadfab9718c9f06581",
+          "media_type": "text/x-mcrl2",
+          "name": "model.mcrl2"
+        },
+        {
+          "hash": "sha256:04a8dbd10993456835871aa65911093967eb1607bdc31baeb3d1be923b3fe7a7",
+          "media_type": "text/x-mcf",
+          "name": "deadlock.mcf"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-MCRL2-OBSERVATIONS"
+      ],
+      "loss_report": "sha256:4b8c789ae9b0f1c468dd27ce167a88ccd87bbf18492665522cd6d1095600058d",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "mermaid.er": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L0",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:a10fa816e84a473ee1c17acabaf3c2d9ff1eb02254d5306a23c3ead41a63d7aa",
+              "media_type": "text/vnd.mermaid",
+              "name": "model.er.mmd"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-ER-TENSORS"
+          ],
+          "loss_report": "sha256:e5fcd6c05c566d04aab775c725c69b5b72c5b5cc714c3dc5a546af486e31abc4",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:21d25ab5a072f631b7bc1cf725aff76ae0297796ffdf1c1c17a8a06cfdf52f24",
+          "input": [
+            {
+              "hash": "sha256:a10fa816e84a473ee1c17acabaf3c2d9ff1eb02254d5306a23c3ead41a63d7aa",
+              "name": "model.er.mmd"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-ER-TENSORS"
+          ],
+          "loss_report": "sha256:0b1fccccac534b21601aad3fb1eae5f04b10ae9a4aff902e64bfe400a34af48e",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "mermaid.flowchart": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:6a5280335ed31e457eed29fdf7da6f618eddbe5382130f8679d192b68983666d",
+              "media_type": "text/vnd.mermaid",
+              "name": "model.mmd"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-TENSOR-DROPPED",
+            "LOSS-TENSOR-DROPPED",
+            "LOSS-TENSOR-DROPPED",
+            "LOSS-TENSOR-DROPPED"
+          ],
+          "loss_report": "sha256:0f8ed5791eaae6215a613e4b8f2e65f0e56f255ecc17c6528695c60100c0fac0",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:272ff660443f568e081223bf559fc9054959b8e082cac5ab6006a9549ff01f2f",
+          "input": [
+            {
+              "hash": "sha256:6a5280335ed31e457eed29fdf7da6f618eddbe5382130f8679d192b68983666d",
+              "name": "model.mmd"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:2b9940ee4aad770a3c39c08b9af65e53af5774caf8929a92f1b95512adf91bac",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "mermaid.gantt": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L0",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:4faa7bd508c8e757cee506a9e5591efdf8cfcf0538843cb789dedddd24e12a7a",
+              "media_type": "text/vnd.mermaid",
+              "name": "model.gantt.mmd"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-GANTT-TENSORS"
+          ],
+          "loss_report": "sha256:ae26fecec1ebe52e6e15969dc8f037156bb6ef13f04087d054de2e31e34f4fd6",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:f6c1c9d94e714f7d821b97847298cb63f03c85d841813f21c19b92e1d159b0b8",
+          "input": [
+            {
+              "hash": "sha256:4faa7bd508c8e757cee506a9e5591efdf8cfcf0538843cb789dedddd24e12a7a",
+              "name": "model.gantt.mmd"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-GANTT-TENSORS"
+          ],
+          "loss_report": "sha256:0ebee030a4a1f1c599e1030fa73d4de804782bb3d998d740d8adf478f5eb4412",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "mermaid.mindmap": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L0",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:eca2b819d4d58c9a44fc61e276dd8bd6e99d04b634339ce4e40c53b0a17056ec",
+              "media_type": "text/vnd.mermaid",
+              "name": "model.mindmap.mmd"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-MINDMAP-STRUCTURE"
+          ],
+          "loss_report": "sha256:12d7345220a81608fccda74ec75471e4325075b32018d13697b49c3f5e044020",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:9b73ffa1d7a5b1e612ff05a7b2a59d97f35ea4fcf931bbc1890bac2f0ef0cab2",
+          "input": [
+            {
+              "hash": "sha256:eca2b819d4d58c9a44fc61e276dd8bd6e99d04b634339ce4e40c53b0a17056ec",
+              "name": "model.mindmap.mmd"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-MINDMAP-STRUCTURE"
+          ],
+          "loss_report": "sha256:e9fc1168a4761cd615eb3294a8f26052a050829306ab1bf0f7ea101c9a7ef003",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "mermaid.sequence": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L0",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:9f6c574d4876f84c299a0904a214182037eea1fc77a9199b781f4a605a684a80",
+              "media_type": "text/vnd.mermaid",
+              "name": "model.sequence.mmd"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-SEQ-TENSORS"
+          ],
+          "loss_report": "sha256:59e07e8d33bd9836d13a29ec46bdf51da9e6b0c087e8e60a1038f45650feff8e",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:0a380f0ab506e2a0f7fc459d0cd33d23d49b2c3162086e905eef7295cc9185ac",
+          "input": [
+            {
+              "hash": "sha256:9f6c574d4876f84c299a0904a214182037eea1fc77a9199b781f4a605a684a80",
+              "name": "model.sequence.mmd"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-MMD-SEQ-BLOCKS",
+            "LOSS-MMD-SEQ-DOMAINS"
+          ],
+          "loss_report": "sha256:4b8cb33345d6dd990d504b2b5f447aa10f3cb3ce44d6ab77a0bc682c7d170413",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "midi.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:8c6b33c4d9edc25f4a6836b9d465edd14cc94d3592e37caac2f9fe3bd18105ba",
+          "media_type": "audio/midi",
+          "name": "beliefs.mid"
+        },
+        {
+          "hash": "sha256:fa09014dc8fe96b3cc5fb97b27f9f19ccb23c079b17f57c5ce1aa860d48964d5",
+          "media_type": "application/json",
+          "name": "mapping.json"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-MIDI-MODEL",
+        "LOSS-MIDI-NO-SURPRISE",
+        "LOSS-MIDI-PRECISION",
+        "LOSS-MIDI-THRESHOLD"
+      ],
+      "loss_report": "sha256:0ca790dbda0c87abbc1448a5cda34891ce2d61286538f2ae32d34efca60fc08b",
+      "mapping_profile": {
+        "hash": "sha256:76db290026340d94806653afe78030c11659709c985b49b4ac73f153de4e0122",
+        "name": "midi-sonification",
+        "version": "1"
+      },
+      "operation": "export",
+      "outcome": "ok",
+      "params": {
+        "beliefs": {
+          "s": [
+            [
+              1,
+              0
+            ],
+            [
+              0.25,
+              0.75
+            ]
+          ]
+        }
+      },
+      "source": "pomdp.cassandra"
+    },
+    "modest.model": {
+      "artifacts": [
+        {
+          "hash": "sha256:1f682e8b04d46bb42ef20f031a7629345fb481742a1d432ac1d1490bbf911289",
+          "media_type": "text/x-modest",
+          "name": "model.modest"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-MODEST-OBSERVATIONS",
+        "LOSS-MODEST-PREFERENCES"
+      ],
+      "loss_report": "sha256:f45d2c8a0a1e4cff5b2876073a10a46bc650857607df13b34e550f8d2f615a84",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "neuroml.model": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:fe16f9c12912a64ccfadee041807b7faa9f7c1350a7ed80e1391ed017a0a1375",
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:b6aed3db961ba2d99a1f236a416ecbf223bed97de982f41d04b2e5af385bf8e6",
+          "name": "relay.nml"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-NEUROML-CONNECTIONS"
+      ],
+      "loss_report": "sha256:853253fedc06c291f88e61dc3e725a3343cadaf5cbdb2861af4322ccf69aa882",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "observation.jsonl": {
+      "artifacts": [
+        {
+          "hash": "sha256:97ef3ba741a21d67f2a413137fb064042a5d10f1a12608ccd4277872c240a996",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:b8941dcec730dd3cbe673acdf687fa054d8de2dd7d3da987f94cef4a12e33d74",
+          "name": "indicator.jsonl"
+        }
+      ],
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {},
+      "records": 2,
+      "time_factor_value_hash": "sha256:93b67338cf21e6a4057a6011609d27d379935355ccc4eade17fb2deb139e5895",
+      "trust_profile": "default",
+      "trust_profile_hash": "sha256:fa5cc4098de6967d7b5515b51bd0af858ca443bf0e5ce63cd49a2d2079e902ca"
+    },
+    "ocel.log": {
+      "artifacts": [
+        {
+          "hash": "sha256:bd0e7f75ad08f7db038614ac109016d9870bf2fb0baf7cbd3ebc9d5a16d7c2c9",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:62e38280048a94751dc8242ea75dab0f99f992373247d57f7822c669c4534497",
+          "media_type": "application/json",
+          "name": "objects.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:ea1b9866a83000a00636340b7f7a8a34e7bfe93fbb624e9a988596fb7161b3f0",
+          "name": "packing.ocel.json"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:a6cc32b930f1af4088b0ee614980bb8f438ba36f7c714edac1016974f17d0d88",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "observation_labels": [
+          "Wrap",
+          "Post"
+        ]
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:607ca6cd51e79ef06eb813e861e9fb068d2f0c1645bf7e1f05ef0bf41217a261",
+      "trust_profile": "event-log",
+      "trust_profile_hash": "sha256:5554e048b6e816f751daf21d51cc40d26d8bc3e8a560e98d7c30281f74d7a262"
+    },
+    "opcua.nodeset": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:4513dbb99370538bfc0b31e9a3c067f2395776b4b553dccd70c2fc543ef3a666",
+      "edges": 1,
+      "input": [
+        {
+          "hash": "sha256:2a445a18719f478d7b97e37c6ff870212414ad1466bb518cf86d70d0639bbb94",
+          "name": "indicator.nodeset.xml"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:997aa4feaaf165db03eab6ad06402e78b41e79b79693ac2e37af8fbd34d28986",
+      "nodes": 2,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "openapi.actions": {
+      "artifacts": [
+        {
+          "hash": "sha256:ae7429d4be57d496480110ad0386ce3b1c9504026a5f856f3d83af5316103748",
+          "media_type": "application/json",
+          "name": "catalog.json"
+        }
+      ],
+      "cir_graph_id": "sha256:0dead1db8d05bee554ee8724bee4071024c5739ff84c6a5ea782b6ca70bfbaa8",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:b4f8981696b5a6e0186c7a23d727ff560ffbd89def3bd955a773180d3d717b67",
+          "name": "indicator.openapi.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-OPENAPI-SCHEMAS"
+      ],
+      "loss_report": "sha256:07754edf0067c43b317895af71851c61932aaf8452e3dfbda0fa00c094bf9da0",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "openmetrics.ingest": {
+      "artifacts": [
+        {
+          "hash": "sha256:9f1d918978b516db163e27e87b383b47c8f0950bd918bb735e46fd5db510122d",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:df431f67099effad7f810bf053e60b4be65ea11dea7e827ec7ab7adc00283b95",
+          "name": "indicator.om"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:1774a812be53d7033899a5417eb4433531a94abcf16d9e89872834804d029283",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "metric_map": {
+          "light_level": {
+            "discretize": [
+              0,
+              5,
+              10
+            ],
+            "factor": "level"
+          }
+        }
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:79b03adc189a095e5a91d1bca3faecfeb2e69e7eae7ecfb0f0a286c26b1daeba",
+      "trust_profile": "default",
+      "trust_profile_hash": "sha256:fa5cc4098de6967d7b5515b51bd0af858ca443bf0e5ce63cd49a2d2079e902ca"
+    },
+    "opentelemetry.traces": {
+      "artifacts": [
+        {
+          "hash": "sha256:d196298494779fcba9e7ff1c782d88690d5031bb3d0f18abd6bd9462fbfcc1c7",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:2ddc194d6bc4864df2bd6c2448dd6a6b303409981865b27e87b1c8ad6921d0fe",
+          "media_type": "application/json",
+          "name": "traces.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:2d8bbd6e7559586d11488ed259f22b020ede9c9de1350d2fdd057ca198af5747",
+          "name": "packing.otlp.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-OTEL-ATTRIBUTES",
+        "LOSS-OTEL-HIERARCHY"
+      ],
+      "loss_report": "sha256:48f157bda071a9d6c8693c800e2a1767963fca9ac3cc007d5b7e5a01f33d04a8",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "observation_labels": [
+          "Wrap",
+          "Post"
+        ],
+        "status_factor": "status"
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:2abb50b6f41e259360f434853cdbfd0fcf24a8b386312980f37646906d57ca48",
+      "trust_profile": "event-log",
+      "trust_profile_hash": "sha256:5554e048b6e816f751daf21d51cc40d26d8bc3e8a560e98d7c30281f74d7a262"
+    },
+    "owl.ontology": {
+      "artifacts": [
+        {
+          "hash": "sha256:d274fdb1b8efb52b24e8b069c4e8fea1fb86fa558b888fcbecbb07285a3aa6a8",
+          "media_type": "application/json",
+          "name": "ontology.index.json"
+        }
+      ],
+      "classes": 2,
+      "input": [
+        {
+          "hash": "sha256:136777b6d27310932857d8feda80337e7f19c4467f8eb7cbd13992e9afb2cf91",
+          "name": "entry.ttl"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:9359bd9b63c22b1d7f3d31249989f4804c6281ee47bf81674b60aed553943c6c",
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "pddl.export": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:2831a378f67b25df2153237c72afd08ca03997a40eedd360a2c2905176397c5f",
+              "media_type": "text/plain",
+              "name": "task.pddl"
+            },
+            {
+              "hash": "sha256:53ccd22c2247116304814ad3ce951a07f782c23bf57e43834d5f18f1e67d5030",
+              "media_type": "text/plain",
+              "name": "domain.pddl"
+            },
+            {
+              "hash": "sha256:d16e46637a13b2273692667d953bf8df7f54c624d68e484f58162eb859c97a9d",
+              "media_type": "text/plain",
+              "name": "problem.pddl"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-PDDL-DETERMINIZED",
+            "LOSS-PDDL-OBSERVATIONS"
+          ],
+          "loss_report": "sha256:4f34c4aa43ee0ad724a3cfb7952df2094ffab78715a27bb7c5ed0cb960fb5b36",
+          "operation": "export",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:47939e5d46ead59512f532549fd41a93ba53acb091d2995c83785e8eeef7a92a",
+          "input": [
+            {
+              "hash": "sha256:2831a378f67b25df2153237c72afd08ca03997a40eedd360a2c2905176397c5f",
+              "name": "task.pddl"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-PDDL-GOAL",
+            "LOSS-PDDL-UNIFORM"
+          ],
+          "loss_report": "sha256:fb2f03872d3cb261cec739c1857e437654ae066fd423de58e14804c5438a86ca",
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        }
+      ]
+    },
+    "plantuml.activity": {
+      "cir_graph_id": "sha256:d196785a4f3d019969e87fdfd5ea22d5d22273d6583be8b4a7ea66ae79a86081",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "bpmn.process",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:97d6b29b8e3650ae6118c8333dd881d5d33d2ac88a61e04bd07fb9e25dce3e4f",
+              "media_type": "text/vnd.plantuml",
+              "name": "model.activity.puml"
+            },
+            {
+              "hash": "sha256:6e71a3bbbb5a76b5186a1286538e5c3dda921174194dffa6ee61af0009e4720b",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-NOT-IN-VIEW",
+            "LOSS-PUML-ACT-EVENT"
+          ],
+          "loss_report": "sha256:ec365beccffe408ab1e24d1d515089d10ee7422cc6805e3596374806740f4984",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:cbaf7227e7fe2a85e1c92f8be69d8ced5da6e46fa8a8864bc7fe064b759d6750",
+          "input": [
+            {
+              "hash": "sha256:97d6b29b8e3650ae6118c8333dd881d5d33d2ac88a61e04bd07fb9e25dce3e4f",
+              "name": "model.activity.puml"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-BPMN-PARALLEL-SERIALIZED",
+            "LOSS-BPMN-PARALLEL-SERIALIZED"
+          ],
+          "loss_report": "sha256:588d76b92ce5cc1041f335c9ae05f80dd6f2a16988675b88d32cee4be36098a9",
+          "mapping_profile": {
+            "hash": "sha256:f3c88cb9440db9d7bb1b504ab8bca41f12c21856eacf15e9db4e521530c195b1",
+            "name": "bpmn.skeleton",
+            "version": "0.1.0"
+          },
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        }
+      ]
+    },
+    "plantuml.state": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:43f0e6bc3cb57c248d16b9a73a775a4a34800c0256ba0fd60557ddae5b4004d9",
+              "media_type": "text/vnd.plantuml",
+              "name": "model.puml"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-NOT-IN-VIEW",
+            "LOSS-PROBABILITIES-DROPPED"
+          ],
+          "loss_report": "sha256:b0b44666bdc3ec8a72a0ababcaa238933b95f089e476fb5bbaabfa622c4c2e13",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:b9d7a8e562976265213ced0be971dbfd73e4f3488938d455cc77e90b8c5e222e",
+          "input": [
+            {
+              "hash": "sha256:43f0e6bc3cb57c248d16b9a73a775a4a34800c0256ba0fd60557ddae5b4004d9",
+              "name": "model.puml"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:9a66271e16a237f0f69eb991ec3dd99183056dc1174d84b8fe2c96cd4331282e",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "pnml.colored": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:30d582e63d3e67d6e46076e2c00be299a97c59cb8a0fc74cdfdff957f2b57744",
+      "edges": 12,
+      "input": [
+        {
+          "hash": "sha256:7349b18290724569b27483961cba556f6c7cfcafbacdf50c0f1a8cc7ed3d2496",
+          "name": "flags.pnml"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-PNML-COLORED-PRODUCT"
+      ],
+      "loss_report": "sha256:eedfc42af2362a6ee52764ab9209ba576cc61a1769623515cfdc571359f45714",
+      "nodes": 15,
+      "operation": "import",
+      "outcome": "ok_with_warnings"
+    },
+    "pomdp.cassandra": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "edges": 6,
+      "input": [
+        {
+          "hash": "sha256:27af7a78d2ca5cd51b8b8e2fd2b0b74f3b47af0f66e2988c6dea0a4ea9a6c5ca",
+          "name": "entrance.pomdp"
+        }
+      ],
+      "level": "L2",
+      "nodes": 7,
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+          "input": [
+            {
+              "hash": "sha256:27af7a78d2ca5cd51b8b8e2fd2b0b74f3b47af0f66e2988c6dea0a4ea9a6c5ca",
+              "name": "entrance.pomdp"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-POMDP-DISCOUNT",
+            "LOSS-POMDP-PREFERENCE-REWARD"
+          ],
+          "loss_report": "sha256:7960769241e8385ab33cc8b50f1ef7bd76d478df1b2c0f2f8f4344955b93d982",
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:0f8d462ad263ebbe1998c1345917d7743a07b33e42c8dc1a5da2c97291e1a352",
+              "media_type": "text/plain",
+              "name": "model.pomdp"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-POMDP-DISCOUNT",
+            "LOSS-POMDP-PREFERENCE-REWARD"
+          ],
+          "loss_report": "sha256:fbd391164e5f0e303894e9cb9dc930ddb4cb52aa813c19c5283a7dc9847effd1",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:2bb74028a69a231fceb3e2ebe26484e83e6b9195bdb146839248c02301cc2193",
+          "input": [
+            {
+              "hash": "sha256:0f8d462ad263ebbe1998c1345917d7743a07b33e42c8dc1a5da2c97291e1a352",
+              "name": "model.pomdp"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-POMDP-DISCOUNT",
+            "LOSS-POMDP-PREFERENCE-REWARD"
+          ],
+          "loss_report": "sha256:7960769241e8385ab33cc8b50f1ef7bd76d478df1b2c0f2f8f4344955b93d982",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "pomdpx.appl": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L2",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:03a46af6d9dfddde8b23d89717404af27d2bc6e0e0d94d01d03f941b498f9982",
+              "media_type": "application/xml",
+              "name": "model.pomdpx"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-POMDP-DISCOUNT",
+            "LOSS-POMDP-PREFERENCE-REWARD"
+          ],
+          "loss_report": "sha256:0bd707fcf44db797e283ed22a1b79a8df27c7c8a5f87fb70655006b16a09ec98",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:2ff192c4dbf0693ad1f6a99bbf71b34ec6e9b881663b7f4ff74a1b5f750f3d7c",
+          "input": [
+            {
+              "hash": "sha256:03a46af6d9dfddde8b23d89717404af27d2bc6e0e0d94d01d03f941b498f9982",
+              "name": "model.pomdpx"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-POMDP-DISCOUNT"
+          ],
+          "loss_report": "sha256:bc04c5835cf401b78809ba48c9b42cd14882c45ea0d237690a6c25ac153dec38",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "ppddl.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:4043a196480aa98b357cc5d99d8327e16ba979ca3369e1d95debc09819818054",
+          "media_type": "text/plain",
+          "name": "task.ppddl"
+        },
+        {
+          "hash": "sha256:87a3f2e469c23452d3f1ee32d41b633d89556bc3118513d60e5d4796b9411985",
+          "media_type": "text/plain",
+          "name": "domain.ppddl"
+        },
+        {
+          "hash": "sha256:d16e46637a13b2273692667d953bf8df7f54c624d68e484f58162eb859c97a9d",
+          "media_type": "text/plain",
+          "name": "problem.ppddl"
+        },
+        {
+          "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-PPDDL-OBSERVABILITY"
+      ],
+      "loss_report": "sha256:22503feb582b0df7db2e110071888ef1f6373ab8172544e3d0eec965433d4737",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "prismgames.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:5d9de07775a730f0a15ff7b8e5e34bd4ce4c9f0a706511865d5b96c6d1401be5",
+          "media_type": "text/x-prism",
+          "name": "model.prism"
+        },
+        {
+          "hash": "sha256:4b8e70305377f8c893704b12989053a6dedf3586d7f236e4f8ad63ba83a168a5",
+          "media_type": "text/x-prism-properties",
+          "name": "model.props"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-PRISMGAMES-OBSERVATIONS",
+        "LOSS-PRISMGAMES-PLAYERS",
+        "LOSS-PRISMGAMES-PREFERENCE-SHIFTED"
+      ],
+      "loss_report": "sha256:e2e63fb34ebe1957fd78b3ae95ae6cb286419918ec185edcc4912ca480981d81",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "promela.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:03da6ad19d0784ced4b2e282947ceeab899e04e509b8a34b3f2d648ce64cdcbc",
+          "media_type": "text/x-promela",
+          "name": "model.pml"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-PROMELA-OBSERVATIONS",
+        "LOSS-PROMELA-ROUNDS"
+      ],
+      "loss_report": "sha256:2d5f14481ee17a5781eebde9ac1d7eb9fa3b1d119087b059f42c785134538a6f",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "prov.o": {
+      "artifacts": [
+        {
+          "hash": "sha256:1111808676ad0aaf2b3ee3a3862edb69a6428c2de0b155bf9177b4ab5f28ce37",
+          "media_type": "application/ld+json",
+          "name": "provenance.prov.jsonld"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [],
+      "loss_report": "sha256:89181b4075190b98b41303cab807e4f5eeaaca119cc6fd2eed02d2f49875f0e9",
+      "operation": "export",
+      "outcome": "ok",
+      "source": "pomdp.cassandra"
+    },
+    "psychopy.experiment": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:6a1db037569e46264fe867e5ca3ef6ea633b4e304033556547f00331a45498d2",
+      "edges": 2,
+      "input": [
+        {
+          "hash": "sha256:f1649e94e34eefbb87787dd1ab6da2121266866ca095484f3bb97bd0f44d7328",
+          "name": "lights.psyexp"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-PSYCHOPY-SETTINGS",
+        "LOSS-PSYCHOPY-TIMING"
+      ],
+      "loss_report": "sha256:ffcace229056c693c3daadac4c89c8ae9e215589d5e022dc6c1117381a9f0026",
+      "nodes": 4,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "rddl.ippc": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:8cda45063562f353ee9a9c5f8faa936ae36f0c8a1de77baf0bce2000cd8e087a",
+              "media_type": "text/x-rddl",
+              "name": "model.rddl"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-RDDL-DISCOUNT",
+            "LOSS-RDDL-HORIZON",
+            "LOSS-RDDL-PREFERENCE-REWARD"
+          ],
+          "loss_report": "sha256:b9fcf9d0cfff015dcef0eeb77c293be5b9d67de016aeaf009e4b5a7a9b6977c0",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:a900d7a4b984624dbd189ea351312f595567a43f49ba877a99103238ff308a3a",
+          "input": [
+            {
+              "hash": "sha256:8cda45063562f353ee9a9c5f8faa936ae36f0c8a1de77baf0bce2000cd8e087a",
+              "name": "model.rddl"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-RDDL-DISCOUNT",
+            "LOSS-RDDL-LIFTED",
+            "LOSS-RDDL-REWARD"
+          ],
+          "loss_report": "sha256:872cc8fafc8c54470560a4ca0d28cb73c729c3867d6354d721e6f3bc966b2448",
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        }
+      ]
+    },
+    "rdf.turtle": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L2",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:b5197fdf237357064bd3657daad2a1d69612c7c3a7aa2a8c6ae6363508437666",
+              "media_type": "text/turtle",
+              "name": "model.cir.ttl"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:02a2f315faad24f78e4240add40a8b6fad2f49337aedda30b802ee70ee74bea2",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+          "input": [
+            {
+              "hash": "sha256:b5197fdf237357064bd3657daad2a1d69612c7c3a7aa2a8c6ae6363508437666",
+              "name": "model.cir.ttl"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:8219661f75b6e443e5c1578b0bac39d4e7331564b493befd2ca5b203cef97805",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "rocrate.package": {
+      "artifacts": [
+        {
+          "hash": "sha256:41e041acc77a8c78044c14cc2a47bb9825e8d25bfe98e7a7e2d079abf09844fa",
+          "media_type": "application/ld+json",
+          "name": "ro-crate-metadata.json"
+        },
+        {
+          "hash": "sha256:f093ff97a40062ab20de008cebac359639db51d5495b0515240e3fc8ccb1bbc1",
+          "media_type": "application/json",
+          "name": "model.cir.json"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [],
+      "loss_report": "sha256:b516507de3f0b20ae9984084142be0333aec524b0e00ae45bcc91aaca9226da7",
+      "operation": "export",
+      "outcome": "ok",
+      "source": "pomdp.cassandra"
+    },
+    "ros2.node": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:71a7296d9c7f23318cabcc944828efef62ea9860ec932a0d4420704a2959851e",
+      "edges": 1,
+      "input": [
+        {
+          "hash": "sha256:8ca81ebccade906a2bc9fd5360d828e160421b014930135e1710a62aa7ff4dc5",
+          "name": "indicator.ros.yaml"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-ROS2-DYNAMICS"
+      ],
+      "loss_report": "sha256:6cd72cffa0007ed110b30cf28d9b2c5212937e0533e7df7e142799deeea5c3da",
+      "nodes": 2,
+      "operation": "import",
+      "outcome": "ok_with_warnings"
+    },
+    "scxml.statechart": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:c8f1a805a144962b4f1aa81aaa2562602d252ffb80adda452539f99b68a0e925",
+              "media_type": "application/scxml+xml",
+              "name": "model.scxml"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-NOT-IN-VIEW",
+            "LOSS-PROBABILITIES-DROPPED"
+          ],
+          "loss_report": "sha256:070a32c8ebbc72d2dbf0e2a20c9252769c51a3fe5478ea73ca8795ceb7bfdaab",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:cb9936b88aef24ded4512e5f760201c0c2473869fc3925bc1174bf384795e829",
+          "input": [
+            {
+              "hash": "sha256:c8f1a805a144962b4f1aa81aaa2562602d252ffb80adda452539f99b68a0e925",
+              "name": "model.scxml"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:6fe8e01697bd0c7a84457585f9b860c55b3613e344d4786022fb076034a0d731",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "sensorthings.api": {
+      "artifacts": [
+        {
+          "hash": "sha256:c2eb1a2dbb963ccbc81bd91f942012d7d0dc0dd54ecb174138ff797066b75d3f",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:e2589df120c5fbb4283e3c2e85ec372574033b5d54841237c84b6d950a09148d",
+          "name": "indicator.sta.json"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:cda496115e4873bf648a033117c09971ec1ffdd5cbb4e507308682fb416a0fce",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "factors": {
+          "Level": "level"
+        },
+        "observation_map": {
+          "level": {
+            "discretize": [
+              0,
+              5,
+              10
+            ]
+          }
+        }
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:79b03adc189a095e5a91d1bca3faecfeb2e69e7eae7ecfb0f0a286c26b1daeba",
+      "trust_profile": "default",
+      "trust_profile_hash": "sha256:fa5cc4098de6967d7b5515b51bd0af858ca443bf0e5ce63cd49a2d2079e902ca"
+    },
+    "smtlib.check": {
+      "artifacts": [
+        {
+          "hash": "sha256:d20b7b0e9f0fb487efb28c22d3f814100addb561e6f022cc2938471c411aba20",
+          "media_type": "application/smt2",
+          "name": "stochastic.smt2"
+        },
+        {
+          "hash": "sha256:ce9e704f8c696587e96f94c903e176f0309ebd29a1d9ad106306abe5262d0565",
+          "media_type": "application/smt2",
+          "name": "reach_o.smt2"
+        },
+        {
+          "hash": "sha256:eae7647c8f9696b84c6a90a9c7ad4d1adb9b088d5e15808b6151ca0f29934d42",
+          "media_type": "application/smt2",
+          "name": "mask.smt2"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-NOT-IN-VIEW",
+        "LOSS-SMT-HORIZON"
+      ],
+      "loss_report": "sha256:c98c89b6417d26e24f38f10038cd5c944c704b7c97e54cc7642a8ee577ee92c0",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "smv.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:22afd9846ca690a87219813096930bc70fc7d1b3a2ea053f7e8b2fa96ec5d3e3",
+          "media_type": "text/x-smv",
+          "name": "model.smv"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-SMV-LABELS",
+        "LOSS-SMV-OBSERVATIONS"
+      ],
+      "loss_report": "sha256:bd348f477966f2b985a3d0f7c7ab4ebee109ea3b92c016b1d8b492261be05f51",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "sosa.observations": {
+      "artifacts": [
+        {
+          "hash": "sha256:fcd82aa38170161a46eddbbb22b66b37591ea530f20772e66309d72f9f835569",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:8cee0f166dd67d4fc54320f6de13a311ee3ace2063640cfc2f72ee771d61729a",
+          "name": "indicator.sosa.ttl"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:89fe0db402650f534a07fefdd1cd3de0e64cfeeb0c22b19437656ea9411bf692",
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "property_map": {
+          "urn:example:level": {
+            "discretize": [
+              0,
+              5,
+              10
+            ],
+            "factor": "level"
+          }
+        }
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:79b03adc189a095e5a91d1bca3faecfeb2e69e7eae7ecfb0f0a286c26b1daeba",
+      "trust_profile": "default",
+      "trust_profile_hash": "sha256:fa5cc4098de6967d7b5515b51bd0af858ca443bf0e5ce63cd49a2d2079e902ca"
+    },
+    "ssp.system": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:921494492b9af55ab8190183a86d4f543ef2ea53d31ee67668e21a71bfbca42b",
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:f316d0f5c0d89a41a3b05cb7dafc15f182f782f148d0c5fa03cb4729bf13c65d",
+          "name": "indicator.ssd"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:4328988c5c694122f2f3214a80acbde58bf619e810d88fc5453d7f01cc2ed2b7",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "sysml.v2.api": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:42822def4e5b75509ae5f688f29183583b031f59602d57fa1d17d28c6737e449",
+      "edges": 1,
+      "input": [
+        {
+          "hash": "sha256:7f8e4136adb398da96cd70c483f7a22020f4fda4f286c52c566792d485324bde",
+          "name": "indicator.elements.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-SYSML-PORT"
+      ],
+      "loss_report": "sha256:cc627deab4db0e615a869dc99a280a92a2f8b7bf8babd4a0daa884a802654a26",
+      "nodes": 2,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "tla.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:c1c7744c1fa40c6ed9cfefeb1c361752a8af85985c8ed7c4639d51f92d4f6215",
+          "media_type": "text/x-tla",
+          "name": "EntrancePOMDP.tla"
+        },
+        {
+          "hash": "sha256:62931ab6c572101e5007d30fc53a810141265bb2dd0d269499e39771efd020dc",
+          "media_type": "text/x-tla-config",
+          "name": "EntrancePOMDP.cfg"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-TLA-LABELS",
+        "LOSS-TLA-OBSERVATIONS"
+      ],
+      "loss_report": "sha256:4c9e0978334010c9bbfff36c40343ad7b6cf79cd324468c1b7e7ed87f28aaee3",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "uai.pgm": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L2",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:ccb0888a72dcbca20b4d2b1725a9fc3f31138cc026580bc97a4a318ab6e9c751",
+              "media_type": "text/x-uai",
+              "name": "model.uai"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-UAI-ACTION",
+            "LOSS-UAI-NAMES",
+            "LOSS-UAI-PREFERENCES"
+          ],
+          "loss_report": "sha256:9dc56b7a1860272f7939d2b52e9d6b651b9181229c3bee6e9cbe90669097a5a7",
+          "operation": "export",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:1c13c0a2422cee42631efd96165a743208144544de64d73cafcd9e541cc598ac",
+          "input": [
+            {
+              "hash": "sha256:ccb0888a72dcbca20b4d2b1725a9fc3f31138cc026580bc97a4a318ab6e9c751",
+              "name": "model.uai"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-UAI-NOT-POMDP"
+          ],
+          "loss_report": "sha256:67f18b218dd60db002d874ab642591f5874190e92b1638d913eeffedd83376fe",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "uml.xmi.statemachine": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:a45f15d14481c10745be7ea77ede442f03a69e90133cd2f966087bd0c858429b",
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:159111374ccc4dd690eb40de2eff4d407596f77afef66a89bde3c6bbb2dc1c3e",
+          "name": "door.xmi"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:604efee07a8c36b215d8cba99c1112279d2c6e1ae31d2b28b2765fed19be9c95",
+      "nodes": 4,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "uppaal.xml": {
+      "artifacts": [
+        {
+          "hash": "sha256:248652b47446fae6eb7e85fa6c663379d99a865720ee1015c2ce0185855afe84",
+          "media_type": "application/xml",
+          "name": "model.xml"
+        }
+      ],
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "loss_codes": [
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-UPPAAL-OBSERVATIONS",
+        "LOSS-UPPAAL-UNTIMED"
+      ],
+      "loss_report": "sha256:a5942a46fe094e757475120221475e1656acf5c1df4f6323ad96b8cdc25139d9",
+      "operation": "export",
+      "outcome": "ok_with_warnings",
+      "source": "pomdp.cassandra"
+    },
+    "urdf.robot": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:836790aeaae98c2295f6bdbf998c39a039d045a156280d3c8c088407cde0e4cf",
+      "edges": 3,
+      "input": [
+        {
+          "hash": "sha256:b72054a1ead5aa73761f6f5b0f7f76518ffc1722c3e52e4781b1007b6a61918f",
+          "name": "door.urdf"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:7efe57d5cf84dacc0bde6b38ae4f385afe8e4b2be75dc0ede4176a9d2f958e31",
+      "nodes": 3,
+      "operation": "import",
+      "outcome": "ok"
+    },
+    "xapi.statements": {
+      "artifacts": [
+        {
+          "hash": "sha256:1bffae63eab26081162f2789798cec999f1966ab120dd6db25711813d7557232",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:2ac0495c032933f8cd9c27750e5b5f42d42857723d228e2600258702b86f6bee",
+          "media_type": "application/json",
+          "name": "actors.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:e6df003fd873619d346263f43829b660fa1e43872f8e4ef036c86b74c1bd160c",
+          "name": "lesson.xapi.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-XAPI-CONTEXT",
+        "LOSS-XAPI-IDENTIFIERS",
+        "LOSS-XAPI-UNSALTED-PSEUDONYMS"
+      ],
+      "loss_report": "sha256:957fbf7500c4561403f1627f34e7488185681a5144a5b447ab2747c45e244ec3",
+      "operation": "ingest",
+      "outcome": "ok_with_warnings",
+      "params": {
+        "completion_factor": "complete",
+        "observation_labels": [
+          "finished"
+        ],
+        "verb_map": {
+          "https://example.org/verbs/finished": "finished"
+        }
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:4889a677eb6bb1b145ce15d9e7bbcfd6e8c5f5bcb1da88bfff8816e811966c21",
+      "trust_profile": "event-log",
+      "trust_profile_hash": "sha256:5554e048b6e816f751daf21d51cc40d26d8bc3e8a560e98d7c30281f74d7a262"
+    },
+    "xes.log": {
+      "artifacts": [
+        {
+          "hash": "sha256:ffc5af3d6bb0e910c3ba2bdc5810b3e81ca0b2385b451ce3b3f8c4a6c6f7d1e8",
+          "media_type": "application/x-ndjson",
+          "name": "observations.jsonl"
+        },
+        {
+          "hash": "sha256:2bfa4f2a91c65e307dd7e7563724522434cde8ca379e11dcdab252a75cc5e2d7",
+          "media_type": "application/json",
+          "name": "traces.json"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:355d1d93b33cfd4d0a847db37582b4ccafdedd5523d24526247a0067f5b55c53",
+          "name": "packing.xes"
+        }
+      ],
+      "operation": "ingest",
+      "outcome": "ok",
+      "params": {
+        "observation_labels": [
+          "Wrap",
+          "Post"
+        ]
+      },
+      "records": 2,
+      "time_factor_value_hash": "sha256:607ca6cd51e79ef06eb813e861e9fb068d2f0c1645bf7e1f05ef0bf41217a261",
+      "trust_profile": "event-log",
+      "trust_profile_hash": "sha256:5554e048b6e816f751daf21d51cc40d26d8bc3e8a560e98d7c30281f74d7a262"
+    },
+    "xstate.machine": {
+      "cir_graph_id": "sha256:e7de66632508ff991206a29131f697dbd1b429e3c161ee944c50764cbd73e1b2",
+      "differences": [],
+      "level": "L1",
+      "operation": "roundtrip",
+      "outcome": "ok",
+      "pass": true,
+      "source": "pomdp.cassandra",
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:784ba74599c223e1c99ba6759a47756721a2677d05fa5ab1cc4e498dd11abb69",
+              "media_type": "application/json",
+              "name": "model.xstate.json"
+            },
+            {
+              "hash": "sha256:b39df9673378b321d57e9510cb78abf9cc53d940bb564a4992f8b172e6dcc90d",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-NOT-IN-VIEW",
+            "LOSS-PROBABILITIES-DROPPED"
+          ],
+          "loss_report": "sha256:c73432ab77288197afbffc5cbbce84232414cd7b4e63f002d86ce25ddd8b00be",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:3e54dc94d2755fe99238a8176b601c9a99ba040f7de86bdf694b59b73ef8ae3c",
+          "input": [
+            {
+              "hash": "sha256:784ba74599c223e1c99ba6759a47756721a2677d05fa5ab1cc4e498dd11abb69",
+              "name": "model.xstate.json"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:7feb491d69b3ca6cce9d144e0d8caf5dd356c51a02fe48caa81e2379da68b04a",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "yawl.spec": {
+      "artifacts": [],
+      "cir_graph_id": "sha256:320500a56f98719cfc550690e379a638f31c80147b255f986168427694807251",
+      "edges": 7,
+      "input": [
+        {
+          "hash": "sha256:1e1e94ad7b5b35ce27cb1b927679ac01ec25f4809da6298a5badf9bd158b96e6",
+          "name": "packing.yawl"
+        }
+      ],
+      "loss_codes": [],
+      "loss_report": "sha256:582e25cc861b713b62304df76b8e70532da212bc59da676088a66b5f49b1b9df",
+      "nodes": 9,
+      "operation": "import",
+      "outcome": "ok"
+    }
+  },
   "exports": {
     "dot.graph": {
       "artifacts": [

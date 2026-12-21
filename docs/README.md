@@ -10,6 +10,10 @@
 - [Find a connector, its measured examples and the limits of each check](gallery-index.md)
 - [Inspect the measured DOT and GraphML examples](gallery.md)
 
+The [gallery index](gallery-index.md#connector-index) links 97 of 126 entries
+to cases or controls and marks 29 unmeasured. A control can record a refusal
+or an unavailable tool. Read each result alongside its operation and input.
+
 ## Interpret the result
 
 A structural pass can coexist with loss of layout attributes. Follow the

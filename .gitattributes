@@ -142,7 +142,11 @@
 # Public gallery replay and generated evidence.
 /docs/gallery-index.md -export-ignore
 /docs/gallery-evidence.json -export-ignore
+/examples/gallery -export-ignore
+/examples/gallery/inputs.yaml -export-ignore
+/scripts/gallery_examples.py -export-ignore
 /scripts/gallery_index.py -export-ignore
+/tests/contract/test_gallery_examples.py -export-ignore
 /tests/contract/test_gallery_index.py -export-ignore
 
 # Offline documentation reader and its isolated build dependencies.

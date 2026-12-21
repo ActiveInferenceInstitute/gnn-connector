@@ -231,6 +231,7 @@ origin = """
 Active Inference Institute examples and test inputs. The vehicle uses the style of the SysML
 v2 vehicle examples. The GraphML file is a project fixture."""
 sha256."examples/bpmn/order_to_cash.bpmn" = "1568eb26bbc42ea4036f5f23b9f1aa4c6ba16626b331a5cd560209af5017c851"
+sha256."examples/gallery/inputs.yaml" = "fe0150acb941f51f168b083b265c15bde84ebfdc2a6f8a19ba3b0992d0a8074d"
 sha256."examples/modelica/Tank.mo" = "772ff47baddc1c68d7680f0ce150a8af69d2c02d326890df79b6a0540b59937c"
 sha256."examples/models/two_armed_bandit.gnn.md" = "68fe93aee8a8585880f09d425cbe35eebea8b1065b92eb886cd7ae33c1033d32"
 sha256."examples/sysml/vehicle.sysml" = "fb28c003d874779dad501ce9b8fc02b6c9a3f15f2834002836f7034f87d82753"
