@@ -1,0 +1,107 @@
+{
+  "modelica": {
+    "libblas3": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/l/lapack/libblas3_3.12.0-3build1.1_arm64.deb",
+      "size": 143534,
+      "sha256": "4e8102189451f653e51571cb77072fb4403efc40e682335264184083ab2d7b56"
+    },
+    "libgfortran5": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-14/libgfortran5_14.2.0-4ubuntu2~24.04.2_arm64.deb",
+      "size": 444302,
+      "sha256": "a02734e1e61355993f2df092579a86a2e7b2447b4948ec24d94b661a9d9649bc"
+    },
+    "liblapack3": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/l/lapack/liblapack3_3.12.0-3build1.1_arm64.deb",
+      "size": 2241256,
+      "sha256": "5c4d4b359ab5f964382cb7ec476e7ebc10975ca21e65bbb1ab0afd09da4d1f89"
+    },
+    "libomniorb4-3t64": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/o/omniorb-dfsg/libomniorb4-3t64_4.3.2+ds1-1.1build2_arm64.deb",
+      "size": 1208084,
+      "sha256": "4d525a42c009695fb018efc9f8ffc4ae2828da9a567e4a18ad624bf4ced78b0a"
+    },
+    "libomnithread4": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/o/omniorb-dfsg/libomnithread4_4.3.2+ds1-1.1build2_arm64.deb",
+      "size": 12410,
+      "sha256": "0d95eb3985527ba46fbbf1a936891bfd631067f4743c35165440b8b4f8713ca6"
+    }
+  },
+  "storm": {
+    "libamd3": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/s/suitesparse/libamd3_7.6.1+dfsg-1build1_arm64.deb",
+      "size": 25696,
+      "sha256": "5177f417446de24e9bd6cd1474046d7f06294727a22bd80245a39d667320e621"
+    },
+    "libcln6": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/c/cln/libcln6_1.3.7-1_arm64.deb",
+      "size": 477630,
+      "sha256": "322e4baf27612b1f8ad7fb660232168f016bc00dd26001a2be20bebe278faf7a"
+    },
+    "libcolamd3": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/s/suitesparse/libcolamd3_7.6.1+dfsg-1build1_arm64.deb",
+      "size": 18094,
+      "sha256": "e32deb12318af7a9817acd993b937a4a9f45375a9fac74a547d2b4768c0acd5f"
+    },
+    "libginac11": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/g/ginac/libginac11_1.8.7-1build2_arm64.deb",
+      "size": 878800,
+      "sha256": "68373557650bca2556ace69fc99680f348fc63e8d20e800fe763a65fb5e58d98"
+    },
+    "libglpk40": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/g/glpk/libglpk40_5.0-1build2_arm64.deb",
+      "size": 337294,
+      "sha256": "b4e76794d924b9061d7e84dec5d1ff04d0a5d7bb87a4177a55352103a66a29ac"
+    },
+    "libgmpxx4ldbl": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gmp/libgmpxx4ldbl_6.3.0+dfsg-2ubuntu6.1_arm64.deb",
+      "size": 10096,
+      "sha256": "cc9d360bb4da7eae45c9e07dcd0998110017b8f06aada3c64b5222d04283c10b"
+    },
+    "libgomp1": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-14/libgomp1_14.2.0-4ubuntu2~24.04.2_arm64.deb",
+      "size": 145146,
+      "sha256": "ded4e23c71dee7cd1a582e7ccfb27ee97dcbbb90c7f7670a9bd3e6f090ea26e8"
+    },
+    "libltdl7": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/libt/libtool/libltdl7_2.4.7-7build1_arm64.deb",
+      "size": 40402,
+      "sha256": "69f28804222d37670e19417cc21e54d5ec0ca3a149cbdbf0a5714d5e407e30d1"
+    },
+    "libsuitesparseconfig7": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/s/suitesparse/libsuitesparseconfig7_7.6.1+dfsg-1build1_arm64.deb",
+      "size": 12502,
+      "sha256": "189d0a7972cd6f21ab390d58952c4f9c2a60c9180593301b579da15505c445ec"
+    },
+    "libz3-4": {
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/z/z3/libz3-4_4.8.12-3.1build1_arm64.deb",
+      "size": 5492238,
+      "sha256": "7297a82d2c3eee4909108ddfb4d11a04cae10868ad03ee469efed0e9f8250959"
+    }
+  },
+  "prism": {
+    "prism": {
+      "url": "https://github.com/prismmodelchecker/prism/releases/download/v4.12/prism-4.12-linux64-arm.tar.gz",
+      "size": 41044946,
+      "sha256": "5aec52161a70068388037c6386fff246397bde7d9a8f7a97c6e130a05cc9d4fe"
+    },
+    "temurin": {
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_aarch64_linux_hotspot_21.0.13.1_2.tar.gz",
+      "size": 51283573,
+      "sha256": "52bc58323d9266538a6361a3cf8365fc1186dd9510d7f33f623681c4aabb7e72"
+    }
+  },
+  "sizes": {
+    "libomc": 7268938,
+    "libomcsimulation": 10215758,
+    "omc": 120434,
+    "omc-common": 671124,
+    "storm": 31031350
+  },
+  "members": {
+    "prism-4.12-linux64-arm/bin/prism": "9e4b5bf0e278cf8ba2c117ba9e324e3a7b47519149ea20652630bee5a74c459f",
+    "prism-4.12-linux64-arm/lib/prism.jar": "273dcce0e0a183da53b41cb5ef16fdcb6564d71ab2eee30d78e79e003f31a88e",
+    "prism-4.12-linux64-arm/lib/libprism.so": "a0d56fa6939a16cfd2c05bd46195d1e941338973d8ec01b0625e6b28b719942b",
+    "jdk-21.0.13.1+2-jre/bin/java": "95e13f66558855c5ff47f7c0610ed4de5bce8b8e7047a48c366c5c0ff2a90288",
+    "jdk-21.0.13.1+2-jre/lib/server/libjvm.so": "04c61b2793baa4883cf50267f07c94984621646276be7238972cc6dddfb30a3b"
+  }
+}

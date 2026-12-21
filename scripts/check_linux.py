@@ -27,9 +27,18 @@ NATIVE_MARKERS = {
 }
 
 
-def native_test_args(native: str) -> tuple[str, ...]:
+def native_test_args(
+    native: str, *, archives: Path | None = None, download: bool = False
+) -> tuple[str, ...]:
     """Both Storm controls and PRISM comparisons run the selected Storm programs."""
     plugin = ("-p", "scripts.check_storm") if native in {"storm", "prism"} else ()
+    if download or archives is not None:
+        if native not in {"modelica", "storm", "prism"} or (download and archives is not None):
+            raise ValueError("select one ARM64 group and one package source")
+        # A separate directory argument can redirect pytest's early configuration search.
+        source = "--arm64-download" if download else f"--arm64-archives={archives}"
+        plugin += ("-c", "pyproject.toml", "-p", "scripts.prepare_arm64")
+        plugin += ("--arm64-group", native, source)
     return (*plugin, "-m", NATIVE_MARKERS[native])
 
 
@@ -42,6 +51,39 @@ def results(report: Path) -> dict[str, int]:
     if len(cases) == skipped:
         raise ValueError("no passing test executed")
     return {"passed": len(cases) - skipped, "skipped": skipped}
+
+
+def prepared_results(report: Path, group: str, *, download: bool = False) -> dict:
+    """A prepared run requires every selected engine and no skipped controls."""
+    if results(report)["skipped"]:
+        raise ValueError("prepared native tests must not skip controls")
+    needed = {"arm64"} if group == "modelica" else {"arm64", "storm", "storm_pomdp"}
+    records = {}
+    for item in ElementTree.parse(report).iter("property"):
+        name = item.get("name")
+        if name in needed:
+            data = json.loads(item.get("value", ""))
+            if name in records or not isinstance(data, dict) or not data:
+                raise ValueError(f"duplicate or empty native identity: {name}")
+            records[name] = data
+    if records.keys() != needed:
+        raise ValueError("missing native identity")
+    arm = records["arm64"]
+    expected = {"modelica": {"omc"}, "storm": set(), "prism": {"prism", "java"}}[group]
+    programs = arm.get("programs")
+    if (
+        arm.get("group") != group
+        or arm.get("source") != ("download" if download else "archives")
+        or not arm.get("inputs")
+        or not arm.get("runtime_sha256")
+        or not isinstance(programs, dict)
+        or programs.keys() != expected
+        or not all(
+            isinstance(v, dict) and v.get("version") and v.get("sha256") for v in programs.values()
+        )
+    ):
+        raise ValueError("incomplete or mismatched native identity")
+    return records
 
 
 def run(out: Path, name: str, *args: str, **env: str) -> str:
@@ -140,7 +182,12 @@ def clean_head() -> str:
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
-def verify(out: Path, native: str | None) -> None:
+def verify(
+    out: Path, native: str | None, *, archives: Path | None = None, download: bool = False
+) -> None:
+    prepared = download or archives is not None
+    if prepared and native is None:
+        raise ValueError("select --native for ARM64 package preparation")
     if sys.platform != "linux":
         raise ValueError("run verification on Linux")
     if out.is_relative_to(ROOT):
@@ -164,13 +211,17 @@ def verify(out: Path, native: str | None) -> None:
             native,
             "./run.sh",
             "test",
-            *native_test_args(native),
+            *native_test_args(native, archives=archives, download=download),
             f"--junitxml={out}/tests.xml",
             PYTEST_ADDOPTS="",
         )
     else:
         source(out, head)
     counts = results(out / "tests.xml")
+    if prepared and native:
+        identities = prepared_results(out / "tests.xml", native, download=download)
+        print(json.dumps(identities, sort_keys=True))
+        (out / "native.json").write_text(json.dumps(identities, indent=2) + "\n")
     if clean_head() != head:
         raise ValueError("checkout changed during verification")
     print(json.dumps(counts))
@@ -187,8 +238,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="a new directory outside the checkout")
     parser.add_argument("--native", choices=NATIVE_MARKERS)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--archives", type=Path, help="use local ARM64 packages offline")
+    inputs.add_argument("--download", action="store_true", help="fetch pinned ARM64 packages")
     args = parser.parse_args()
     try:
-        verify(args.output.resolve(), args.native)
+        archives = args.archives.resolve() if args.archives is not None else None
+        verify(args.output.resolve(), args.native, archives=archives, download=args.download)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Linux verification failed: {exc}\n")
