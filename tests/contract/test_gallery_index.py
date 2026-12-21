@@ -24,6 +24,18 @@ from gnn_connector.registry.manifest import MANIFEST_DIR, ConnectorManifest, loa
 from gnn_connector.runtime import tools
 
 
+def test_gallery_spdx_markers_belong_to_their_own_headers() -> None:
+    prefix = "SPDX-"
+    copyright_tag = f"{prefix}FileCopyrightText:"
+    license_tag = f"{prefix}License-Identifier:"
+    owner = f"{copyright_tag} 2026 Active Inference Institute"
+    source = Path(gallery_index.__file__).read_text(encoding="utf-8").splitlines()
+    assert source[:2] == [f"# {owner}", f"# {license_tag} Apache-2.0"]
+    assert [line for line in source if copyright_tag in line or license_tag in line] == source[:2]
+    page = (ROOT / "docs/gallery-index.md").read_text(encoding="utf-8").splitlines()
+    assert page[:2] == [f"<!-- {owner} -->", f"<!-- {license_tag} CC-BY-4.0 -->"]
+
+
 def test_gallery_covers_exactly_the_installed_manifests() -> None:
     page = (ROOT / "docs/gallery-index.md").read_text(encoding="utf-8")
     manifests = sorted(MANIFEST_DIR.glob("*.yaml"))
