@@ -1,0 +1,313 @@
+{
+ "executable_sha256": "sha256:e2f43ccf5258d41f0f446968ce0eb6a35544eb6ec5172fbe972abb5b90320215",
+ "identity": null,
+ "platform": "Darwin-arm64",
+ "runs": [
+  {
+   "argv": [
+    "{tool}",
+    "--version"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "VerifyTAPN 1.3.3\nLicensed under GPLv2.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "1",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:c3f0a25d085a0aada77fe30161c59638fe56bf83b5428b3d35c18e9c75487847"
+    },
+    {
+     "name": "control.q",
+     "sha256": "sha256:0553a147ff4935cbc484726878cbbd1c1ef8c82f4e56cf82dc076dbb9203aeda"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 1\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: control.q\n\n\nSTATS\n  discovered markings:\t1\n  explored markings:\t1\n  stored markings:\t1\n\n\nTRANSITION STATISTICS\n<send:1>\n\nQuery is NOT satisfied.\nMax number of tokens found in any reachable marking: >1\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "2",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:c3f0a25d085a0aada77fe30161c59638fe56bf83b5428b3d35c18e9c75487847"
+    },
+    {
+     "name": "control.q",
+     "sha256": "sha256:0553a147ff4935cbc484726878cbbd1c1ef8c82f4e56cf82dc076dbb9203aeda"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 2\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: control.q\n\n\nSTATS\n  discovered markings:\t2\n  explored markings:\t1\n  stored markings:\t2\n\n\nTRANSITION STATISTICS\n<send:1>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "2",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 255,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:c3f0a25d085a0aada77fe30161c59638fe56bf83b5428b3d35c18e9c75487847"
+    },
+    {
+     "name": "control.q",
+     "sha256": "sha256:afc5d95573412c04be23dae74553ee061c8d1b62765427787ce72bf77aa12206"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "ERROR: syntax error\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "2",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:c3f0a25d085a0aada77fe30161c59638fe56bf83b5428b3d35c18e9c75487847"
+    },
+    {
+     "name": "control.q",
+     "sha256": "sha256:db2e3a0d7015e725f7242c3bf8ce18b29cc2ce817fb6d99c241288ac9d60767b"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 2\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: control.q\n\n\nSTATS\n  discovered markings:\t2\n  explored markings:\t2\n  stored markings:\t2\n\n\nTRANSITION STATISTICS\n<send:1>\n\nQuery is NOT satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:11cf75f58d1a3eb086aa9e9069e351caa83e104294810cd364203f95408a472b"
+    },
+    {
+     "name": "deadline.q",
+     "sha256": "sha256:7b21ea248f5b98a125af5fc141e8fbedbecd3b7743a30f545851dd4ba40a1960"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: deadline.q\n\n\nSTATS\n  discovered markings:\t3\n  explored markings:\t1\n  stored markings:\t3\n\n\nTRANSITION STATISTICS\n<deliver:1> <deadline_late:1>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:11cf75f58d1a3eb086aa9e9069e351caa83e104294810cd364203f95408a472b"
+    },
+    {
+     "name": "completion.q",
+     "sha256": "sha256:dfa2c38a1261998d0f11d77440d2987753e6a19f79169c31f4ef1f4c1d6fc5da"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: completion.q\n\n\nSTATS\n  discovered markings:\t2\n  explored markings:\t1\n  stored markings:\t2\n\n\nTRANSITION STATISTICS\n<deliver:1> <deadline_late:1>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:4bb7c309f1ac8b0fc6684fb386775dfc5b1cbac5b1962b12e987bc805e93ed69"
+    },
+    {
+     "name": "deadline.q",
+     "sha256": "sha256:7b21ea248f5b98a125af5fc141e8fbedbecd3b7743a30f545851dd4ba40a1960"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: deadline.q\n\n\nSTATS\n  discovered markings:\t3\n  explored markings:\t3\n  stored markings:\t3\n\n\nTRANSITION STATISTICS\n<deliver:1> <deadline_late:1>\n\nQuery is NOT satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:4bb7c309f1ac8b0fc6684fb386775dfc5b1cbac5b1962b12e987bc805e93ed69"
+    },
+    {
+     "name": "completion.q",
+     "sha256": "sha256:dfa2c38a1261998d0f11d77440d2987753e6a19f79169c31f4ef1f4c1d6fc5da"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: completion.q\n\n\nSTATS\n  discovered markings:\t2\n  explored markings:\t1\n  stored markings:\t2\n\n\nTRANSITION STATISTICS\n<deliver:1> <deadline_late:0>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:4bc02caa877b3b28e546102a2c91ee073e10af4aa3f9b67b3c114582d4138d10"
+    },
+    {
+     "name": "deadline.q",
+     "sha256": "sha256:7b21ea248f5b98a125af5fc141e8fbedbecd3b7743a30f545851dd4ba40a1960"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: deadline.q\n\n\nSTATS\n  discovered markings:\t3\n  explored markings:\t1\n  stored markings:\t3\n\n\nTRANSITION STATISTICS\n<deliver:1> <deadline_late:1>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:4bc02caa877b3b28e546102a2c91ee073e10af4aa3f9b67b3c114582d4138d10"
+    },
+    {
+     "name": "completion.q",
+     "sha256": "sha256:dfa2c38a1261998d0f11d77440d2987753e6a19f79169c31f4ef1f4c1d6fc5da"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: completion.q\n\n\nSTATS\n  discovered markings:\t2\n  explored markings:\t1\n  stored markings:\t2\n\n\nTRANSITION STATISTICS\n<deliver:1> <deadline_late:1>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:82e5b817d9dcf51104e99d8b3473a026b46c1b446fc6bdcca01fe36399471d0b"
+    },
+    {
+     "name": "deadline.q",
+     "sha256": "sha256:b8861c21cddc33bba684b801e5471174b8f45c7f289a47c0b51d1f8a2c501641"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: deadline.q\n\n\nSTATS\n  discovered markings:\t3\n  explored markings:\t1\n  stored markings:\t3\n\n\nTRANSITION STATISTICS\n<Task_receive:1> <Gateway_stock:0> <Gateway_stock_2:0> <Task_backorder:0> <Timer_restock:0> <Task_ship:0>\n<Task_ship_2:0> <Split_after_ship:0> <Task_invoice:0> <Task_notify:0> <Join_close:0> <End:0>\n<deadline_late:1>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 2\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "-k",
+    "8",
+    "{input0}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.xml",
+     "sha256": "sha256:82e5b817d9dcf51104e99d8b3473a026b46c1b446fc6bdcca01fe36399471d0b"
+    },
+    {
+     "name": "completion.q",
+     "sha256": "sha256:f977d07491470b99e0417b2ff4fb6f0fe443cf5643882fb7cfb07715a423e1db"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Using Maximum Cover Search\nk-bound is: 8\nGenerating no trace\nSymmetry Reduction is ON\nUntimed place optimization is ON\nUsing local maximum constants for extrapolation\nUsing default marking factory\nModel file is: model.xml\nQuery file is: completion.q\n\n\nSTATS\n  discovered markings:\t38\n  explored markings:\t22\n  stored markings:\t24\n\n\nTRANSITION STATISTICS\n<Task_receive:2> <Gateway_stock:2> <Gateway_stock_2:2> <Task_backorder:2> <Timer_restock:2> <Task_ship:2>\n<Task_ship_2:2> <Split_after_ship:2> <Task_invoice:4> <Task_notify:4> <Join_close:1> <End:1>\n<deadline_late:12>\n\nQuery is satisfied.\nMax number of tokens found in any reachable marking: 3\n"
+  }
+ ],
+ "schema": "gnn-connector/tool-runs/v1",
+ "sources": {
+  "order_to_cash.bpmn": "sha256:1568eb26bbc42ea4036f5f23b9f1aa4c6ba16626b331a5cd560209af5017c851",
+  "parcel.pnml": "sha256:99c69b87c9f1b00b6b52190a1ac37be3a18684cc24163f24cc9829811361599a"
+ },
+ "tool": "tapaal"
+}

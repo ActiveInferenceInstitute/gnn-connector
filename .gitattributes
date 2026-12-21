@@ -104,6 +104,11 @@
 /.github/GNN.md -export-ignore
 /tests/contract/test_public_examples.py -export-ignore
 /tests/contract/test_formal_exports.py -export-ignore
+/tests/contract/test_tapaal.py -export-ignore
+/tests/corpus/tools/parcel.pnml -export-ignore
+/tests/fixtures -export-ignore
+/tests/fixtures/tapaal -export-ignore
+/tests/fixtures/tapaal/runs.json -export-ignore
 /tests/contract/test_local_inputs.py -export-ignore
 /tests/contract/test_modelica.py -export-ignore
 /scripts/connector_gallery.py -export-ignore

@@ -20,6 +20,9 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             ".github/GNN.md",
             "tests/contract/test_public_examples.py",
             "tests/contract/test_formal_exports.py",
+            "tests/contract/test_tapaal.py",
+            "tests/corpus/tools/parcel.pnml",
+            "tests/fixtures/tapaal/runs.json",
             "tests/contract/test_local_inputs.py",
             "tests/contract/test_modelica.py",
             "scripts/connector_gallery.py",
@@ -65,6 +68,8 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
         "examples/models/new.gnn.md",
         "tests/corpus/README.md",
         "tests/fixtures/model/external.xml",
+        "tests/fixtures/tapaal/local.xml",
+        "tests/fixtures/tapaal/verifytapn64",
         "src/gnn_connector/data/vendor/new-upstream/fixture.json",
     }
     for name in expected | withheld:
