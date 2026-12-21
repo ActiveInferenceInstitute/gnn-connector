@@ -1,4 +1,4 @@
-"""``eventb.machine``: Event-B machines and contexts for Rodin (issue #119).
+"""``eventb.machine``: Event-B machines and contexts for Rodin.
 
 The transition support of a discrete model as a Rodin project:
 
@@ -22,8 +22,9 @@ The transition support of a discrete model as a Rodin project:
 Formulas use Rodin's Unicode notation (Rodin's parser is Unicode-only).
 ``validate_target`` checks the files or the project archive structurally:
 element and attribute names, unique internal names, identifiers, one
-``INITIALISATION``, assignments to declared variables, and in an archive the
-``SEES``/``REFINES`` targets. The structural check runs no Event-B prover.
+``INITIALISATION``, disjoint assignments to declared variables, and in an
+archive the ``SEES``/``REFINES`` targets and refinement order. The structural
+check runs no Event-B prover.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from graphlib import CycleError, TopologicalSorter
 from typing import Any
 
 from defusedxml import DefusedXmlException
@@ -333,12 +335,13 @@ def check_file(data: bytes, file: str) -> tuple[list[Diagnostic], Checked | None
     allowed = MACHINE_CHILDREN if found.kind == "machine" else CONTEXT_CHILDREN
 
     def tag(element: ET.Element) -> str:
-        return element.tag[len(CORE) :] if element.tag.startswith(CORE) else element.tag
+        return element.tag[len(CORE) :] if element.tag.startswith(CORE) else ""
 
     def check(element: ET.Element, children: set[str]) -> None:
-        names = [c.get("name") for c in element]
-        if None in names or len(set(names)) != len(names):
+        names = [c.get("name", "").strip() for c in element]
+        if "" in names or len(set(names)) != len(names):
             problems.append(error("GC-EVENTB-004", f"{file}: missing or repeated internal names"))
+        identifiers: set[str] = set()
         for child in element:
             kind = tag(child)
             if kind not in children:
@@ -347,11 +350,15 @@ def check_file(data: bytes, file: str) -> tuple[list[Diagnostic], Checked | None
                 )
                 continue
             for attribute in REQUIRED.get(kind, ()):
-                if child.get(CORE + attribute) is None:
+                if not child.get(CORE + attribute, "").strip():
                     problems.append(error("GC-EVENTB-005", f"{file}: <{kind}> without {attribute}"))
             ident = child.get(CORE + "identifier")
-            if ident is not None and (not IDENT.match(ident) or ident in RESERVED):
-                problems.append(error("GC-EVENTB-006", f"{file}: identifier {ident!r}"))
+            if ident is not None:
+                if not IDENT.fullmatch(ident) or ident in RESERVED or ident in identifiers:
+                    problems.append(
+                        error("GC-EVENTB-006", f"{file}: invalid or repeated identifier {ident!r}")
+                    )
+                identifiers.add(ident)
             if kind == "event":
                 check(child, EVENT_CHILDREN)
 
@@ -369,7 +376,10 @@ def check_file(data: bytes, file: str) -> tuple[list[Diagnostic], Checked | None
             problems.append(error("GC-EVENTB-007", f"{file}: refines several machines"))
         found.refines = refines[0] if refines else None
         found.sees = [str(s.get(CORE + "target")) for s in root if tag(s) == "seesContext"]
+        declared = set(found.variables)
         for event in events:
+            assigned: set[str] = set()
+            label = event.get(CORE + "label")
             for child in event:
                 if tag(child) == "refinesEvent":
                     found.refined_events.append(
@@ -377,16 +387,36 @@ def check_file(data: bytes, file: str) -> tuple[list[Diagnostic], Checked | None
                     )
                 if tag(child) != "action":
                     continue
-                lhs = _LHS.match(child.get(CORE + "assignment") or "")
+                assignment = child.get(CORE + "assignment", "")
+                lhs = _LHS.match(assignment)
                 targets = [x.strip() for x in lhs[1].split(",")] if lhs else []
-                if not lhs or any(t not in found.variables for t in targets):
+                if (
+                    not lhs
+                    or not assignment[lhs.end() :].strip()
+                    or not declared.issuperset(targets)
+                ):
                     problems.append(
                         error(
                             "GC-EVENTB-008",
-                            f"{file}: assignment {child.get(CORE + 'assignment')!r} of "
-                            f"{event.get(CORE + 'label')} does not assign declared variables",
+                            f"{file}: invalid assignment {assignment!r} in {label}",
                         )
                     )
+                if len(set(targets)) != len(targets) or assigned.intersection(targets):
+                    problems.append(
+                        error("GC-EVENTB-008", f"{file}: overlapping assignments in {label}")
+                    )
+                assigned.update(targets)
+            # Extended initialisations may inherit actions from the abstract event.
+            inherited = found.refines and event.get(CORE + "extended") == "true"
+            missing = declared - assigned
+            if label == INIT and missing and not inherited:
+                problems.append(
+                    error("GC-EVENTB-008", f"{file}: uninitialised variables {sorted(missing)}")
+                )
+        if found.refined_events and found.refines is None:
+            problems.append(
+                error("GC-EVENTB-010", f"{file}: event refinement without a parent machine")
+            )
     return problems, found
 
 
@@ -421,6 +451,7 @@ def check_archive(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
         problems.append(error("GC-EVENTB-010", "components span multiple project directories"))
     contexts = {n for n, c in files.items() if c.kind == "context"}
     machines = {n: c for n, c in files.items() if c.kind == "machine"}
+    order: TopologicalSorter[str] = TopologicalSorter()
     for name, concrete in machines.items():
         for target in concrete.sees:
             if target not in contexts:
@@ -432,11 +463,16 @@ def check_archive(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
                     error("GC-EVENTB-010", f"{name} refines a missing machine {concrete.refines}")
                 )
                 continue
+            order.add(name, concrete.refines)
             for event, target in concrete.refined_events:
                 if target not in abstract.labels:
                     problems.append(
                         error("GC-EVENTB-010", f"{name}.{event} refines a missing event {target}")
                     )
+    try:
+        order.prepare()
+    except CycleError:
+        problems.append(error("GC-EVENTB-010", "cyclic machine refinement"))
     summary = {
         "contexts": sorted(contexts),
         "machines": {n: {"variables": len(c.variables), "events": len(c.labels),
