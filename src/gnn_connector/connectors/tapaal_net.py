@@ -10,7 +10,8 @@ The net comes from the process CIR, through the Petri-net service:
   sink places only;
 * any other discrete model (a CACAO or YAWL import's reactive model, a GNN
   model) is the state machine net of its transition view
-  (:func:`connectors.pnml.net.derive_net`).
+  (:func:`connectors.pnml.net.derive_net`). Explicit ``source=model`` selects
+  this view even when the CIR also carries a native process net.
 
 Declared durations (option ``durations``: a transition by BPMN or PNML id or
 name, with ``min`` and ``max`` time units) become the age interval
@@ -48,6 +49,7 @@ from gnn_connector.connectors import tapaal_queries
 from gnn_connector.connectors.base import Connector, Options
 from gnn_connector.connectors.bpmn.parse import flow_nodes
 from gnn_connector.connectors.bpmn.semantics import workflow_net
+from gnn_connector.connectors.bpmn.write import has_process
 from gnn_connector.connectors.checkers import MAX_ARTIFACT_BYTES, Mangler, header_line
 from gnn_connector.connectors.pnml.net import derive_net, has_net, net_from_cir
 from gnn_connector.core.admission import AdmissionRequest, AdmissionResult, evaluate
@@ -110,28 +112,42 @@ class TimedNet:
 
 # ------------------------------------------------------------------ nets from CIR
 def _bpmn(graph: CIRGraph, names: Mangler) -> TimedNet | None:
+    # YAWL and CACAO also connect process nodes with FLOWS_TO edges.
+    if not has_process(graph):
+        return None
     nodes = flow_nodes(graph)
     ids = {n.id for n in nodes}
-    if not nodes or not any(
-        e.source in ids and e.target in ids for e in graph.edges_of(EdgeKind.FLOWS_TO)
-    ):
+    flows = [e for e in graph.edges_of(EdgeKind.FLOWS_TO) if e.source in ids and e.target in ids]
+    if not flows:
         return None
+    native_ids = [n.get("bpmn_id") for n in nodes]
+    native_ids.extend(e.get("bpmn_id") for e in flows)
+    if any(not isinstance(i, str) or not i.strip() for i in native_ids):
+        raise SelectionError("BPMN flow nodes and sequence flows need nonempty IDs")
+    if len(set(native_ids)) != len(native_ids):
+        raise SelectionError("BPMN flow nodes and sequence flows need distinct IDs")
     petri = workflow_net(graph)
+    if not any(petri.initial):
+        raise SelectionError("the BPMN workflow has no initial flow from a start event")
     net = TimedNet("bpmn")
     net.places = [
         Place(names.name("place", p), p, petri.initial[i]) for i, p in enumerate(petri.places)
     ]
+    # Allocate native IDs first so a generated branch suffix cannot claim a
+    # later task's name and accidentally take its declared duration.
+    labels = {
+        step.node: names.name("transition", str(graph.nodes[step.node].get("bpmn_id")))
+        for step in petri.steps
+    }
     seen: dict[str, int] = {}
     for step in petri.steps:
         node = graph.nodes[step.node]
-        base = str(node.get("bpmn_id") or step.node)
+        base = labels[step.node]
         for branch in step.branches:
             seen[base] = seen.get(base, 0) + 1
-            label = base if seen[base] == 1 else f"{base}_{seen[base]}"
+            label = base if seen[base] == 1 else names.name("branch", f"{base}_{seen[base]}")
             t = len(net.transitions)
-            net.transitions.append(
-                Transition(names.name("transition", label), step.node, str(node.get("name") or ""))
-            )
+            net.transitions.append(Transition(label, step.node, str(node.get("name") or "")))
             for p in sorted(set(step.consume)):
                 net.inputs.append(Arc(p, t, step.consume.count(p)))
             for p in sorted(set(branch)):
@@ -141,8 +157,7 @@ def _bpmn(graph: CIRGraph, names: Mangler) -> TimedNet | None:
     return net
 
 
-def _pnml(graph: CIRGraph, names: Mangler, factor: str | None) -> TimedNet:
-    native = has_net(graph)
+def _pnml(graph: CIRGraph, names: Mangler, factor: str | None, *, native: bool) -> TimedNet:
     pnml = net_from_cir(graph) if native else derive_net(graph, factor)
     net = TimedNet("pnml" if native else "model")
     index = {p.id: i for i, p in enumerate(pnml.places)}
@@ -170,7 +185,9 @@ def timed_net(graph: CIRGraph, params: Mapping[str, Any], names: Mangler) -> Tim
     if net is None:
         if source == "bpmn":
             raise SelectionError("the CIR has no BPMN process")
-        net = _pnml(graph, names, params.get("factor"))
+        net = _pnml(graph, names, params.get("factor"), native=source == "auto" and has_net(graph))
+    if net.source != "model" and "factor" in params:
+        raise SelectionError("factor applies only to the state machine net (source=model)")
     apply_durations(net, params.get("durations") or [])
     deadline = params.get("deadline")
     if deadline is not None:
@@ -463,12 +480,22 @@ class TapaalNetConnector(Connector):
             )
         )
         if net.source == "model":
+            omitted = sorted(
+                {node for e in cir.edges_of(EdgeKind.FLOWS_TO) for node in (e.source, e.target)}
+            )
+            detail = (
+                "The state machine keeps one factor's initial and transition support. "
+                "It has no completion condition."
+            )
+            if omitted:
+                detail += f" The workflow connecting {len(omitted)} nodes stays in the sidecar."
             loss.add(
                 LossItem(
                     "LOSS-TAPAAL-STATE-MACHINE",
                     LossSeverity.INFO,
-                    "no process net in the CIR: the state machine net of the transition view "
-                    "(one place per state)",
+                    detail,
+                    scope=",".join(omitted) or None,
+                    recoverable_via="sidecar",
                 )
             )
         timed = {
@@ -498,6 +525,11 @@ class TapaalNetConnector(Connector):
         }
         text = write(net, header, "TAPN1")
         artifacts = [Artifact(ARTIFACT, MEDIA_TYPE, text)]
+        problems, _ = check_structure(artifacts[0].data)
+        if problems:
+            return OperationResult.failed(
+                "export", self.id, "the generated TAPAAL net failed its structural check", problems
+            )
         artifacts += [
             Artifact(f"{q['name']}.q", QUERY_MEDIA_TYPE, q["formula"] + "\n") for q in found
         ]

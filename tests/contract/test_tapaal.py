@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Active Inference Institute
 # SPDX-License-Identifier: Apache-2.0
-"""Replay exact VerifyTAPN calls. Run this file directly to capture a fresh JSON record."""
+"""Check net selection and replay VerifyTAPN. Run directly to capture a fresh JSON record."""
 
 import json
 import os
@@ -9,9 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from defusedxml.ElementTree import fromstring
 
-from gnn_connector import ModelSource, admit, describe, export, validate_target
+from gnn_connector import ModelSource, admit, describe, export, import_, validate_target
 from gnn_connector.connectors import tapaal_queries as engine
+from gnn_connector.connectors.tapaal_net import check_structure
 from gnn_connector.core.hashing import file_hash
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
@@ -24,6 +26,189 @@ PARCEL = ModelSource(ROOT / "tests/corpus/tools/parcel.pnml", "pnml.petri")
 ORDER = ModelSource(ROOT / "examples/bpmn/order_to_cash.bpmn", "bpmn.process")
 DELIVERY = [{"transition": "deliver", "min": 2, "max": 2}]
 PARAMS = {"deadline": 1, "durations": DELIVERY, "evaluate_queries": True}
+
+# Two task-to-task flows use implicit YAWL conditions. Neither is a BPMN sequence flow.
+SHELVING = """<specificationSet xmlns="http://www.yawlfoundation.org/yawlschema"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0">
+<specification uri="shelving">
+<decomposition id="books" isRootNet="true" xsi:type="NetFactsType">
+<processControlElements>
+  <inputCondition id="inbox"><flowsInto><nextElementRef id="check"/></flowsInto></inputCondition>
+  <task id="check"><name>Inspect</name><flowsInto><nextElementRef id="index"/></flowsInto>
+    <join code="xor"/><split code="and"/><decomposesTo id="inspect"/></task>
+  <task id="index"><name>Index</name><flowsInto><nextElementRef id="store"/></flowsInto>
+    <join code="xor"/><split code="and"/><decomposesTo id="catalog"/></task>
+  <task id="store"><name>File</name><flowsInto><nextElementRef id="shelved"/></flowsInto>
+    <join code="xor"/><split code="and"/><decomposesTo id="shelve"/></task>
+  <outputCondition id="shelved"/>
+</processControlElements></decomposition>
+<decomposition id="inspect" xsi:type="WebServiceGatewayFactsType"/>
+<decomposition id="catalog" xsi:type="WebServiceGatewayFactsType"/>
+<decomposition id="shelve" xsi:type="WebServiceGatewayFactsType"/>
+</specification></specificationSet>"""
+
+START = "start--a9e8b011-b845-492c-820a-000000000001"
+REVIEW = "action--a9e8b011-b845-492c-820a-000000000002"
+END = "end--a9e8b011-b845-492c-820a-000000000003"
+LOG_REVIEW = json.dumps(
+    {
+        "type": "playbook",
+        "spec_version": "cacao-2.0",
+        "id": "playbook--a9e8b011-b845-492c-820a-000000000004",
+        "name": "Archive review",
+        "workflow_start": START,
+        "workflow": {
+            START: {"type": "start", "on_completion": REVIEW},
+            REVIEW: {
+                "type": "action",
+                "name": "Read log",
+                "commands": [{"type": "manual", "description": "Check the archive log"}],
+                "on_completion": END,
+            },
+            END: {"type": "end"},
+        },
+    }
+)
+
+# The second branch of choice must not take the task's own ID.
+BOOK_RETURN = """<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    targetNamespace="urn:example:books">
+  <process id="return">
+    <startEvent id="begin"/><exclusiveGateway id="choice"/>
+    <task id="choice_2"/><endEvent id="shelved"/>
+    <sequenceFlow id="arrival" sourceRef="begin" targetRef="choice"/>
+    <sequenceFlow id="pick" sourceRef="choice" targetRef="choice_2"/>
+    <sequenceFlow id="skip" sourceRef="choice" targetRef="shelved"/>
+    <sequenceFlow id="done" sourceRef="choice_2" targetRef="shelved"/>
+  </process>
+</definitions>"""
+
+
+def checked_net(result):
+    assert result.outcome.succeeded, result.reasons
+    xml = result.artifact("model.xml").data
+    problems, counts = check_structure(xml)
+    assert not problems, problems
+    net = fromstring(xml).find("net")
+    for tag in ("place", "transition"):
+        ids = [node.get("id") for node in net.findall(tag)]
+        key = tag + "s"
+        assert len(ids) == counts[key] == result.data[key] == len(set(ids))
+        assert set(ids) == set(result.data["identifiers"][key])
+        assert "None" not in ids
+    return {p.get("id"): int(p.get("initialMarking")) for p in net.findall("place")}
+
+
+@pytest.mark.parametrize(
+    ("connector", "text", "states", "omitted"),
+    [
+        ("yawl.spec", SHELVING, 4, "yawl:index"),
+        ("cacao.playbook", LOG_REVIEW, 2, f"cacao:{REVIEW}"),
+    ],
+    ids=["yawl", "cacao"],
+)
+def test_flow_edges_do_not_make_a_bpmn_process(tmp_path, replay, connector, text, states, omitted):
+    path = tmp_path / "input"
+    path.write_text(text)
+    loaded = import_(connector, path)
+    assert loaded.outcome.succeeded
+    auto = export("tapaal.net", loaded.cir)
+    marking = checked_net(auto)
+    assert marking == {f"S{i}": int(i == 0) for i in range(states)}
+    assert auto.data["source"] == "model" and not auto.data["queries"]
+    assert not any(a.name.endswith(".q") for a in auto.artifacts)
+    losses = {item.code: item for item in auto.loss.items}
+    assert "LOSS-TAPAAL-PROBABILITIES" in losses
+    projection = losses["LOSS-TAPAAL-STATE-MACHINE"]
+    assert omitted in projection.scope.split(",")
+    assert projection.recoverable_via == "sidecar"
+    assert json.loads(auto.artifact("model.cir-sidecar.json").data)["cir"] == loaded.cir.to_dict()
+    explicit = export("tapaal.net", loaded.cir, params={"source": "model", "factor": "marking"})
+    assert checked_net(explicit) == marking
+    assert explicit.artifacts == auto.artifacts and explicit.loss == auto.loss
+    for params in (
+        {"source": "bpmn"},
+        {"deadline": 1},
+        {"factor": "absent"},
+        {"evaluate_queries": True},
+    ):
+        rejected = export("tapaal.net", loaded.cir, params=params)
+        assert rejected.outcome is Outcome.UNSUPPORTED and not rejected.artifacts
+    _, seen = replay
+    assert not seen
+
+
+@pytest.mark.parametrize("profile", ["bpmn.skeleton", "bpmn.reactive", "bpmn.agentic"])
+def test_bpmn_keeps_distinct_branches_and_initial_flow(tmp_path, profile):
+    path = tmp_path / "return.bpmn"
+    path.write_text(BOOK_RETURN)
+    loaded = import_("bpmn.process", path, profile=profile)
+    assert loaded.outcome.succeeded
+    params = {"durations": [{"transition": "choice_2", "min": 1, "max": 2}]}
+    auto = export("tapaal.net", loaded.cir, params=params)
+    marking = checked_net(auto)
+    assert marking == {"arrival": 1, "pick": 0, "skip": 0, "done": 0}
+    assert auto.data["source"] == "bpmn" and auto.data["timed_arcs"] == 1
+    assert auto.data["identifiers"]["transitions"]["choice_2"] == "bpmn:choice_2"
+    assert list(auto.data["identifiers"]["transitions"].values()).count("bpmn:choice") == 2
+    explicit = export("tapaal.net", loaded.cir, params={**params, "source": "bpmn"})
+    assert explicit.artifacts == auto.artifacts
+    assert checked_net(explicit) == marking
+    machine = export("tapaal.net", loaded.cir, params={"source": "model"})
+    assert sum(checked_net(machine).values()) == 1
+    assert machine.data["source"] == "model" and not machine.data["queries"]
+    rejected = export("tapaal.net", loaded.cir, params={"source": "bpmn", "factor": "absent"})
+    assert rejected.outcome is Outcome.UNSUPPORTED and not rejected.artifacts
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        BOOK_RETURN.replace('id="done"', 'id="arrival"'),
+        BOOK_RETURN.replace('id="done"', 'id=" "'),
+        BOOK_RETURN.replace('id="done"', ""),
+        BOOK_RETURN.replace("startEvent", "task"),
+    ],
+    ids=["duplicate-flow", "blank-flow", "unnamed-flow", "no-initial-flow"],
+)
+def test_ambiguous_bpmn_workflow_does_not_produce_a_net(tmp_path, text):
+    path = tmp_path / "ambiguous.bpmn"
+    path.write_text(text)
+    loaded = import_("bpmn.process", path)
+    assert loaded.outcome.succeeded
+    for source in ("auto", "bpmn"):
+        rejected = export("tapaal.net", loaded.cir, params={"source": source})
+        assert rejected.outcome is Outcome.UNSUPPORTED and not rejected.artifacts
+        assert "BPMN" in rejected.reasons[0]
+
+
+def test_native_pnml_and_explicit_model_have_different_completion_semantics():
+    native = export("tapaal.net", PARCEL)
+    assert checked_net(native) == {"pending": 1, "delivered": 0}
+    assert native.data["source"] == "pnml" and native.data["queries"][0]["name"] == "completion"
+    machine = export("tapaal.net", PARCEL, params={"source": "model"})
+    assert checked_net(machine) == {"S0": 1}
+    assert machine.data["source"] == "model" and not machine.data["queries"]
+    for params in (
+        {"source": "bpmn"},
+        {"factor": "absent"},
+        {"source": "model", "factor": "absent"},
+        {"source": "model", "deadline": 2},
+    ):
+        rejected = export("tapaal.net", PARCEL, params=params)
+        assert rejected.outcome is Outcome.UNSUPPORTED and not rejected.artifacts
+
+
+def test_inconsistent_cir_does_not_publish_invalid_xml(replay):
+    loaded = import_("pnml.petri", PARCEL.path)
+    loaded.cir.nodes["pnml:pending"].attrs["initial_marking"] = -1
+    for evaluate in (False, True):
+        rejected = export("tapaal.net", loaded.cir, params={"evaluate_queries": evaluate})
+        assert rejected.outcome is Outcome.FAILED and not rejected.artifacts
+        assert any(d.code == "GC-TAPAAL-005" for d in rejected.diagnostics)
+    _, seen = replay
+    assert not seen
+
 
 # Independent of the exporter. The only transition must fire strictly between
 # 0 and 1 to reach 'sent'. It creates two tokens, so k=1 loses the witness.
@@ -73,6 +258,7 @@ def exercise():
         plain = export("tapaal.net", model, params=params)
         checked = export("tapaal.net", model, params={**params, "evaluate_queries": True})
         assert checked.outcome is Outcome.OK, checked.reasons
+        assert checked_net(checked) == checked_net(plain)
         assert checked.artifacts == plain.artifacts and checked.loss == plain.loss
         assert checked.tools[-1]["version"] == "1.3.3"
         assert checked.tools[-1]["matches_pin"] is True
