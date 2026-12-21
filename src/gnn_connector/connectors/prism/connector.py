@@ -415,6 +415,8 @@ def value_annotation(
     note = f"PRISM {plan.model_type} ({plan.layout}); value in the initial state {found.value}"
     if found.bounds is not None:
         note += f"; bounds [{found.bounds[0]}, {found.bounds[1]}]"
+    if found.estimated:
+        note += " (estimated accuracy)"
     return {
         "id": annotation_id,
         "kind": "value",
