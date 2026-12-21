@@ -26,7 +26,11 @@ distinctions on the bundled models.
   [Tank check](../first_use.md#verify-the-openmodelica-example) reproduces
   one linearization and its reported losses with a pinned compiler.
 * `opcua.nodeset` imports local NodeSet2 XML without a server. Ingest uses a
-  separate asyncua interpreter and a local loopback test server.
+  separate asyncua interpreter to replay samples on its own loopback server.
+* `opcua.observe` reads explicitly selected variables from an
+  [authorized local simulation](../first_use.md#observe-a-local-opc-ua-simulation).
+  It requires a separate S1 admission, an explicit loopback allowlist entry
+  and a rate lease. The client reads only the selected Value attributes.
 * `darwincore.occ` accepts local Occurrence archives with a declared spatial
   grid. Check the losses for absences, unmapped terms and date precision.
 
@@ -118,7 +122,7 @@ evidence, static errors and incomplete proofs fail the check. These results
 cover feasibility of the exported assignments only. They establish no
 probability, liveness or safety guarantee for the source model.
 
-## Implemented (124)
+## Implemented (125)
 
 | Connector | Directions | Fidelity | Safety | Family | Name |
 | --- | --- | --- | --- | --- | --- |
@@ -196,6 +200,7 @@ probability, liveness or safety guarantee for the source model.
 | [`ocel.log`](../../src/gnn_connector/data/manifests/ocel.log.yaml) | ingest | L1 | S0 | observation | OCEL 2.0 object-centric event logs |
 | [`ocsf.events`](../../src/gnn_connector/data/manifests/ocsf.events.yaml) | ingest | L1 | S0 | security | OCSF normalized security events as observations |
 | [`opcua.nodeset`](../../src/gnn_connector/data/manifests/opcua.nodeset.yaml) | import, ingest | L1 | S0 | systems | OPC UA information models (NodeSet2 XML) |
+| [`opcua.observe`](../../src/gnn_connector/data/manifests/opcua.observe.yaml) | ingest | L1 | S1 | systems | OPC UA observations from a local simulation |
 | [`openapi.actions`](../../src/gnn_connector/data/manifests/openapi.actions.yaml) | import | L1 | S0 | agents | OpenAPI 3.0/3.1 operations as action catalogs |
 | [`openmetrics.ingest`](../../src/gnn_connector/data/manifests/openmetrics.ingest.yaml) | ingest | L1 | S0 | observation | OpenMetrics / Prometheus text exposition |
 | [`opentelemetry.traces`](../../src/gnn_connector/data/manifests/opentelemetry.traces.yaml) | ingest | L1 | S0 | observation | OpenTelemetry traces (OTLP JSON) |

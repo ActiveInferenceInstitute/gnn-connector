@@ -282,6 +282,13 @@ def _refusal(
     return result
 
 
+@dataclass(frozen=True)
+class _LeasedIngestOptions(Options):
+    """The hosts drawn by this gate, separate from caller-supplied parameters."""
+
+    leased_hosts: tuple[str, ...] = ()
+
+
 @dataclass
 class _Gate:
     """Admission of one operation on the shared path (:func:`_admission`).
@@ -367,6 +374,8 @@ class _Gate:
         budgets = network_budgets(self.connector.manifest, safety_policy(self.config))
         reasons = lease.lease_network(self.connector.id, hosts, budgets)
         if not reasons:
+            if self.operation == "ingest" and self.opts is not None:
+                self.opts = _LeasedIngestOptions(self.opts.profile, self.opts.params, tuple(hosts))
             return None
         admission.outcome = Outcome.REFUSED
         admission.reasons.extend(reasons)
@@ -412,7 +421,7 @@ def admit(
     there loads no model), then the model's."""
     config = config or load_config()
     connector = get(connector_id)
-    invalid = None if params is None else check_options(connector, "admit", params)
+    invalid = check_options(connector, "admit", params)
     if invalid is not None:
         return AdmissionResult(invalid.outcome, reasons=invalid.reasons)
     gate = _Gate(
@@ -636,7 +645,7 @@ def ingest(
     if refused is not None:
         return refused
     try:
-        result = connector.ingest(_source(path, config), opts)
+        result = connector.ingest(_source(path, config), gate.opts)
     except InputError as exc:
         result = OperationResult.failed("ingest", connector_id, str(exc))
     return gate.stamp(result)

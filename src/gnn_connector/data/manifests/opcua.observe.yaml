@@ -1,0 +1,118 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: opcua.observe
+factory: gnn_connector.connectors.opcua_observe:OpcuaObserveConnector
+family: systems
+display_name: OPC UA observations from a local simulation
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: OPC UA NodeSet2 XML (UANodeSet.xsd, UA-Nodeset repository)
+  spec_url: https://github.com/OPCFoundation/UA-Nodeset/blob/ed0b821f6a6f1f0c440c442ed95a9146ae8b7f8d/Schema/UANodeSet.xsd
+  license: MIT
+  verified: true
+  tool_requirements:
+  - name: opcua_observe
+    executables: [python]
+    version_probe:
+    - python
+    - -I
+    - -c
+    - import importlib.metadata as m; print(m.version('asyncua'))
+    min_version: 2.1.0
+gnn:
+  range: '>=5.4,<7'
+patterns: [P2]
+directions: [ingest]
+model_kinds: [structural, multi_agent, continuous, flat, factored]
+fidelity:
+  ingest:
+    level: L1
+    notes: Good scalar values with source timestamps become unsigned observations.
+      Boolean and enumeration values map to state indices, numbers to vectors or bins.
+      Status codes, server timestamps, unusable readings and repeats are reported as loss.
+safety_class: S1
+runtime:
+  mode: subprocess
+  python: '>=3.12,<3.15'
+  network: read
+  network_allow: ['127.0.0.1']
+  rate_limit:
+    requests: 4
+    window_seconds: 60
+    scope: host
+    basis: Conservative local simulation budget of four sessions per minute.
+      Each session makes at most eight batched reads, at least 250 ms apart.
+  limits:
+    cpu_seconds: 10
+    memory_mb: 512
+    wall_seconds: 20
+inputs:
+- media_type: application/xml
+  extensions: [.xml, .NodeSet2.xml]
+outputs:
+- media_type: application/x-ndjson
+observation_schema: spec/observation.schema.json
+evidence: [source_hash, tool_version, raw_hash, trust_tier, loss_report]
+notes: Select an authorized simulation on 127.0.0.1 with the fixed /gnn-connector/ path.
+  Requires explicit run allowlisting and asyncua 2.1.0 in the separate opcua environment.
+  No endpoint discovery, browsing, credentials, writes or method calls.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    required: [simulation, port, variables, namespace_indexes]
+    properties:
+      simulation:
+        type: boolean
+        const: true
+        description: Confirm this is an authorized local simulation.
+      port:
+        type: integer
+        minimum: 1024
+        maximum: 65535
+        description: Explicit port on 127.0.0.1 for the running simulation.
+      variables:
+        type: array
+        minItems: 1
+        maxItems: 16
+        uniqueItems: true
+        items: {type: string, minLength: 1, maxLength: 256}
+        description: Distinct CIR names of readable scalar observations of object instances.
+      namespace_indexes:
+        type: object
+        minProperties: 1
+        maxProperties: 16
+        additionalProperties: {type: integer, minimum: 1, maximum: 65535}
+        description: Each selected NodeSet namespace URI mapped to its known simulator index.
+      sample_count:
+        type: integer
+        minimum: 1
+        maximum: 8
+        default: 1
+        description: Number of batched reads, with a 250 ms pause between batches.
+      observation_map:
+        type: object
+        description: Fixed bin edges for selected numeric observations.
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          required: [discretize]
+          properties:
+            discretize:
+              type: array
+              minItems: 2
+              items: {type: number}
+      trust_profile:
+        x-python-type: str | Path
+        description: Trust profile name or YAML path for unsigned readings.
+      stream:
+        x-python-type: str | Path
+        description: Idempotent observation stream to append to.
+      model_cir:
+        x-python-type: CIRGraph
+        description: Model for exact single-factor filtering.
+      factor:
+        type: string
+        description: Hidden-state factor to filter.
