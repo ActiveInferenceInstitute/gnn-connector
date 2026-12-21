@@ -31,8 +31,95 @@ distinctions on the bundled models.
   [authorized local simulation](../first_use.md#observe-a-local-opc-ua-simulation).
   It requires a separate S1 admission, an explicit loopback allowlist entry
   and a rate lease. The client reads only the selected Value attributes.
-* `darwincore.occ` accepts local Occurrence archives with a declared spatial
-  grid. Check the losses for absences, unmapped terms and date precision.
+* [Darwin Core and GBIF](#ingest-occurrences) share a spatial observation
+  mapping. `darwincore.occ` reads local archives. `gbif.occ` requires
+  separate permission for each bounded search.
+
+## Ingest occurrences
+
+Both inputs are experimental S1 ingests at L1. Run the
+[garden-flower checks](../../tests/contract/test_darwincore.py) with
+`./run.sh test tests/contract/test_darwincore.py`. They replay synthetic
+HTTP responses in memory and compare the results with a local archive.
+They make no web requests and establish no live service availability.
+
+### Local Darwin Core archive
+
+Pass a ZIP with one Occurrence core to `darwincore.occ`. The
+[Darwin Core text guide](https://dwc.tdwg.org/text/) describes the
+`meta.xml` column indexes, defaults and delimiters. The core must be a
+relative member of the ZIP. Nothing is extracted and no URL is followed.
+Given a local file named `garden.zip`, run
+
+```python
+from gnn_connector import ingest
+
+grid = {"kind": "latlon_grid", "cell_deg": 0.5, "bbox": [0, 0, 1, 1]}
+result = ingest("darwincore.occ", "garden.zip", params={"spatial": grid})
+print(result.outcome, result.reasons)
+if result.outcome.succeeded:
+    print(result.data["occurrences"], result.data["records"], result.loss.to_dict())
+```
+
+Repeated field mappings, duplicate declared core IDs and repeated
+`occurrenceID` values fail the batch before any stream append. The
+importer reports skipped extensions, unused date format hints and
+unmapped terms. It retains the dataset title and rights when available in
+`eml.xml`.
+
+### Opt-in GBIF search
+
+The separate `gbif.occ` input takes a local JSON file such as
+`{"datasetKey":"00000000-0000-4000-8000-000000000001","limit":10,"maxPages":2}`.
+This UUID is synthetic. Only one dataset UUID is accepted. The reader sends
+that UUID, the page size and a zero-based offset to the fixed HTTPS GET
+endpoint `api.gbif.org/v1/occurrence/search`. It accepts no other filters,
+credentials, redirects or custom URLs. See the [GBIF v1 occurrence
+schema](https://techdocs.gbif.org/openapi/occurrence.json).
+
+An operator must explicitly list `api.gbif.org` in `network.allow`.
+Each ingest must also pass `allow_gbif=true` and a spatial grid.
+Use this admission check to inspect the configured policy without
+contacting GBIF or spending a request. The default policy refuses it.
+
+```sh
+gnn-connector admit gbif.occ --direction ingest --param allow_gbif=true \
+  --param 'spatial={"kind":"latlon_grid","cell_deg":0.5,"bbox":[0,0,1,1]}'
+```
+
+The query file is capped at 4 KiB. `limit` defaults to 20 records and accepts
+1–50. `maxPages` defaults to one page and accepts 1–3. Each page uses a
+10-second socket timeout, a 1 MiB response cap and its own lease.
+The local budget allows three requests per minute in one process. Operator
+limits can tighten it. [GBIF throttling](https://techdocs.gbif.org/en/openapi/)
+varies with load. A failed request, changed count, out-of-scope row,
+duplicate GBIF key or exhausted lease stops the batch without a retry
+or stream append. When the page cap leaves results unread, look for
+`LOSS-GBIF-PAGE-LIMIT` and `data.dataset.complete=false`.
+`inputs` records the query and response hashes. Each emitted record
+retains its GBIF key, dataset and license under `raw.gbif`. Check the
+publisher's terms and attribution before sharing data. Keep observation
+streams containing locations outside the public repository.
+
+### Read the observations and losses
+
+* `observations.jsonl` uses a grid declared in south, west, north, east
+  order. A positive uncertainty radius in metres becomes an equal-area
+  square approximation. Grid clipping renormalizes the remaining mass.
+  Above 10,000 cells only the point is used. Both cases report loss.
+  [Coordinate precision](https://dwc.tdwg.org/terms/#dwc:coordinatePrecision)
+  is retained in degrees and does not supply a radius.
+* The [event date](https://techdocs.gbif.org/en/data-processing/temporal-interpretation)
+  is normalized to UTC. Partial dates and intervals use their start and
+  report precision loss. GBIF date components can supply a missing
+  `eventDate`. Timestamps without offsets use the declared clock, UTC by
+  default. Review `raw.date_precision` before using observation times.
+* Absences and non-detections, missing coordinates, out-of-grid points,
+  unknown taxa under a supplied map and unreadable rows have separate
+  losses. The biodiversity trust profile caps unsigned records at T1.
+  GBIF reads are always unsigned. When publisher IDs and mapped fields
+  match, the two inputs produce the same observation ID. Without a
+  publisher ID, GBIF uses its occurrence key as the source.
 
 ## Check a model with Storm
 
@@ -122,7 +209,7 @@ evidence, static errors and incomplete proofs fail the check. These results
 cover feasibility of the exported assignments only. They establish no
 probability, liveness or safety guarantee for the source model.
 
-## Implemented (125)
+## Implemented (126)
 
 | Connector | Directions | Fidelity | Safety | Family | Name |
 | --- | --- | --- | --- | --- | --- |
@@ -162,6 +249,7 @@ probability, liveness or safety guarantee for the source model.
 | [`fmi.fmu`](../../src/gnn_connector/data/manifests/fmi.fmu.yaml) | import, step | L1 | S1 | systems | FMI 2.0/3.0 FMUs (linearization and co-simulation) |
 | [`frictionless.package`](../../src/gnn_connector/data/manifests/frictionless.package.yaml) | ingest | L1 | S0 | observation | Frictionless Data Packages with Table Schemas |
 | [`gambit.efg`](../../src/gnn_connector/data/manifests/gambit.efg.yaml) | import, export | L1 | S0 | planning | Gambit extensive-form games (.efg) for multi-agent models |
+| [`gbif.occ`](../../src/gnn_connector/data/manifests/gbif.occ.yaml) | ingest | L1 | S1 | ecology | GBIF occurrence search |
 | [`geojson.features`](../../src/gnn_connector/data/manifests/geojson.features.yaml) | ingest, export | L1 | S0 | observation | GeoJSON features through the spatial service |
 | [`gnn.format`](../../src/gnn_connector/data/manifests/gnn.format.yaml) | import, export | L1 | S0 | gnn | GNN's own format serializers and parsers (20 formats) |
 | [`gnn.model`](../../src/gnn_connector/data/manifests/gnn.model.yaml) | import, export | L2 | S0 | gnn | GNN Markdown model (pinned GNN parser) |

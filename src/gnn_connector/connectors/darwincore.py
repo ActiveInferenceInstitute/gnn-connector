@@ -19,7 +19,7 @@ probable cell. ``eventDate`` becomes the time (UTC; the start of a partial date
 or interval, with the precision reported); ``identificationVerificationStatus``
 maps to a trust tier through the ``biodiversity`` profile.
 
-The GBIF API (an S1 read) is not implemented.
+The separate ``gbif.occ`` connector shares the observation mapping only.
 """
 
 from __future__ import annotations
@@ -31,10 +31,13 @@ import re
 import stat
 import zipfile
 import zlib
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
+
+from yaml import YAMLError
 
 from gnn_connector.connectors import xmlsafe
 from gnn_connector.connectors.base import Connector, Options, Source
@@ -46,9 +49,9 @@ from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
 from gnn_connector.core.schemas import schema_errors
-from gnn_connector.core.time import Clock, TimeError, normalize
+from gnn_connector.core.time import Clock, normalize, parse_stamp
 from gnn_connector.runtime.streams import ObservationStream, record_id
-from gnn_connector.trust.tiers import TrustError, assign_tier, load_profile
+from gnn_connector.trust.tiers import TrustError, TrustProfile, assign_tier, load_profile
 
 DWC = "http://rs.tdwg.org/dwc/terms/"
 OCCURRENCE = DWC + "Occurrence"
@@ -81,12 +84,13 @@ KEPT = (
     "eventDate",
     "decimalLatitude",
     "decimalLongitude",
+    "coordinatePrecision",
     "coordinateUncertaintyInMeters",
     "geodeticDatum",
     "identificationVerificationStatus",
     "occurrenceStatus",
 )
-ABSENT = {"absent", "notdetected", "not detected"}
+ABSENT = {"absent", "notdetected", "not detected", "not_detected"}
 _DATE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
 _MINUTES = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(Z|[+-]\d{2}:?\d{2})?$")
 _OFFSET = re.compile(r"T.*(Z|[+-]\d{2}:?\d{2})$")
@@ -96,6 +100,33 @@ class DwcError(ValueError):
     def __init__(self, message: str, code: str = "GC-DWC-001") -> None:
         super().__init__(message)
         self.code = code
+
+
+@dataclass
+class Occurrence:
+    where: str
+    terms: dict[str, str]
+    source: str | None = None
+    metadata: dict[str, Any] | None = None
+
+
+@dataclass
+class OccurrenceBatch:
+    """Hold records until all input and identity checks have passed."""
+
+    dataset: dict[str, Any] = field(default_factory=dict)
+    terms: set[str] = field(default_factory=set)
+    rows: list[Occurrence] = field(default_factory=list)
+    inputs: list[dict[str, str]] = field(default_factory=list)
+    losses: list[LossItem] = field(default_factory=list)
+    _ids: set[str] = field(default_factory=set)
+
+    def append(self, occurrence: Occurrence) -> None:
+        if key := occurrence.terms.get("occurrenceID"):
+            if key in self._ids:
+                raise DwcError(f"{occurrence.where}: duplicate occurrenceID", "GC-DWC-005")
+            self._ids.add(key)
+        self.rows.append(occurrence)
 
 
 def _escape(text: str) -> str:
@@ -113,6 +144,7 @@ class CoreFile:
     date_format: str
     fields: dict[int, str]  # column -> term local name
     defaults: dict[str, str]
+    id_index: int | None
     extensions: list[str] = field(default_factory=list)
 
 
@@ -130,10 +162,22 @@ def read_meta(data: bytes) -> CoreFile:
     row_type = core.get("rowType")
     if row_type != OCCURRENCE:
         raise DwcError(f"core rowType {row_type!r} is not dwc:Occurrence", "GC-DWC-UNSUPPORTED")
-    files = xmlsafe.child(core, "files")
-    locations = [] if files is None else [(e.text or "").strip() for e in files]
-    if len(locations) != 1 or not locations[0]:
+    files = xmlsafe.children(core, "files")
+    locations = [e for group in files for e in xmlsafe.children(group, "location")]
+    if len(files) != 1 or len(locations) != 1 or not (locations[0].text or "").strip():
         raise DwcError("meta.xml: the core names exactly one file (more is not supported)")
+    location = (locations[0].text or "").strip()
+    if ":" in location or location.startswith("/") or ".." in PurePosixPath(location).parts:
+        raise DwcError("meta.xml: core location must be a relative archive member")
+    ids = xmlsafe.children(core, "id")
+    id_index = None
+    if ids:
+        try:
+            id_index = int(ids[0].get("index", ""))
+        except ValueError as exc:
+            raise DwcError("meta.xml: id needs an integer index") from exc
+        if len(ids) != 1 or id_index < 0:
+            raise DwcError("meta.xml: expected one id with a nonnegative index")
     encoding = ENCODINGS.get((core.get("encoding") or "UTF-8").strip().lower())
     if encoding is None:
         raise DwcError(f"meta.xml: unsupported encoding {core.get('encoding')!r}")
@@ -145,9 +189,17 @@ def read_meta(data: bytes) -> CoreFile:
         raise DwcError("meta.xml: ignoreHeaderLines cannot be negative")
     fields: dict[int, str] = {}
     defaults: dict[str, str] = {}
+    names: set[str] = set()
     for item in xmlsafe.children(core, "field"):
-        term = item.get("term") or ""
-        name = term.rsplit("/", 1)[-1]
+        term = (item.get("term") or "").strip()
+        name = term.removeprefix(DWC).removeprefix("https://rs.tdwg.org/dwc/terms/")
+        if not name or ":" not in term:
+            raise DwcError("meta.xml: field needs a term URI")
+        if name in names:
+            raise DwcError(f"meta.xml: repeated term {name}")
+        names.add(name)
+        if item.get("index") is None and item.get("default") is None:
+            raise DwcError(f"meta.xml: field {term} needs an index or default")
         if item.get("index") is not None:
             try:
                 index = int(item.get("index") or "")
@@ -161,7 +213,7 @@ def read_meta(data: bytes) -> CoreFile:
     if not fields:
         raise DwcError("meta.xml: the core maps no column")
     return CoreFile(
-        location=locations[0],
+        location=PurePosixPath(location).as_posix(),
         delimiter=_escape(core.get("fieldsTerminatedBy", ",")),
         enclosure=core.get("fieldsEnclosedBy", '"'),
         lines=_escape(core.get("linesTerminatedBy", "\\n")),
@@ -170,6 +222,7 @@ def read_meta(data: bytes) -> CoreFile:
         date_format=core.get("dateFormat", "YYYY-MM-DD"),
         fields=fields,
         defaults=defaults,
+        id_index=id_index,
         extensions=[str(e.get("rowType")) for e in xmlsafe.children(root, "extension")],
     )
 
@@ -233,13 +286,15 @@ def open_archive(data: bytes) -> DwcArchive:
     return DwcArchive(archive, infos)
 
 
-def read_rows(core: CoreFile, data: bytes) -> list[dict[str, str]]:
+def read_rows(core: CoreFile, data: bytes) -> OccurrenceBatch:
     try:
         text = data.decode(core.encoding)
     except UnicodeDecodeError as exc:
         raise DwcError(f"{core.location}: not {core.encoding}: {exc.reason}") from exc
     if text.startswith("﻿"):
         text = text[1:]
+    if not core.lines:
+        raise DwcError("linesTerminatedBy cannot be empty")
     if core.lines not in ("\n", "\r\n"):
         text = text.replace(core.lines, "\n")
     if len(core.delimiter) != 1:
@@ -251,42 +306,62 @@ def read_rows(core: CoreFile, data: bytes) -> list[dict[str, str]]:
         delimiter=core.delimiter,
         quotechar=core.enclosure or None,
         quoting=csv.QUOTE_MINIMAL if core.enclosure else csv.QUOTE_NONE,
+        strict=True,
     )
-    rows: list[dict[str, str]] = []
+    batch = OccurrenceBatch(terms={*core.fields.values(), *core.defaults})
+    ids: set[str] = set()
     try:
         for number, cells in enumerate(reader):
             if number < core.header_lines or not cells or cells == [""]:
                 continue
-            if len(rows) >= MAX_ROWS:
+            if len(batch.rows) >= MAX_ROWS:
                 raise DwcError(f"more than {MAX_ROWS} occurrences (GC-PRF-001)")
             row = dict(core.defaults)
             for index, term in core.fields.items():
                 if index < len(cells) and cells[index].strip():
                     row[term] = cells[index].strip()
-            row["_line"] = str(number + 1)
-            rows.append(row)
+            where = f"{core.location}:{number + 1}"
+            source = None
+            if core.id_index is not None:
+                source = cells[core.id_index].strip() if core.id_index < len(cells) else ""
+                if not source or source in ids:
+                    raise DwcError(f"{where}: missing or duplicate core id")
+                ids.add(source)
+            batch.append(Occurrence(where, row, source))
     except csv.Error as exc:
         raise DwcError(f"{core.location}: {exc}") from exc
-    return rows
+    return batch
 
 
 def event_time(text: str, clock: Clock | None) -> tuple[str, str, bool]:
     """(UTC time, precision, had an offset) of an ISO 8601 eventDate (interval start)."""
-    start = text.split("/", 1)[0].strip()
-    interval = "/" in text
+    start, slash, end = text.strip().partition("/")
+    time, precision, offset = _instant(start.strip(), clock)
+    if not slash:
+        return time, precision, offset
+    end = end.strip()
+    if precision == "day" and re.fullmatch(r"[0-9]{2}", end):
+        end = start[:8] + end  # shortened ISO interval such as 2025-05-10/12
+    finish, _, _ = _instant(end, clock)
+    if parse_stamp(finish) < parse_stamp(time):
+        raise DwcError("eventDate interval ends before it starts")
+    return time, "interval", offset
+
+
+def _instant(start: str, clock: Clock | None) -> tuple[str, str, bool]:
     match = _DATE.match(start)
     if match:
         year, month, day = match.groups()
         stamp = f"{year}-{month or '01'}-{day or '01'}T00:00:00"
         precision = "day" if day else "month" if month else "year"
         instant = normalize(stamp, clock)
-        return instant.utc, "interval" if interval else precision, False
+        return instant.utc, precision, False
     minutes = _MINUTES.match(start)
     if minutes:  # ISO 8601 allows hh:mm; the time service wants seconds
         start = f"{minutes.group(1)}:00{minutes.group(2) or ''}"
     offset = bool(_OFFSET.search(start))
     instant = normalize(start, clock)
-    return instant.utc, "interval" if interval else "instant", offset
+    return instant.utc, "instant", offset
 
 
 def soft_cells(
@@ -299,6 +374,8 @@ def soft_cells(
     south, north = lat - dlat, lat + dlat
     west, east = lon - dlon, lon + dlon
     total = (north - south) * (east - west)
+    if not math.isfinite(total) or total <= 0:
+        raise DwcError("coordinateUncertaintyInMeters cannot be represented on this grid")
     probabilities = [0.0] * index.size
     row0 = max(0, math.floor((south - index.south) / index.cell_deg))
     row1 = min(index.rows - 1, math.floor((north - index.south) / index.cell_deg))
@@ -315,51 +392,56 @@ def soft_cells(
             if overlap > 0:
                 probabilities[cell] = overlap / total
                 kept += overlap / total
-    if kept > 0:
-        probabilities = [p / kept for p in probabilities]
-    return probabilities, kept
+    if kept <= 0:
+        raise DwcError("no representable uncertainty mass within the grid")
+    return [p / kept for p in probabilities], kept
 
 
-class DarwincoreOccConnector(Connector):
+class OccurrenceConnector(Connector, ABC):
+    """Validate the mapping before reading occurrences, then project a complete batch."""
+
+    @abstractmethod
+    def _read(self, src: Source, opts: Options) -> OccurrenceBatch | OperationResult: ...
+
     def ingest(self, src: Source, opts: Options | None = None) -> OperationResult:
-        params = dict(opts.params) if opts else {}
+        opts = opts or Options()
+        params = opts.params
         try:
             profile = load_profile(params.get("trust_profile", "biodiversity"))
-        except (TrustError, OSError) as exc:
-            return OperationResult.failed("ingest", self.id, f"trust profile: {exc}")
+            mapping = params.get("trust_mapping", "dwc_verification")
+            if mapping not in profile.mappings:
+                raise TrustError(f"profile {profile.name!r} has no mapping table {mapping!r}")
+        except YAMLError:
+            return self._fail(src, "trust profile: invalid YAML", "GC-DWC-003")
+        except (TrustError, OSError, UnicodeError) as exc:
+            return self._fail(src, f"trust profile: {exc}", "GC-DWC-003")
         declaration = params.get("spatial")
         try:
             if not isinstance(declaration, Mapping):
                 raise DwcError("needs a spatial index declaration (param spatial)", "GC-DWC-003")
             grid = spatial.index_from_declaration(declaration)
+            if not isinstance(grid, spatial.LatLonGrid) or grid.size < 1:
+                raise DwcError("occurrences need a nonempty latlon_grid index", "GC-DWC-003")
             clock = Clock.from_dict(params["clock"]) if params.get("clock") else None
-            members = open_archive(src.data)
-            if "meta.xml" not in members:
-                raise DwcError("the archive has no meta.xml")
-            core = read_meta(members.read("meta.xml"))
-            if core.location.startswith(("http://", "https://", "ftp://", "/")):
-                raise DwcError(f"core location {core.location!r} is not a member of the archive")
-            if core.location not in members:
-                raise DwcError(f"the core file {core.location!r} is not in the archive")
-            rows = read_rows(core, members.read(core.location))
-            eml = members.get("eml.xml")
-        except (spatial.SpatialError, TimeError) as exc:
+        except (ValueError, TypeError, OverflowError) as exc:
             return self._fail(src, str(exc), "GC-DWC-003")
+        try:
+            batch = self._read(src, opts)
         except DwcError as exc:
             if exc.code == "GC-DWC-UNSUPPORTED":
                 return OperationResult.unsupported("ingest", self.id, str(exc))
             return self._fail(src, str(exc), exc.code)
-        if not isinstance(grid, spatial.LatLonGrid):
-            return self._fail(src, "occurrences need a latlon_grid index", "GC-DWC-003")
+        if isinstance(batch, OperationResult):
+            return batch
         taxa: Mapping[str, str] = params.get("taxa") or {}
         default_factor = str(params.get("factor", "occurrence"))
         loss = LossReport(self.id, "ingest", self.claimed_level("ingest"))
+        loss.extend(batch.losses)
         lost: dict[str, set[str]] = {}
         diagnostics: list[Diagnostic] = []
         records: list[dict[str, Any]] = []
-        for row in rows:
-            line = row.pop("_line")
-            where = f"{core.location}:{line}"
+        for occurrence in batch.rows:
+            row, where = occurrence.terms, occurrence.where
             name = row.get("scientificName") or row.get("taxonID") or "unknown"
             if taxa and name not in taxa:
                 lost.setdefault("LOSS-DWC-TAXON-UNMAPPED", set()).add(name)
@@ -369,8 +451,8 @@ class DarwincoreOccConnector(Connector):
                 lost.setdefault("LOSS-DWC-ABSENCE", set()).add(where)
                 continue
             try:
-                record = self._record(row, where, factor, grid, clock, profile, params, lost)
-            except (DwcError, TimeError, ValueError) as exc:
+                record = self._record(occurrence, factor, grid, clock, profile, params, lost)
+            except (ValueError, OverflowError) as exc:
                 diagnostics.append(
                     warning("GC-DWC-004", f"{where}: {exc}", span=Span(file=src.name, path=where))
                 )
@@ -378,13 +460,9 @@ class DarwincoreOccConnector(Connector):
                 continue
             if record is not None:
                 records.append(record)
-        unmapped = sorted({*core.fields.values(), *core.defaults} - set(KEPT))
+        unmapped = batch.terms - set(KEPT)
         if unmapped:
             lost.setdefault("LOSS-DWC-TERM-UNMAPPED", set()).update(unmapped)
-        if core.extensions:
-            lost.setdefault("LOSS-DWC-EXTENSION", set()).update(core.extensions)
-        if core.date_format.upper() != "YYYY-MM-DD":
-            lost.setdefault("LOSS-DWC-DATE-FORMAT", set()).add(core.date_format)
         self._loss(loss, lost)
         written = 0
         if params.get("stream"):
@@ -397,14 +475,14 @@ class DarwincoreOccConnector(Connector):
             Outcome.OK,
             diagnostics=diagnostics,
             loss=loss,
-            inputs=[src.ref()],
+            inputs=[src.ref(), *batch.inputs],
             artifacts=[Artifact("observations.jsonl", "application/x-ndjson", body)],
             data={
                 "records": len(records),
-                "occurrences": len(rows),
+                "occurrences": len(batch.rows),
                 "written": written,
                 "spatial": {"declaration": grid.declaration(), "hash": spatial.index_hash(grid)},
-                "dataset": _eml(eml),
+                "dataset": batch.dataset,
                 "trust_profile": profile.name,
                 "trust_profile_hash": profile.hash,
             },
@@ -417,32 +495,39 @@ class DarwincoreOccConnector(Connector):
 
     def _record(
         self,
-        row: dict[str, str],
-        where: str,
+        occurrence: Occurrence,
         factor: str,
         grid: spatial.LatLonGrid,
         clock: Clock | None,
-        profile: Any,
+        profile: TrustProfile,
         params: Mapping[str, Any],
         lost: dict[str, set[str]],
     ) -> dict[str, Any] | None:
+        row, where = occurrence.terms, occurrence.where
+        if row.get("dataGeneralizations") or row.get("informationWithheld"):
+            lost.setdefault("LOSS-DWC-GENERALIZED", set()).add(where)
         if "decimalLatitude" not in row or "decimalLongitude" not in row:
             lost.setdefault("LOSS-DWC-NO-COORDINATES", set()).add(where)
             return None
         lat, lon = float(row["decimalLatitude"]), float(row["decimalLongitude"])
         if not (math.isfinite(lat) and math.isfinite(lon)):
             raise DwcError("coordinates are not finite numbers")
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise DwcError("coordinates outside the latitude or longitude range")
         datum = (row.get("geodeticDatum") or "").strip().lower()
         if datum and datum not in WGS84:
             lost.setdefault("LOSS-DWC-DATUM", set()).add(row["geodeticDatum"])
-        if row.get("dataGeneralizations") or row.get("informationWithheld"):
-            lost.setdefault("LOSS-DWC-GENERALIZED", set()).add(where)
         try:
             cell = grid.cell((lat, lon))
         except spatial.SpatialError:
             lost.setdefault("LOSS-DWC-OUTSIDE-GRID", set()).add(where)
             return None
         value: dict[str, Any] = {"type": "categorical", "index": cell}
+        if "coordinatePrecision" in row:
+            resolution = float(row["coordinatePrecision"])
+            if not math.isfinite(resolution) or resolution <= 0:
+                raise DwcError("coordinatePrecision must be positive and finite")
+            lost.setdefault("LOSS-DWC-COORDINATE-PRECISION", set()).add(where)
         uncertainty = row.get("coordinateUncertaintyInMeters")
         if uncertainty is not None:
             radius = float(uncertainty)
@@ -476,7 +561,7 @@ class DarwincoreOccConnector(Connector):
             trust["capped_from"] = assignment.capped_from.value
         kept = {k: row[k] for k in KEPT if k in row}
         raw_hash = sha256_bytes(canonical_json(kept))
-        source = row.get("occurrenceID") or where
+        source = row.get("occurrenceID") or occurrence.source or where
         record: dict[str, Any] = {
             "obs_version": "0.1",
             "record_id": record_id(raw_hash, time, source),
@@ -488,6 +573,7 @@ class DarwincoreOccConnector(Connector):
                 "hash": raw_hash,
                 "position": [lat, lon],
                 "date_precision": precision,
+                **(occurrence.metadata or {}),
                 **{
                     k: v
                     for k, v in kept.items()
@@ -518,6 +604,10 @@ class DarwincoreOccConnector(Connector):
                 LossSeverity.WARN,
                 "coordinates or details generalized or withheld by the publisher",
             ),
+            "LOSS-DWC-COORDINATE-PRECISION": (
+                LossSeverity.INFO,
+                "coordinate precision retained in degrees but not used as an uncertainty radius",
+            ),
             "LOSS-DWC-UNCERTAINTY-CLIPPED": (
                 LossSeverity.INFO,
                 "uncertainty mass outside the spatial index dropped (renormalized)",
@@ -534,17 +624,46 @@ class DarwincoreOccConnector(Connector):
                 LossSeverity.INFO,
                 "times without an offset read in the declared clock zone (default UTC)",
             ),
-            "LOSS-DWC-DATE-FORMAT": (
-                LossSeverity.WARN,
-                "dateFormat hints other than YYYY-MM-DD are not applied",
-            ),
             "LOSS-DWC-TERM-UNMAPPED": (LossSeverity.INFO, "terms not carried on records"),
             "LOSS-DWC-TAXON-UNMAPPED": (LossSeverity.INFO, "taxa outside the taxa map"),
-            "LOSS-DWC-EXTENSION": (LossSeverity.INFO, "extension files are not read"),
         }
         for code, scopes in sorted(lost.items()):
             severity, detail = details[code]
             loss.add(LossItem(code, severity, detail, scope=",".join(sorted(scopes))))
+
+
+class DarwincoreOccConnector(OccurrenceConnector):
+    """Read one local ZIP. Remote locations never enter the network path."""
+
+    def _read(self, src: Source, opts: Options) -> OccurrenceBatch:
+        members = open_archive(src.data)
+        with members.archive:
+            if "meta.xml" not in members:
+                raise DwcError("the archive has no meta.xml")
+            core = read_meta(members.read("meta.xml"))
+            if core.location not in members:
+                raise DwcError(f"the core file {core.location!r} is not in the archive")
+            batch = read_rows(core, members.read(core.location))
+            batch.dataset = _eml(members.get("eml.xml"))
+        if core.extensions:
+            batch.losses.append(
+                LossItem(
+                    "LOSS-DWC-EXTENSION",
+                    LossSeverity.INFO,
+                    "extension files are not read",
+                    scope=",".join(sorted(set(core.extensions))),
+                )
+            )
+        if core.date_format.upper() != "YYYY-MM-DD":
+            batch.losses.append(
+                LossItem(
+                    "LOSS-DWC-DATE-FORMAT",
+                    LossSeverity.WARN,
+                    "dateFormat hints other than YYYY-MM-DD are not applied",
+                    scope=core.date_format,
+                )
+            )
+        return batch
 
 
 def _eml(data: bytes | None) -> dict[str, Any]:
