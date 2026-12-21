@@ -24,6 +24,7 @@ with no recorded loss.
 
 - [How fidelity projections define structural and numerical agreement](decisions/0003-fidelity-projections.md)
 - [Machine-readable schemas for models, reports and manifests](../spec/)
+- [Find where Connector uses each schema and replay the checks](schema-guide.md)
 - [Independent SysML and Cypher checks](reference-readers.md)
 - [Read the generated cover and graphical abstracts](manuscript/visual-guide.md)
 - [Manuscript, figures and experimental receipts](manuscript/README.md)

@@ -161,6 +161,7 @@
 /tests/contract/test_gallery_index.py -export-ignore
 
 # Offline documentation reader and its isolated build dependencies.
+/docs/schema-guide.md -export-ignore
 /scripts/connector_docs.py -export-ignore
 /scripts/connector_docs.py.lock -export-ignore
 /scripts/connector_docs.css -export-ignore
