@@ -1,0 +1,43 @@
+{
+  "schema": "gnn-connector/modelica-pin/v1",
+  "kind": "native",
+  "version": "1.27.2",
+  "sha256": "9bb4a722b6bc3bcf5d99a840f95f33cfddcf230f98a9bdd756599e92ac0e2196",
+  "obtain": "Set GNN_CONNECTOR_MODELICA to the local omc executable. See docs/first_use.md for the offline check.",
+  "distribution": "Ubuntu 24.04 (Noble) ARM64",
+  "package_version": "1.27.2-1",
+  "vendor": {
+    "repository": "https://build.openmodelica.org/omc/builds/linux/releases/1.27.2/",
+    "key_url": "https://build.openmodelica.org/apt/openmodelica.asc",
+    "signer_fingerprint": "5DE86CC050F6623BBA7995B864CE41328E03B30A",
+    "release": "dists/noble/Release",
+    "release_sha256": "d3e430e6b55c2198289e55cabcd64f40275ac8c8fe8b70f61681966a34b74773",
+    "index": "dists/noble/release/binary-arm64/Packages.gz",
+    "index_sha256": "d752433b68b66a36958f1a3f6516023e0b2633569c9b8b5b0d06f00bab11dcbb"
+  },
+  "packages": {
+    "omc": {
+      "filename": "pool/contrib-noble/omc_1.27.2-1_arm64.deb",
+      "sha256": "f9f3e61d7ab390940f51187de2962e3d72297853c09f2bd3dd536f1d958eb08e"
+    },
+    "omc-common": {
+      "filename": "pool/contrib-noble/omc-common_1.27.2-1_all.deb",
+      "sha256": "60fcc5440971973de268e5488f2c87f8651d4d1d87d494ae00f892cab6abd666"
+    },
+    "libomc": {
+      "filename": "pool/contrib-noble/libomc_1.27.2-1_arm64.deb",
+      "sha256": "90253f489def7436373981d53cd9741ab9269322849ef4fe128d17bf53ed96e1"
+    },
+    "libomcsimulation": {
+      "filename": "pool/contrib-noble/libomcsimulation_1.27.2-1_arm64.deb",
+      "sha256": "3ac06bee546ce59df2b2dbd2a1ac755abb57ca68085b4021c3dc38958fcbdc67"
+    }
+  },
+  "runtime_files": {
+    "include/omc/c/simulation/simulation_runtime.h": "2ff521b9adeeb93fcec1b6e10fac0c95e4eaa5748c22e4616471d51dac0521b4",
+    "lib/aarch64-linux-gnu/omc/libOpenModelicaCompiler.so": "bf0e3345eac3149bfb4c0ade83d9ef91ce0cce2aff48a570c21cd52170387521",
+    "lib/aarch64-linux-gnu/omc/libOpenModelicaRuntimeC.so": "88828a8f4640219d5bf2d74f26dfefc7243359d31ebf1a71ed199978b04f6d0b",
+    "lib/aarch64-linux-gnu/omc/libomcruntime.so": "cdd7d12e83ca22a15926e75a392728bc79116c02efc074f882fa937361ef2453",
+    "lib/aarch64-linux-gnu/omc/libSimulationRuntimeC.so": "031fd005be3bf602cc6e5ec256b4dc9e5436ce2990edd613fb6014004900d695"
+  }
+}

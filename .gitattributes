@@ -6,6 +6,7 @@
 /.gitattributes -export-ignore
 /.github -export-ignore
 /.github/gnn-pin.json -export-ignore
+/.github/modelica-pin.json -export-ignore
 /.gitignore -export-ignore
 /CITATION.cff -export-ignore
 /LICENSE -export-ignore
@@ -53,6 +54,9 @@
 /examples -export-ignore
 /examples/bpmn -export-ignore
 /examples/bpmn/order_to_cash.bpmn -export-ignore
+/examples/modelica -export-ignore
+/examples/modelica/Tank.mo -export-ignore
+/examples/modelica/Tank.linearization.json -export-ignore
 /examples/models -export-ignore
 /examples/models/two_armed_bandit.gnn.md -export-ignore
 /examples/sysml -export-ignore
@@ -101,8 +105,10 @@
 /tests/contract/test_public_examples.py -export-ignore
 /tests/contract/test_formal_exports.py -export-ignore
 /tests/contract/test_local_inputs.py -export-ignore
+/tests/contract/test_modelica.py -export-ignore
 /scripts/connector_gallery.py -export-ignore
 /scripts/check_gnn_reader.py -export-ignore
+/scripts/check_modelica.py -export-ignore
 /scripts/bandit_check.py -export-ignore
 
 # Opening images and their reproducibility checks.

@@ -59,7 +59,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from gnn_connector.core.hashing import canonical_json, sha256_bytes
+from gnn_connector.core.hashing import canonical_json, file_hash, sha256_bytes
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.runtime.lease import LeaseLimits, LeaseRecord, run_lease
 
@@ -670,7 +670,17 @@ def probe_identity(spec: ToolSpec | str, location: Location) -> dict[str, Any]:
             env={},
             purpose="identity",
         )
-        return parse_identity(spec, execute(call))
+        lease = execute(call)
+        found = parse_identity(spec, lease)
+        if "sha256" in spec.pin_keys:
+            if not lease.ok:
+                return {}
+            try:
+                # Replacement binaries can have the same size and modification time.
+                found["sha256"] = file_hash(Path(location.path)).removeprefix("sha256:")
+            except OSError:
+                return {}
+        return found
 
 
 @functools.cache
@@ -679,8 +689,11 @@ def _cached_identity(name: str, location: Location) -> tuple[tuple[str, Any], ..
 
 
 def identity(spec: ToolSpec | str, location: Location) -> dict[str, Any]:
-    """Cached :func:`probe_identity` (per tool and location)."""
-    return dict(_cached_identity(get(spec).name, location))
+    """Probe hash-bound executables again in case the file at this location changed."""
+    spec = get(spec)
+    if "sha256" in spec.pin_keys:
+        return probe_identity(spec, location)
+    return dict(_cached_identity(spec.name, location))
 
 
 def clear_caches() -> None:
@@ -700,6 +713,13 @@ def _same(found: Any, pinned: Any) -> bool:
 def matches_pin(spec: ToolSpec | str, found: Mapping[str, Any], root: Path = PROJECT_ROOT) -> bool:
     spec = get(spec)
     pin = read_pin(spec, root)
+    if "sha256" in spec.pin_keys:
+        # Short commit prefixes are accepted by _same. File digests must be complete.
+        digest = pin.get("sha256")
+        if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+            return False
+        if found.get("sha256") != digest:
+            return False
     return bool(pin) and all(_same(found.get(key), pin.get(key)) for key in spec.pin_keys)
 
 
@@ -1895,9 +1915,7 @@ FMI = register(
     )
 )
 
-# OpenModelica cannot be pinned here (its distributions need a conda or apt toolchain that
-# the tool builder does not provide): `omc` is found through GNN_CONNECTOR_MODELICA or PATH,
-# and its identity is recorded but never matches a pin.
+# The checkout pins the Noble ARM64 executable. The operator supplies the installation.
 MODELICA = register(
     ToolSpec(
         name="modelica",
@@ -1906,7 +1924,9 @@ MODELICA = register(
         executable="omc",
         env_var="GNN_CONNECTOR_MODELICA",
         identity_args=("--version",),
-        version_pattern=r"OpenModelica (?P<version>v?\d+(?:\.\d+)+)",
+        version_pattern=r"OpenModelica v?(?P<version>\d+(?:\.\d+)+)",
+        pin_keys=("version", "sha256"),
+        lease_env={"OPENMODELICALIBRARY": ".", "MODELICAPATH": ".", "HOME": "."},
         flags=(),
         profile=LeaseProfile(cpu_seconds=300, memory_mb=4096, wall_seconds=600),
         license="OSMC-PL-1.8 or AGPL-3.0",
