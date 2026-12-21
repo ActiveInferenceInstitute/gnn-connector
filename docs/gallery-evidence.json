@@ -341,7 +341,7 @@
         {
           "artifacts": [
             {
-              "hash": "sha256:b26bb102c35d02268cf3ee62ca14c9ac7e90a0438b9b89183196e72238241802",
+              "hash": "sha256:91ec8f1622dfa0f49411531cda95335e6b500e168175a8fa55ff0d6bc7306b15",
               "media_type": "application/json",
               "name": "model.acset.json"
             },
@@ -360,10 +360,10 @@
         },
         {
           "artifacts": [],
-          "cir_graph_id": "sha256:71aaa75359cc6f96df60141a5143a0c96311123ab5d7edd2b2100d264a0487fa",
+          "cir_graph_id": "sha256:d6e6b1b29982ffdb7d036afcaf242b58c23cbb748c49cd3a37da3ba7158ddaa2",
           "input": [
             {
-              "hash": "sha256:b26bb102c35d02268cf3ee62ca14c9ac7e90a0438b9b89183196e72238241802",
+              "hash": "sha256:91ec8f1622dfa0f49411531cda95335e6b500e168175a8fa55ff0d6bc7306b15",
               "name": "model.acset.json"
             }
           ],
