@@ -1,0 +1,8 @@
+<pnml><net id="parcel" type="http://www.pnml.org/version-2009/grammar/ptnet">
+<page id="page">
+  <place id="pending"><initialMarking><text>1</text></initialMarking></place>
+  <place id="delivered"/>
+  <transition id="deliver"/>
+  <arc id="a1" source="pending" target="deliver"/>
+  <arc id="a2" source="deliver" target="delivered"/>
+</page></net></pnml>
