@@ -162,6 +162,51 @@ estimate. JANI POMDPs and artifacts
 without properties are unsupported. Missing executables report `unavailable`.
 Failed or incomplete property checks produce no annotations.
 
+### Replay the measured Storm checks
+
+Run the offline tests from the checkout or the Git source archive. They
+need neither a model checker nor a GNN reader.
+
+```sh
+./run.sh test tests/contract/test_storm.py -m 'not live'
+```
+
+The [Storm record](../../tests/fixtures/storm/runs.json) contains 17 calls,
+including eight scheduler exports and one rejected model. The
+[Storm-POMDP record](../../tests/fixtures/storm_pomdp/runs.json) contains
+three belief queries. Replay checks the engine, argument order, file names
+and SHA-256 of each input. The connector reads the recorded results and
+scheduler files through its normal parsers. The same controls check
+probabilities, state and action IDs, and the losses from PRISM or JANI
+export. A separate test supplies closed-form answers for the DTMC.
+
+These measurements use the original models in the
+[test file](../../tests/contract/test_storm.py) and the unmodified binaries
+from Storm's [arm64_golden_gate bottle](https://github.com/stormchecker/homebrew-stormchecker/releases/tag/stormchecker-2.0.0_1).
+The [release checks](../../scripts/check_storm.py) identify the archive and
+each executable member by SHA-256. The records retain the version line,
+property and result lines, scheduler JSON and exit status. The invalid model
+retains only the error token and status from the failure. The records omit
+local paths and timing logs. No Storm executable or library is bundled.
+
+To compare a fresh run on Apple silicon, check the bottle hash before
+unpacking. Set `STORM_ROOT` to its absolute `stormchecker/2.0.0_1` directory
+and `STORM_DEPENDENCY_LIBS` to the colon-separated absolute library
+directories for its [dependencies](https://github.com/stormchecker/homebrew-stormchecker).
+Use the original executables before Homebrew rewrites library paths.
+
+```sh
+export GNN_CONNECTOR_STORM="$STORM_ROOT/bin/storm-2.0.0"
+export GNN_CONNECTOR_STORM_POMDP="$STORM_ROOT/bin/storm-pomdp-2.0.0"
+uv run --frozen python -m tests.contract.test_storm \
+  --library-path "$STORM_ROOT/lib:$STORM_DEPENDENCY_LIBS"
+```
+
+Add `--output DIR` to write fresh records in a new directory for review
+instead of comparing them. The release checks verify both executables and
+their version probes before the first model. They leave ordinary Connector
+discovery and trust decisions unchanged.
+
 ## Check Event-B proof obligations
 
 `eventb.machine` exports the support of the transition matrix and initial
