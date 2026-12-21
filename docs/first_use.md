@@ -126,7 +126,10 @@ warnings, losses, unspecified values and completion requirements. An
 projection has recorded gaps or losses. Even `unvalidated` output may be
 incomplete. None establishes that a reader accepts the model or that it
 runs. Cases without a graph have no applicable projection. The manifest
-lists unmeasured connectors and reader-only cases separately.
+lists unmeasured connectors, reader-only cases and `optional_only` cases
+separately. The [optional Python examples](gallery-index.md#optional-python-tools)
+have their own replay command and record. Their files are absent from this
+native export.
 
 ## Observe a local OPC UA simulation
 

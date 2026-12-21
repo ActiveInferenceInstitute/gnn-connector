@@ -8,7 +8,7 @@ import base64
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from gnn_connector import export
@@ -18,6 +18,11 @@ from gnn_connector.core.hashing import content_hash, pretty_json, sha256_bytes
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.gnn_bridge.reader import ENV_VAR
 from gnn_connector.runtime.tools import check_name
+
+if TYPE_CHECKING or __package__:
+    from . import gallery_optional
+else:
+    import gallery_optional
 
 
 def _supplement(graph: CIRGraph) -> tuple[dict[str, Any], bytes | None, dict[str, Any] | None]:
@@ -219,6 +224,7 @@ def write_artifacts(
     retained = json.loads(payload)
     reader_cases = retained["roundtrips"].keys() | retained["reader_cases"].keys()
     reader_only = reader_cases & (declared - native)
+    optional_only = gallery_optional.read_record(root).keys() & (declared - native - reader_only)
     manifest = {
         "scope": "native",
         "connector_version": report["connector_version"],
@@ -226,7 +232,8 @@ def write_artifacts(
         "example_inputs": report["example_inputs"],
         "retained_records": report["retained_records"],
         "reader_only": sorted(reader_only),
-        "unmeasured": sorted(declared - native - reader_only),
+        "optional_only": sorted(optional_only),
+        "unmeasured": sorted(declared - native - reader_only - optional_only),
         "controls": report["controls"],
         "cases": entries,
         "sha256": {name: sha256_bytes(data) for name, data in bundle.files.items()},
