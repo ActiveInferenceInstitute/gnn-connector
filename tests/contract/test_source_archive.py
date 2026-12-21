@@ -24,6 +24,7 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             "tests/corpus/gnn/desk_controls.gnn.md",
             "tests/corpus/gnn/instrument_needles.gnn.md",
             "tests/contract/test_formal_exports.py",
+            "tests/contract/test_prism_results.py",
             "tests/contract/test_eventb.py",
             "tests/contract/test_storm.py",
             "tests/fixtures/storm/runs.json",

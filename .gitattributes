@@ -109,6 +109,7 @@
 /tests/contract/test_gnn_reader.py -export-ignore
 /tests/contract/test_gnn_render_receipt.py -export-ignore
 /tests/contract/test_formal_exports.py -export-ignore
+/tests/contract/test_prism_results.py -export-ignore
 /tests/contract/test_eventb.py -export-ignore
 /tests/contract/test_storm.py -export-ignore
 /tests/contract/test_tapaal.py -export-ignore

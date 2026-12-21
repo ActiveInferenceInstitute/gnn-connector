@@ -1,7 +1,7 @@
-"""PRISM 4.11 output: explicit model exports and model-checking results.
+"""PRISM explicit model exports and model-checking results.
 
-Formats (PRISM manual, "Explicit Model Files" and "Exporting The Model", and
-PRISM 4.11's own output, captured in ``tests/fixtures/prism/runs.json``):
+See the PRISM manual, "Explicit Model Files", "Exporting The Model" and
+"Accuracy of results".
 
 * ``.sta``: a ``(x,y,...)`` header naming the variables, then ``i:(v,w,...)``;
 * ``.tra``: an optional ``# Transitions (TYPE)`` comment, a counts line, then
@@ -23,7 +23,8 @@ from typing import Any
 
 _STATE = re.compile(r"^(\d+):\(([^)]*)\)(?:=(\S+))?$")
 _RESULT = re.compile(r"^Result: (\S+)")
-_BOUNDS = re.compile(r"^Result bounds: \[([^,\]]+),([^\]]+)\]")
+_BOUNDS = re.compile(r"Result bounds:\s*\[([^,\]]+),([^\]]+)\]")
+_ESTIMATED = re.compile(r"\(\+/-\s+\S+\s+estimated[;)]")
 _ERROR = re.compile(r"^Error: (.*)$")
 _TYPE = re.compile(r"^#\s*Transitions\s*\((\w+)\)")
 MAX_LINES = 2_000_000
@@ -118,11 +119,14 @@ class Result:
     bounds: tuple[float, float] | None = None
     states: dict[tuple[int, ...], float] = field(default_factory=dict)
     error: str | None = None
+    estimated: bool = False  # PRISM marks convergence-based error estimates explicitly.
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"property": self.property, "value": self.value}
         if self.bounds is not None:
             out["bounds"] = list(self.bounds)
+        if self.estimated:
+            out["estimated"] = True
         if self.states:
             out["states"] = len(self.states)
         if self.error is not None:
@@ -133,13 +137,39 @@ class Result:
 def _float(text: str) -> float | None:
     try:
         return float(Fraction(text))
-    except (ValueError, ZeroDivisionError):
+    except (ValueError, ZeroDivisionError, OverflowError):
         return None
+
+
+def _apply_bounds(item: Result, line: str) -> None:
+    """Validate the initial scalar at PRISM's displayed double precision."""
+    if item.error is not None:
+        return
+    bounds = _BOUNDS.fullmatch(line)
+    lo, hi = (_float(bounds[1]), _float(bounds[2])) if bounds else (None, None)
+    if item.bounds is not None:
+        item.error = "duplicate result bounds"
+    elif lo is None or hi is None:
+        item.error = "unreadable result bounds"
+    elif lo > hi:
+        item.error = "reversed result bounds"
+    elif item.value is None:
+        item.error = "result bounds without a finite value"
+    elif not lo <= item.value <= hi:
+        item.error = "initial value outside result bounds"
+    else:
+        item.bounds = (lo, hi)
+        return
+    item.value = None
+    item.bounds = None
+    item.states.clear()
+    item.estimated = False
 
 
 def parse_results(text: str) -> tuple[list[Result], list[str]]:
     """Per-property results and errors outside any property (a model that does not parse)."""
     results: list[Result] = []
+    intervals: list[tuple[Result, str]] = []
     errors: list[str] = []
     current: Result | None = None
     for raw in text.splitlines()[:MAX_LINES]:
@@ -160,12 +190,10 @@ def parse_results(text: str) -> tuple[list[Result], list[str]]:
         found = _RESULT.match(line)
         if found:
             current.value = _float(found[1])
+            current.estimated = _ESTIMATED.search(line) is not None
             continue
-        bounds = _BOUNDS.match(line)
-        if bounds:
-            lo, hi = _float(bounds[1]), _float(bounds[2])
-            if lo is not None and hi is not None:
-                current.bounds = (lo, hi)
+        if line.startswith("Result bounds:"):
+            intervals.append((current, line))
             continue
         state = _STATE.match(line)
         if state and state[3] is not None:
@@ -176,4 +204,8 @@ def parse_results(text: str) -> tuple[list[Result], list[str]]:
                 continue
             if value is not None:
                 current.states[values] = value
+    # The bounds may appear before the result. They do not constrain the
+    # other states printed by filter(printall, ...).
+    for item, line in intervals:
+        _apply_bounds(item, line)
     return results, errors
