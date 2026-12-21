@@ -17,10 +17,8 @@ artifact:
   annotation (``note`` and the bounds' midpoint as value).
 
 Storm runs only in leases from a binary on ``PATH`` or named by
-``GNN_CONNECTOR_STORM`` / ``GNN_CONNECTOR_STORM_POMDP``: Storm publishes no
-Linux binary, so nothing is downloaded (``.github/storm-pin.json`` pins the
-version the identity is checked against). Without Storm every direction is
-``unavailable``.
+``GNN_CONNECTOR_STORM`` / ``GNN_CONNECTOR_STORM_POMDP``. A missing engine
+is reported as ``unavailable``. No binary is downloaded.
 """
 
 from __future__ import annotations
@@ -48,7 +46,8 @@ from gnn_connector.connectors.storm.output import (
     parse_output,
     parse_scheduler,
 )
-from gnn_connector.core.diagnostics import error, warning
+from gnn_connector.core.admission import AdmissionRequest, AdmissionResult, evaluate
+from gnn_connector.core.diagnostics import error, has_errors, warning
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
 from gnn_connector.runtime import tools
@@ -57,6 +56,7 @@ PRISM_FILE = "model.prism"
 JANI_FILE = "model.jani"
 PROPS_FILE = "model.props"
 SCHEDULER = "scheduler.json"
+NO_JANI_POMDP = "JANI has no POMDPs: use format prism for belief exploration"
 
 
 def _unbounded_reachability(prop: str) -> bool:
@@ -64,6 +64,15 @@ def _unbounded_reachability(prop: str) -> bool:
 
 
 class StormCheckConnector(Connector):
+    def admit(self, request: AdmissionRequest) -> AdmissionResult:
+        missing = self.missing_tools()
+        if request.direction == "export" and request.params.get("model_type") == "pomdp":
+            if request.params.get("format") == "jani":
+                return AdmissionResult(Outcome.UNSUPPORTED, reasons=[NO_JANI_POMDP])
+            if tools.locate("storm_pomdp") is None:
+                missing.append("storm-pomdp")
+        return evaluate(self.manifest, request, missing_tools=missing)
+
     # ------------------------------------------------------------------ export
     def export(self, cir: CIRGraph, opts: Options | None = None) -> OperationResult:
         from gnn_connector.interfaces import api  # the exporters are other connectors
@@ -72,10 +81,13 @@ class StormCheckConnector(Connector):
         target = "jani.model" if p.get("format") == "jani" else "prism.export"
         passed = {k: v for k, v in p.items() if k in ("model_type", "layout", "renormalize")}
         if target == "jani.model" and passed.get("model_type") == "pomdp":
-            return OperationResult.unsupported(
-                "export", self.id, "JANI has no POMDPs: use format prism for belief exploration"
-            )
+            return OperationResult.unsupported("export", self.id, NO_JANI_POMDP)
         exported = api.get(target).export(cir, Options(params=passed))
+        if exported.loss is not None:
+            # Keep the underlying export's loss items, but Storm promises only L0.
+            exported.loss.connector = self.id
+            exported.loss.claimed_level = self.claimed_level()
+            exported.loss.achieved_level = None
         if not exported.outcome.succeeded or not exported.artifacts:
             exported.connector = self.id
             return exported
@@ -91,8 +103,6 @@ class StormCheckConnector(Connector):
             data={"model": exported.data, "storm": analysed.data},
             tools=analysed.tools,
         )
-        if result.loss is not None:
-            result.loss.connector = self.id
         found = analysed.data.get("annotations")
         if found and analysed.outcome.succeeded:
             graph = cir.copy()
@@ -131,14 +141,29 @@ class StormCheckConnector(Connector):
         common.record_tool(result, run, "check")
         if run.outcome is not Outcome.OK:
             return common.did_not_run(result, run, "GC-STORM-003")
-        results, errors = parse_output(run.stdout)
+        try:
+            results, errors = parse_output(run.stdout)
+        except StormOutputError as exc:
+            result.diagnostics.append(error("GC-STORM-004", str(exc)))
+            return result.settle()
         for message in errors:
             result.diagnostics.append(error("GC-STORM-001", f"Storm: {message}"))
         if run.exit_code != 0 and not errors:
             result.diagnostics.append(error("GC-STORM-001", f"{tool} exited {run.exit_code}"))
+        if properties and len(results) != len(properties):
+            result.diagnostics.append(
+                error("GC-STORM-004", f"{len(results)} results for {len(properties)} properties")
+            )
+        elif jani and any(
+            found.formula is not None and found.property != name
+            for found, name in zip(results, properties, strict=False)
+        ):
+            result.diagnostics.append(error("GC-STORM-004", "unexpected JANI property order"))
+        elif not results:
+            result.diagnostics.append(warning("GC-STORM-004", "no property results were returned"))
         result.data["results"] = [r.to_dict() for r in results]
         result.data["tool"] = tools.get(tool).label
-        if result.diagnostics and any(d.severity.value == "error" for d in result.diagnostics):
+        if has_errors(result.diagnostics):
             return result.settle()
         if view is None or plan is None:
             return result.settle()
@@ -189,18 +214,18 @@ class StormCheckConnector(Connector):
                 outputs=[SCHEDULER],
             )
             common.record_tool(result, run, f"scheduler{index}")
-            if run.outcome is not Outcome.OK or SCHEDULER not in run.files:
+            if run.outcome is not Outcome.OK or run.exit_code != 0 or SCHEDULER not in run.files:
+                detail = run.problem() or (
+                    f"exit {run.exit_code}" if run.exit_code else "none written"
+                )
                 result.diagnostics.append(
-                    warning(
-                        "GC-STORM-006",
-                        f"no scheduler for {prop}: {run.problem() or 'none written'}",
-                    )
+                    warning("GC-STORM-006", f"no scheduler for {prop}: {detail}")
                 )
                 continue
             try:
                 entries = parse_scheduler(run.files[SCHEDULER].decode("utf-8"))
                 item = strategy_annotation(view, plan, entries, prop, f"storm.s{index}", source)
-            except (StormOutputError, UnicodeDecodeError, ValueError) as exc:
+            except ValueError as exc:
                 result.diagnostics.append(warning("GC-STORM-005", f"scheduler not usable: {exc}"))
                 continue
             if item is not None:
@@ -222,7 +247,12 @@ def _read_artifact(text: str) -> tuple[View | None, Plan | None, list[str], bool
         if not isinstance(document, dict) or "jani-version" not in document:
             raise ValueError("JSON that is not a JANI model")
         mapping = document.get(MAP_KEY)
-        names = [str(p.get("name")) for p in document.get("properties") or []]
+        properties = document.get("properties", [])
+        if not isinstance(properties, list) or any(
+            not isinstance(p, dict) or not isinstance(p.get("name"), str) for p in properties
+        ):
+            raise ValueError("JANI properties must be a list of named objects")
+        names = [p["name"] for p in properties]
         if not isinstance(mapping, dict):
             return None, None, names, True
         view, plan = plan_from_map(mapping)
@@ -288,6 +318,8 @@ def strategy_annotation(
             raise ValueError("scheduler states have no valuations (--buildstateval)")
         if plan.start and entry.state.get(START) == 0:
             continue
+        if any(v.name not in entry.state or not 0 <= entry.state[v.name] < v.size for v in fvars):
+            raise ValueError("missing or out-of-range scheduler state valuation")
         values = tuple(entry.state[v.name] for v in fvars)
         digits = view.decode(values)
         actions = []

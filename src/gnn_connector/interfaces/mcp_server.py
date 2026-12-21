@@ -14,6 +14,7 @@ server session (confused-deputy defence).
 
 from __future__ import annotations
 
+import base64
 import json
 import uuid
 from collections.abc import Callable
@@ -22,6 +23,7 @@ from typing import Any
 
 from gnn_connector.core.config import load_config
 from gnn_connector.core.hashing import file_hash
+from gnn_connector.core.results import OperationResult
 from gnn_connector.interfaces import api
 
 SESSION_ID = f"mcp-{uuid.uuid4()}"
@@ -59,20 +61,31 @@ def gc_admit(
     ).to_dict()
 
 
+def _with_artifacts(result: OperationResult) -> dict[str, Any]:
+    """Preserve the exact bytes named by each artifact hash."""
+    out = _out(result)
+    text: dict[str, str] = {}
+    binary: dict[str, str] = {}
+    for artifact in result.artifacts:
+        data = artifact.data
+        try:
+            text[artifact.name] = data.decode("utf-8")
+        except UnicodeDecodeError:
+            binary[artifact.name] = base64.b64encode(data).decode("ascii")
+    out["artifacts_text"] = text
+    if binary:
+        out["artifacts_base64"] = binary
+    return out
+
+
 def gc_import(connector_id: str, path: str, emit_gnn: bool = False) -> dict[str, Any]:
     """Import a target-format file to CIR; optionally emit GNN Markdown."""
-    result = api.import_(connector_id, path, emit_gnn=emit_gnn)
-    out = _out(result)
-    out["artifacts_text"] = {a.name: a.data.decode("utf-8", "replace") for a in result.artifacts}
-    return out
+    return _with_artifacts(api.import_(connector_id, path, emit_gnn=emit_gnn))
 
 
 def gc_export(connector_id: str, model: str) -> dict[str, Any]:
-    """Export a GNN model to a connector's target format."""
-    result = api.export(connector_id, model)
-    out = _out(result)
-    out["artifacts_text"] = {a.name: a.data.decode("utf-8", "replace") for a in result.artifacts}
-    return out
+    """Export to artifacts_text (UTF-8) and artifacts_base64 (other bytes), keyed by name."""
+    return _with_artifacts(api.export(connector_id, model))
 
 
 def gc_roundtrip(connector_id: str, path: str) -> dict[str, Any]:

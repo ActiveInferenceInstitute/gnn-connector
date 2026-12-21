@@ -19,6 +19,7 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             "README.md",
             ".github/GNN.md",
             "tests/contract/test_public_examples.py",
+            "tests/contract/test_formal_exports.py",
             "tests/contract/test_local_inputs.py",
             "scripts/check_gnn_reader.py",
             ".gitignore",

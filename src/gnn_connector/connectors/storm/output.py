@@ -21,6 +21,7 @@ Scheduler.cpp``), not from runs: no Storm binary was available here.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -46,7 +47,7 @@ def number(text: str) -> float | None:
         return float(text)
     try:
         return float(Fraction(text))
-    except (ValueError, ZeroDivisionError):
+    except (ValueError, ZeroDivisionError, OverflowError):
         return None
 
 
@@ -69,23 +70,24 @@ def parse_value(rest: str) -> tuple[float | None, tuple[float | None, float | No
     """A result line's value and bounds (lower, upper)."""
     rest = rest.strip()
     head = rest.split(" (approx.", 1)[0].split(". Exact solution", 1)[0]
-    found = _BOUNDS.search(rest) if head.startswith("[") or "Solution bounds" in rest else None
-    if head.startswith("≥"):
-        low = number(head[1:].split()[0])
-        return None, (low, None)
-    if head.startswith("≤"):
-        high = number(head[1:].split()[0])
-        return None, (None, high)
-    if head.startswith("["):
+    if head.startswith(("≥", "≤")):
+        bound = number(head[1:].strip())
+        return None, (bound, None) if head.startswith("≥") else (None, bound)
+    bounds = None
+    if head.startswith("[") or "Solution bounds" in rest:
+        found = _BOUNDS.search(rest)
         if found is None:
             raise StormOutputError(f"unreadable bounds {rest[:80]!r}")
         low, high = number(found.group(1)), number(found.group(2))
-        mid = (low + high) / 2 if low is not None and high is not None else None
-        return mid, (low, high)
-    value = number(head.split(". Solution bounds", 1)[0].split()[0]) if head else None
-    bounds = None
-    if found is not None:
-        bounds = (number(found.group(1)), number(found.group(2)))
+        if (low is None and found[1] != "?") or (high is None and found[2] != "?"):
+            raise StormOutputError(f"invalid numeric bounds {rest[:80]!r}")
+        bounds = (low, high)
+        if head.startswith("["):
+            mid = (low + high) / 2 if low is not None and high is not None else None
+            return mid, bounds
+    value = number(head.partition(". Solution bounds")[0])
+    if value is None:
+        raise StormOutputError(f"unreadable result {rest[:80]!r}")
     return value, bounds
 
 
@@ -102,9 +104,17 @@ def parse_output(stdout: str) -> tuple[list[StormResult], list[str]]:
             continue
         result = _RESULT.match(line)
         if result:
+            if line.startswith("Result till abort"):
+                raise StormOutputError("Storm was interrupted before completing the check")
             target = pending or StormResult(f"property {len(results) + 1}")
             target.value, target.bounds = parse_value(result["rest"])
             target.raw = result["rest"]
+            low, high = target.bounds or (None, None)
+            values = [v for v in (target.value, low, high) if v is not None]
+            if not values or not all(math.isfinite(v) for v in values):
+                raise StormOutputError(f"no usable finite result: {target.raw[:80]!r}")
+            if low is not None and high is not None and low > high:
+                raise StormOutputError(f"reversed result bounds: {target.raw[:80]!r}")
             results.append(target)
             pending = None
             continue
@@ -140,16 +150,21 @@ def parse_scheduler(text: str) -> list[SchedulerEntry]:
             raise StormOutputError("a scheduler entry needs s and c")
         state = item["s"]
         if isinstance(state, dict):
-            state = {str(k): int(v) for k, v in state.items()}
+            if any(type(v) is not int for v in state.values()):
+                raise StormOutputError("scheduler valuations must be integers")
         elif not isinstance(state, int):
             raise StormOutputError("a scheduler state is an index or a valuation")
         choices = []
         for choice in item["c"]:
+            if not isinstance(choice, dict) or not isinstance(choice.get("labels", []), list):
+                raise StormOutputError("expected an object with optional choice labels")
             prob = choice.get("prob", 1)
             value = number(str(prob))
-            if value is None:
+            if value is None or not 0 <= value <= 1:
                 raise StormOutputError(f"unreadable choice probability {prob!r}")
             choices.append(Choice(tuple(str(x) for x in choice.get("labels") or []), value))
+        if choices and not math.isclose(sum(c.probability for c in choices), 1.0):
+            raise StormOutputError("scheduler probabilities must sum to one")
         memory = item.get("m")
         out.append(SchedulerEntry(state, choices, int(memory) if isinstance(memory, int) else None))
     return out

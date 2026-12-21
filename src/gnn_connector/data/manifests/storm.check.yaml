@@ -33,9 +33,10 @@ model_kinds:
 fidelity:
   export:
     level: L0
-    notes: no claim on the model, which prism.export or jani.model writes; Storm's values come
-      back as value annotations (POMDP lower and upper bounds in the note) and MDP schedulers as
-      strategy annotations over CIR state and action values
+    notes: Storm reports values and strategies without a model fidelity claim. Loss items
+      describe the underlying PRISM or JANI export. A two-sided POMDP result retains its
+      bounds and uses their midpoint. One-sided bounds have no point value. Incomplete
+      property checks yield no annotations.
 safety_class: S0
 runtime:
   mode: in_process
@@ -52,10 +53,9 @@ evidence:
 - source_hash
 - tool_version
 - loss_report
-notes: Storm publishes no Linux binary and could not be built or installed here; command lines and
-  output shapes were audited from Storm's sources (docs/audits/storm.check.md) and are tested
-  against synthetic outputs in those shapes. Without storm (and storm-pomdp for POMDPs) on PATH,
-  every direction is unavailable.
+notes: Export and validation use a local Storm executable (GNN_CONNECTOR_STORM or PATH).
+  PRISM POMDP export also needs storm-pomdp (GNN_CONNECTOR_STORM_POMDP or PATH).
+  JANI POMDP export is unsupported. Parser tests use simulated output. They do not run Storm.
 options:
   params:
     type: object

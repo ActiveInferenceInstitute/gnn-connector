@@ -317,9 +317,7 @@ def build(
         "variables": [
             {"name": v.name, "kind": v.kind, "ref": v.ref, "size": v.size} for v in plan.variables
         ],
-        "actions": {
-            name: list(view.original.actions()[i]) for i, name in enumerate(view.action_names)
-        },
+        "actions": view.action_map(),
         "horizon": plan.horizon,
         "model": model.to_dict(),
     }
@@ -349,6 +347,5 @@ def plan_from_map(data: dict[str, Any]) -> tuple[View, Plan]:
     )
     if plan.model_type not in ("dtmc", "mdp"):
         raise ValueError(f"unsupported model type {plan.model_type!r}")
-    if list(data.get("actions") or {}) != view.action_names:
-        raise ValueError("the map's action labels do not match its model")
+    view.check_action_map(data.get("actions"))
     return view, plan
