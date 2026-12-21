@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+name: Verify a native engine on Linux ARM64
+
+"on":
+  workflow_dispatch:
+    inputs:
+      group:
+        description: Download the pinned packages and verify one group
+        type: choice
+        options: ["none", "modelica", "storm", "prism"]
+        default: "none"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.group != 'none'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      GROUP: ${{ inputs.group }}
+      GNN_CONNECTOR_GNN_PYTHON: none
+      UV_PYTHON: "3.14.11"
+      DPKG_DEB_THREADS_MAX: "1"
+      UV_MANAGED_PYTHON: "1"
+      UV_CONCURRENT_BUILDS: "1"
+      UV_CONCURRENT_INSTALLS: "1"
+      UV_CONCURRENT_DOWNLOADS: "1"
+      RAYON_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.15"
+          checksum: "9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767"
+          require-checksums: true
+          enable-cache: false
+          github-token: ""
+      - name: Prepare the checkout and test one native group
+        run: |
+          set -euo pipefail
+          case "$GROUP" in modelica|storm|prism) ;; *) exit 2 ;; esac
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          uv python install "$UV_PYTHON"
+          ./run.sh setup
+          work=$(mktemp -d "$RUNNER_TEMP/native.XXXXXXXX")
+          UV_OFFLINE=1 uv run --frozen python scripts/check_linux.py --native "$GROUP" --download "$work/results"
+          cd "$work/results"
+          sha256sum --strict --check SHA256SUMS
+          cat SHA256SUMS
