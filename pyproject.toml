@@ -199,7 +199,8 @@ markers = [
     "arviz: needs the pinned NetCDF reader (.tools/arviz, ./run.sh tool-env arviz); run with ./run.sh test-tools",
     "nwb: needs the pinned PyNWB (.tools/nwb, ./run.sh tool-env nwb); run with ./run.sh test-tools",
     "fmi: needs the pinned FMPy (.tools/fmi, ./run.sh tool-env fmi); run with ./run.sh test-tools",
-    "modelica: needs OpenModelica's omc (GNN_CONNECTOR_MODELICA or PATH)",
+    "modelica: opt-in pinned OpenModelica Tank check (GNN_CONNECTOR_MODELICA)",
+    "tapaal: opt-in pinned VerifyTAPN continuous-time engine (GNN_CONNECTOR_TAPAAL)",
     "rdf: needs the pinned rdflib and pySHACL (.tools/rdf, ./run.sh tool-env rdf); run with ./run.sh test-tools",
     "cwl: needs the pinned cwltool (.tools/cwl, ./run.sh tool-env cwl); run with ./run.sh test-tools",
     "gymnasium: needs the pinned Gymnasium (.tools/gymnasium, ./run.sh tool-env gymnasium); run with ./run.sh test-tools",
@@ -210,7 +211,7 @@ markers = [
     "rddl: needs the pinned pyRDDLGym (.tools/rddl, ./run.sh tool-env rddl); run with ./run.sh test-tools",
     "prismgames: needs the pinned PRISM-games (.tools/prismgames, ./run.sh tool-env prismgames); run with ./run.sh test-tools",
     "bngl: needs the pinned BioNetGen BNG2.pl (.tools/bngl, ./run.sh tool-env bngl) and perl; run with ./run.sh test-tools",
-    "live: runs a pinned third-party tool (tests/conftest.py adds it to every tool-marked test)",
+    "live: explicitly marked checks that exercise external tools with their own prerequisites",
     "data: needs an external pinned dataset (e.g. GNN_CONNECTOR_ATTACK_DATA); deselected in hermetic runs",
     "slow: long-running property or end-to-end tests",
 ]

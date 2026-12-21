@@ -5,6 +5,7 @@
 import json
 import math
 import os
+import sys
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
@@ -64,6 +65,33 @@ def test_modelica_structure_and_sampled_dynamics_are_distinct(tmp_path, monkeypa
         "LOSS-LIN-VALIDITY-UNMEASURED",
         "LOSS-MODELICA-DRIFT",
     }
+
+
+def test_modelica_driver_captures_and_imports_the_requested_dump(tmp_path, monkeypatch):
+    """Only simulate the process. The driver, output collection and importer are real."""
+    model = tmp_path / "Tank.mo"
+    model.write_text(TANK)
+    monkeypatch.setenv("GNN_CONNECTOR_MODELICA", sys.executable)
+
+    def replay(call):
+        assert call.tool == "modelica"
+        if call.purpose == "identity":
+            return LeaseRecord(list(call.argv), None, 1, 0, None, None, False)
+        assert call.argv[1:] == ("linearize.mos",)
+        assert (call.cwd / "model.mo").read_text() == TANK
+        assert "linearize(Tank, stopTime=0.0);" in (call.cwd / "linearize.mos").read_text()
+        assert call.outputs == ("linearized_model.mo",)
+        (call.cwd / "linearized_model.mo").write_bytes(DUMP.encode())
+        return LeaseRecord(list(call.argv), None, 0, 0, None, None, False)
+
+    monkeypatch.setattr(tools, "execute", replay)
+    result = import_("modelica.linearize", model, params={"dt": 0.25})
+    assert result.outcome is Outcome.OK_WITH_WARNINGS
+    assert result.data["source"] == "openmodelica-run"
+    assert not result.data["tool"]["matches_pin"]
+    assert result.data["dump_hash"] == "sha256:" + sha256(DUMP.encode()).hexdigest()
+    assert result.cir.nodes["d:F"].get("values")[0][0] == pytest.approx(math.exp(-0.25))
+    assert result.cir.nodes["d:G"].get("values")[0][0] == pytest.approx(2 * (1 - math.exp(-0.25)))
 
 
 @pytest.mark.parametrize(

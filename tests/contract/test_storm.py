@@ -5,6 +5,7 @@
 import json
 import os
 from fractions import Fraction
+from hashlib import sha256
 
 import pytest
 
@@ -247,6 +248,32 @@ def test_storm_without_properties_cannot_claim_a_check(monkeypatch, connector):
     checked = api.get("storm.check").validate_target(model)
     assert checked.outcome is Outcome.UNSUPPORTED
     assert "annotations" not in checked.data
+
+
+def test_storm_public_trial_replays_without_an_engine_or_reader(monkeypatch):
+    """Bind synthetic closed-form answers to the exact DTMC and queries sent to Storm."""
+    digests = {
+        "model.prism": "ca05f7d5c2f13a88b578b4cd90fd1806f8d5bcbd5fcdb7d0c571d471f9c60156",
+        "model.props": "f48beab1210c002ddb39d7edc6287bddd9700d088f4c9e7d1b11e18944324621",
+    }
+
+    def replay(tool, args, *, inputs):
+        assert tool == "storm" and args == ["--prism", "model.prism", "--prop", "model.props"]
+        assert {name: sha256(data).hexdigest() for name, data in inputs.items()} == digests
+        output = b"Result: 3/4\nResult: 9/16\nResult: 3/8\n"
+        lease = LeaseRecord([tool], None, 0, 0, None, None, False, stdout=output)
+        return tools.ToolRun(tool, tuple(args), None, lease)
+
+    monkeypatch.setattr(tools, "run", replay)
+    graph = trial(controlled=False)
+    model = export("prism.export", graph, params={"model_type": "dtmc"}).artifact("model.prism")
+    result = api.get("storm.check").validate_target(model)
+    assert result.outcome is Outcome.OK and not result.tools
+    assert [item["value"] for item in result.data["results"]] == [0.75, 0.5625, 0.375]
+    entries = result.data["annotations"]["annotations"]
+    assert len(entries) == 3
+    assert all(item["source"]["artifact_hash"] == model.hash for item in entries)
+    assert not validate_annotations(graph, result.data["annotations"])
 
 
 def test_missing_engine_and_disabled_belief_engine(monkeypatch):
