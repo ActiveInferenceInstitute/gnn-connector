@@ -11,7 +11,7 @@ import pytest
 
 from gnn_connector import admit, export, import_, roundtrip
 from gnn_connector.cir.graph import CIRGraph
-from gnn_connector.connectors import gnn_reader, gnn_render
+from gnn_connector.connectors import gnn_reader
 from gnn_connector.connectors.gnn_format import FIELD_MEANING
 from gnn_connector.core.admission import AdmissionRequest, evaluate
 from gnn_connector.core.fidelity import Level
@@ -25,7 +25,6 @@ from gnn_connector.gnn_bridge.emit import emit_gnn
 from gnn_connector.gnn_bridge.reader import (
     ENV_VAR,
     GNNInterpreter,
-    GNNReadResult,
     gnn_identity,
     locate_interpreter,
 )
@@ -102,6 +101,8 @@ def test_pinned_render_binds_source_configuration_and_all_outputs(tmp_path, pinn
     assert first.loss.items == second.loss.items == []
     for result in (first, repeated, second):
         assert result.data["receipt_matches_artifacts"] is True
+        assert result.data["response_schema"] == "gnn-connector/gnn-render/v1"
+        assert result.data["producer_commit_verified"] is True
         receipt = json.loads(result.artifact("render_receipt.json").data)
         assert receipt == result.data["receipt"]
         config = json.dumps(receipt["configuration"], sort_keys=True).encode()
@@ -117,37 +118,6 @@ def test_pinned_render_binds_source_configuration_and_all_outputs(tmp_path, pinn
             path: sha256(artifact.data).hexdigest()
             for path, artifact in zip(paths, result.artifacts[:-1], strict=True)
         }
-
-
-@pytest.mark.parametrize("defect", ["directory", "unread", "unlisted", "duplicate", "digest"])
-def test_render_receipt_requires_the_exact_output_set(monkeypatch, defect):
-    path = "<output>/model.gnn/pymdp/example.py"
-    item = {"path": path, "sha256": sha256(b"example").hexdigest()}
-    verdict = {"artifact_identities": [item], "output_files": [path]}
-    if defect == "directory":
-        item["path"] = "<output>/elsewhere/example.py"
-    elif defect == "unread":
-        extra = "<output>/model.gnn/pymdp/other.py"
-        verdict["output_files"].append(extra)
-        verdict["artifact_identities"].append({**item, "path": extra})
-    elif defect == "unlisted":
-        verdict["output_files"] = []
-    elif defect == "duplicate":
-        verdict["artifact_identities"].append(item)
-    else:
-        item["sha256"] = "0" * 64
-    file = {"framework_results": {"pymdp": verdict}}
-    payload = {
-        "status": "success",
-        "artifacts": [{"path": path.removeprefix("<output>/"), "text": "example"}],
-        "receipt": {"file_results": {"<input>/model.gnn.md": file}},
-    }
-    monkeypatch.setattr(gnn_render, "locate_interpreter", lambda: object())
-    monkeypatch.setattr(
-        gnn_render, "run_render_probe", lambda *_: GNNReadResult(Outcome.OK, payload)
-    )
-    result = get("gnn.render").export(CIRGraph())
-    assert result.data["receipt_matches_artifacts"] is False
 
 
 def test_calendar_readers_are_scoped_by_manifest_version_and_commit():

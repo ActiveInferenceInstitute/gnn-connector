@@ -126,7 +126,8 @@
           "items": {
             "enum": [
               "core-2026-12-12",
-              "core-2026-12-16-formats"
+              "core-2026-12-16-formats",
+              "core-2026-12-16-render"
             ]
           }
         }
