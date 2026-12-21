@@ -108,6 +108,7 @@
 /tests/contract/test_public_examples.py -export-ignore
 /tests/contract/test_gnn_reader.py -export-ignore
 /tests/contract/test_formal_exports.py -export-ignore
+/tests/contract/test_eventb.py -export-ignore
 /tests/contract/test_storm.py -export-ignore
 /tests/contract/test_tapaal.py -export-ignore
 /tests/corpus/tools/parcel.pnml -export-ignore
@@ -120,6 +121,10 @@
 /scripts/check_gnn_reader.py -export-ignore
 /scripts/check_gnn_formats.py -export-ignore
 /scripts/check_modelica.py -export-ignore
+/scripts/check_eventb.py -export-ignore
+/scripts/rodin -export-ignore
+/scripts/rodin/RodinCheck.java -export-ignore
+/scripts/rodin/SupportTactics.java -export-ignore
 /scripts/bandit_check.py -export-ignore
 
 # Opening images and their reproducibility checks.
