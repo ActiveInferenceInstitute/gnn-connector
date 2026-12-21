@@ -1,0 +1,197 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+"""Exercise the offline reader independently of GNN and the manuscript toolchain."""
+
+import json
+import os
+import subprocess
+import tomllib
+from pathlib import Path
+
+import pytest
+from scripts import connector_docs as docs
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_documentation_inputs_cover_the_public_views():
+    sources = docs.Sources(ROOT)
+    assert {
+        "docs/README.md",
+        "docs/first_use.md",
+        "docs/api.md",
+        "docs/gallery.md",
+        "docs/gallery-index.md",
+        "docs/connectors/README.md",
+        ".github/GNN.md",
+        "docs/decisions/0003-fidelity-projections.md",
+    } <= sources.guides
+    assert sources.schemas == {p.relative_to(ROOT).as_posix() for p in (ROOT / "spec").iterdir()}
+    assert "spec/cir.schema.json" in sources.schemas
+    assert "spec/cir-shapes.ttl" in sources.schemas
+    assert sources.records >= {
+        "docs/gallery-evidence.json",
+        "docs/manuscript/evidence.json",
+        "docs/manuscript/reference-readers.json",
+        "tests/fixtures/tapaal/runs.json",
+        "examples/modelica/Tank.linearization.json",
+    }
+    assert sources.manifests and len(sources.manifests) == len(
+        list((ROOT / "src/gnn_connector/data/manifests").glob("*.yaml"))
+    )
+
+
+def test_schema_index_rejects_an_omitted_view(monkeypatch):
+    names = docs.Sources.names
+    monkeypatch.setattr(
+        docs.Sources,
+        "names",
+        lambda self, directory, pattern: (
+            names(self, directory, pattern) - {"spec/loss-report.schema.json"}
+        ),
+    )
+    with pytest.raises(ValueError, match="loss-report"):
+        docs.Sources(ROOT)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "missing.html",
+        "#absent",
+        "guide.html#wrong",
+        "/index.html",
+        "../index.html",
+        "%2e%2e/index.html",
+        "//example.org/page",
+    ],
+)
+def test_reject_broken_or_nonportable_links(link):
+    with pytest.raises(ValueError, match=r"index\.html"):
+        docs.check_links(
+            {
+                "index.html": f'<a href="{link}">bad</a><a href="guide.html">good</a>'.encode(),
+                "guide.html": b'<h1 id="guide">Guide</h1>',
+            }
+        )
+
+
+def test_require_local_images_unique_targets_and_reachable_pages():
+    for bad in (
+        b'<img alt="Diagram" src="https://example.org/model.png">',
+        b'<img alt="Diagram" src="missing.png">',
+        b'<img src="diagram.png">',
+        b'<p id="same"></p><h2 id="same">Duplicate</h2>',
+    ):
+        with pytest.raises(ValueError):
+            docs.check_links({"index.html": bad})
+    with pytest.raises(ValueError, match=r"unused\.html"):
+        docs.check_links({"index.html": b"<h1>Home</h1>", "unused.html": b"<h1>Lost</h1>"})
+
+
+def test_reject_unreviewed_input():
+    sources = docs.Sources(ROOT)
+    for name in ("../README.md", ".git/config", "docs/local.md", "/rooted.md"):
+        with pytest.raises(ValueError):
+            sources.read(name)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    ["docs/manuscript/evidence.json", "examples/sysml/vehicle.sysml", "docs/gallery-evidence.json"],
+)
+def test_reject_changed_measurement_or_example(monkeypatch, changed):
+    read = docs.Sources.read
+
+    def altered(self, name):
+        data = read(self, name)
+        return data + b" " if name == changed else data
+
+    monkeypatch.setattr(docs.Sources, "read", altered)
+    with pytest.raises(ValueError) as error:
+        docs.Sources(ROOT)
+    assert changed in str(error.value)
+
+
+@pytest.mark.skipif(
+    os.getenv("GNN_CONNECTOR_DOCS") != "1",
+    reason="set GNN_CONNECTOR_DOCS=1 after syncing the separate documentation script",
+)
+def test_build_an_offline_reader_twice(tmp_path):
+    def run(*args, ok=True):
+        result = subprocess.run(
+            ["uv", "run", "--offline", "--frozen", "scripts/connector_docs.py", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert (result.returncode == 0) == ok, result.stderr
+        return result
+
+    def files(root):
+        return {
+            p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()
+        }
+
+    site = tmp_path / "local reader"
+    run("--check")
+    run("--output", str(site))
+    run("--output", str(tmp_path / "second"))
+    pages = files(site)
+    assert pages == files(tmp_path / "second")
+    docs.check_links(pages)
+    assert b"Skip to content" in pages["index.html"]
+    assert b"<pre" in pages["api.html"] and b"roundtrip(" in pages["api.html"]
+    assert b"<table" in pages["connectors/index.html"]
+    assert b'aria-current="page"' in pages["gallery-index.html"]
+    assert b"LOSS-DOT-ATTRIBUTES" in pages["gallery.html"]
+    assert b"Unmeasured" in pages["gallery-index.html"] and b"&lt;L1" in pages["gallery-index.html"]
+    assert b'id="native-round-trip-1"' in pages["gallery.html"]
+    assert b"{{" not in pages["manuscript/02_results.html"]
+    assert b"LOSS-DOT-ATTRIBUTES" in pages["manuscript/02_results.html"]
+    assert b"references.bib" in pages["manuscript/01_methods.html"]
+    assert b"references.bib.html#foster2007" in pages["manuscript/01_methods.html"]
+    assert b"{width=" not in pages["manuscript/01_methods.html"]
+    assert b"figures/native-roundtrip.png" in pages["manuscript/01_methods.html"]
+    assert (
+        b"Fidelity claims are tested projections"
+        in pages["decisions/0003-fidelity-projections.html"]
+    )
+    report = json.loads((ROOT / "docs/gallery-evidence.json").read_bytes())
+    sources = docs.Sources(ROOT)
+    for path in (
+        sources.schemas
+        | sources.manifests
+        | set(report["retained_records"])
+        | {
+            "docs/gallery-evidence.json",
+            "LICENSE",
+            "NOTICE",
+            "LICENSES/CC-BY-4.0.txt",
+        }
+    ):
+        assert pages[f"raw/{path}"] == (ROOT / path).read_bytes()
+        assert f"files/{path}.html" in pages
+    assert b"connector-dot.graph" in pages["connectors/index.html"]
+    assert b"connector-dot.graph" in pages["gallery-index.html"]
+    for name in sources.guides:
+        assert docs.guide_page(name) in pages
+    for name in sources.records:
+        assert name.encode() in pages["records.html"]
+    for name in sources.schemas:
+        assert name.encode() in pages["spec/index.html"]
+    inventory = "src/gnn_connector/data/provenance.toml"
+    origins = tomllib.loads(pages[f"raw/{inventory}"].decode())
+    for name in origins["records"]:
+        assert b"provenance.toml.html" in pages[f"files/{name}.html"]
+    for entry in origins["examples"].values():
+        for name in entry["sha256"]:
+            assert pages[f"raw/{name}"] == (ROOT / name).read_bytes()
+    for name, data in pages.items():
+        assert str(ROOT).encode() not in data
+        if name.endswith(".html"):
+            assert b"<script" not in data and b'lang="en"' in data
+    assert "exists" in run("--output", str(site), ok=False).stderr
+    assert "outside" in run("--output", str(ROOT / "docs"), ok=False).stderr
+    assert files(site) == pages
