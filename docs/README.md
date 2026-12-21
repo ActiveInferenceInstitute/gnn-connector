@@ -31,6 +31,39 @@ with no recorded loss.
 - [Security policy](../SECURITY.md)
 - [Licenses and attribution](../NOTICE)
 
+## Read the guides offline
+
+Start in a checkout or an extracted Git source download with Python 3.12–3.14
+and uv 0.13.6 or later in the 0.13 series. The [reader builder](../scripts/connector_docs.py)
+uses a separate [script lock](../scripts/connector_docs.py.lock). The first command
+needs package access unless the two packages are already cached.
+
+```sh
+uv sync --frozen --script scripts/connector_docs.py
+work=$(mktemp -d)
+uv run --offline --frozen scripts/connector_docs.py --output "$work/reader"
+```
+
+Open `$work/reader/index.html` directly. Keep the directory together when
+moving it. Choose a new directory outside the source tree for each build.
+Links marked ↗ need a connection, including the checkout-only contributor
+instructions and skill bundle. The reader itself needs no server.
+
+Use **Catalog** to find a manifest, then follow **Gallery entry** to see
+which checks cover that connector. **Schemas** lists the JSON Schemas and
+SHACL shapes in `spec/`. **Measurements** links to the gallery report and
+the records it identifies by digest. Each record has an **Original file**
+link for the exact bytes. The [file inventory](../src/gnn_connector/data/provenance.toml)
+identifies the example inputs and the tools that produced the records.
+
+To check pages, local links, fragments, example inputs and record hashes in memory,
+run `uv run --offline --frozen scripts/connector_docs.py --check`. After
+`./run.sh setup`, run the [build tests](../tests/contract/test_connector_docs.py)
+with `GNN_CONNECTOR_DOCS=1 ./run.sh test tests/contract/test_connector_docs.py`.
+The reader uses the committed API reference, gallery and manuscript inputs.
+Use `./run.sh api-docs`, `./run.sh gallery --check` and `./run.sh paper-evidence`
+to check those sources separately.
+
 Adapted for this release from the Active Inference Institute’s documentation index under [CC BY 4.0](../LICENSES/CC-BY-4.0.txt).
 
 ## What did conversion preserve beyond the graph?
