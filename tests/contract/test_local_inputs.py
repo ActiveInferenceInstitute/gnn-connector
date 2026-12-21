@@ -5,6 +5,8 @@
 import json
 import math
 import os
+from hashlib import sha256
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
@@ -14,15 +16,7 @@ from gnn_connector.core.outcomes import Outcome
 from gnn_connector.runtime import tools
 from gnn_connector.runtime.lease import LeaseRecord
 
-TANK = """model Tank
- input Real flow;
- Real depth(start=0, unit="m");
- output Real level;
-equation
- der(depth) = -depth + 2 * flow;
- level = depth + 0.5 * flow;
-end Tank;
-"""
+TANK = (Path(__file__).resolve().parents[2] / "examples/modelica/Tank.mo").read_text()
 DUMP = """model linearized_model "Tank"
  parameter Integer n = 1;
  parameter Integer m = 1;
@@ -34,7 +28,7 @@ DUMP = """model linearized_model "Tank"
  parameter Real C[p,n] = [1];
  parameter Real D[p,m] = [0.5];
  Real 'x_depth' = x[1];
- Real 'u_flow' = u[1];
+ Real 'u_inflow' = u[1];
  Real 'y_level' = y[1];
 equation
  der(x) = A * x + B * u;
@@ -58,6 +52,7 @@ def test_modelica_structure_and_sampled_dynamics_are_distinct(tmp_path, monkeypa
     result = import_("modelica.linearize", path, params={"dt": 0.25})
     assert result.outcome is Outcome.OK_WITH_WARNINGS
     assert result.data["source"] == "openmodelica-dump" and not result.tools
+    assert result.data["dump_hash"] == "sha256:" + sha256(path.read_bytes()).hexdigest()
     assert result.data["states"] == ["depth"]
     nodes = result.cir.nodes
     assert nodes["d:F"].get("values")[0][0] == pytest.approx(math.exp(-0.25))

@@ -36,7 +36,9 @@ from gnn_connector.cir.graph import Origin, Role
 from gnn_connector.cir.validate import validate
 from gnn_connector.connectors.base import Connector, Options, Source
 from gnn_connector.connectors.schemabuild import SchemaBuilder, continuous, import_result
+from gnn_connector.core.admission import AdmissionRequest, AdmissionResult, evaluate
 from gnn_connector.core.diagnostics import Span, error
+from gnn_connector.core.hashing import sha256_bytes
 from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import OperationResult
@@ -93,6 +95,7 @@ def strip_comments(text: str) -> str:
 @dataclass
 class LinearDump:
     name: str
+    dump_hash: str
     x0: list[float]
     u0: list[float]
     a: list[list[float]]
@@ -137,6 +140,7 @@ def _vector(text: str, size: int, name: str) -> list[float]:
 
 def read_dump(text: str) -> LinearDump:
     """OpenModelica's ``linearized_model.mo`` (with or without data recovery)."""
+    dump_hash = sha256_bytes(text.encode("utf-8"))
     text = strip_comments(text)
     head = re.match(r'\s*model\s+linearized_model\s*(?:"(?P<name>[^"]*)")?', text)
     if head is None:
@@ -180,6 +184,7 @@ def read_dump(text: str) -> LinearDump:
 
     return LinearDump(
         name=head.group("name") or "linearized_model",
+        dump_hash=dump_hash,
         x0=_vector(value("x0", "n"), n, "x0"),
         u0=_vector(value("u0", "m"), m, "u0"),
         a=_matrix(value("A", "n", "n"), n, n, "A"),
@@ -279,6 +284,10 @@ def scan(text: str) -> Structure:
 class ModelicaLinearizeConnector(Connector):
     """Import of OpenModelica linearizations (``modelica.linearize.yaml``)."""
 
+    def admit(self, request: AdmissionRequest) -> AdmissionResult:
+        # Admission precedes reading the file. Only source linearization needs omc.
+        return evaluate(self.manifest, request, missing_tools=[])
+
     def import_(self, src: Source, opts: Options | None = None) -> OperationResult:
         params = dict(opts.params) if opts else {}
         try:
@@ -303,7 +312,7 @@ class ModelicaLinearizeConnector(Connector):
                     Outcome.UNAVAILABLE,
                     reasons=[
                         "OpenModelica's omc not found: set GNN_CONNECTOR_MODELICA or put omc on "
-                        "PATH (not pinned in this repository), or pass structure_only"
+                        "PATH, or pass structure_only for a declaration scan"
                     ],
                     inputs=[src.ref()],
                     data={"structure": structure.to_dict()},
@@ -325,9 +334,14 @@ class ModelicaLinearizeConnector(Connector):
         self, text: str, structure: Structure, params: Mapping[str, Any]
     ) -> tuple[LinearDump | None, dict[str, Any]]:
         stop = float(params.get("stop_time", 0.0))
+        # An unconditional linearize after a failed load can trigger package lookup.
         script = (
-            'loadFile("model.mo"); getErrorString();\n'
-            f"linearize({structure.model}, stopTime={stop!r}); getErrorString();\n"
+            'if setCommandLineOptions("--loadMissingLibraries=false") then\n'
+            '  if loadFile("model.mo", uses=false) then\n'
+            f"    linearize({structure.model}, stopTime={stop!r});\n"
+            "  end if;\n"
+            "end if;\n"
+            "getErrorString();\n"
         )
         run = tools.run(
             MODELICA,
@@ -423,6 +437,7 @@ class ModelicaLinearizeConnector(Connector):
             tools=[record] if record else [],
             data={
                 "source": "openmodelica-dump" if structure is None else "openmodelica-run",
+                "dump_hash": dump.dump_hash,
                 **({"tool": record} if record else {}),
                 "states": dump.states,
                 "inputs": dump.inputs,

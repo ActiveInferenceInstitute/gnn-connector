@@ -19,7 +19,9 @@ distinctions on the bundled models.
   A deadline query requires a completion condition.
 * `modelica.linearize` reads a linearized dump as data. Deriving dynamics
   from model source requires OpenModelica. With `structure_only=true` the
-  source scan returns declarations and reports equation loss.
+  source scan returns declarations and reports equation loss. The optional
+  [Tank check](../first_use.md#verify-the-openmodelica-example) reproduces
+  one linearization and its reported losses with a pinned compiler.
 * `opcua.nodeset` imports local NodeSet2 XML without a server. Ingest uses a
   separate asyncua interpreter and a local loopback test server.
 * `darwincore.occ` accepts local Occurrence archives with a declared spatial

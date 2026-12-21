@@ -1,0 +1,74 @@
+{
+  "compiler": "OpenModelica 1.27.2",
+  "dt": 0.25,
+  "dump_hash": "sha256:1da8b7bc8296f4f74bed7d76a0e42ba9b03d904c4a8fbacf76995242e186a519",
+  "loss_codes": [
+    "LOSS-LIN-FEEDTHROUGH-DROPPED",
+    "LOSS-LIN-NOISE-ASSUMED",
+    "LOSS-LIN-VALIDITY-UNMEASURED",
+    "LOSS-MODELICA-DRIFT"
+  ],
+  "matrices": {
+    "A": [
+      [
+        -1.0
+      ]
+    ],
+    "B": [
+      [
+        2.0
+      ]
+    ],
+    "C": [
+      [
+        1.0
+      ]
+    ],
+    "D": [
+      [
+        0.5
+      ]
+    ]
+  },
+  "names": {
+    "inputs": [
+      "inflow"
+    ],
+    "outputs": [
+      "level"
+    ],
+    "states": [
+      "depth"
+    ]
+  },
+  "operating_point": {
+    "u0": [
+      0.0
+    ],
+    "x0": [
+      0.0
+    ],
+    "y0": [
+      0.0
+    ]
+  },
+  "sampled": {
+    "F": [
+      [
+        0.7788007830714049
+      ]
+    ],
+    "G": [
+      [
+        0.44239843385719024
+      ]
+    ],
+    "H": [
+      [
+        1.0
+      ]
+    ]
+  },
+  "source_hash": "sha256:772ff47baddc1c68d7680f0ce150a8af69d2c02d326890df79b6a0540b59937c",
+  "stop_time": 0.0
+}
