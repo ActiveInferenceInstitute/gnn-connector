@@ -10,6 +10,10 @@ CALENDAR_PROFILE = "core-2026-12-12"
 FORMAT_VERSION = "2026.12.16"
 FORMAT_COMMIT = "6a271c7e7c0554b77aea8deba30a9a62c203170e"
 FORMAT_PROFILE = "core-2026-12-16-formats"
+RENDER_VERSION = "2026.12.16"
+RENDER_COMMIT = "ae1b3f5279896616e54c1963496c3c57d9bdee7e"
+RENDER_PROFILE = "core-2026-12-16-render"
+EXPLICIT_PROFILES = frozenset({FORMAT_PROFILE, RENDER_PROFILE})
 
 
 def is_calendar_version(version: str) -> bool:
@@ -33,4 +37,6 @@ def calendar_profile(version: str, commit: str | None) -> str | None:
         return CALENDAR_PROFILE
     if version == FORMAT_VERSION and commit == FORMAT_COMMIT:
         return FORMAT_PROFILE
+    if version == RENDER_VERSION and commit == RENDER_COMMIT:
+        return RENDER_PROFILE
     return None

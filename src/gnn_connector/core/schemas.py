@@ -24,6 +24,7 @@ SCHEMA_NAMES = (
     "cir-annotations",
     "connector-manifest",
     "gnn-record",
+    "gnn-render",
     "jspsych-timeline",
     "loss-report",
     "mapping-profile",
