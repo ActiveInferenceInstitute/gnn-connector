@@ -35,8 +35,10 @@ def native_test_args(
     if download or archives is not None:
         if native not in {"modelica", "storm", "prism"} or (download and archives is not None):
             raise ValueError("select one ARM64 group and one package source")
-        source = ("--arm64-download",) if download else ("--arm64-archives", str(archives))
-        plugin += ("-p", "scripts.prepare_arm64", "--arm64-group", native, *source)
+        # A separate directory argument can redirect pytest's early configuration search.
+        source = "--arm64-download" if download else f"--arm64-archives={archives}"
+        plugin += ("-c", "pyproject.toml", "-p", "scripts.prepare_arm64")
+        plugin += ("--arm64-group", native, source)
     return (*plugin, "-m", NATIVE_MARKERS[native])
 
 
@@ -204,18 +206,14 @@ def verify(
     run(out, "git", "git", "--version")
     run(out, "uv", "uv", "--version")
     if native:
-        args = native_test_args(native, archives=archives, download=download)
-        # The pytest console loads -p plugins before applying pyproject's pythonpath.
-        plugin_env = {"PYTHONPATH": str(ROOT)} if "-p" in args else {}
         run(
             out,
             native,
             "./run.sh",
             "test",
-            *args,
+            *native_test_args(native, archives=archives, download=download),
             f"--junitxml={out}/tests.xml",
             PYTEST_ADDOPTS="",
-            **plugin_env,
         )
     else:
         source(out, head)
