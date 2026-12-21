@@ -10,7 +10,7 @@ service only declares its tool:
   pinned packages, a Java jar with a sha256, a native binary with a sha256, a
   binary built from pinned sources by the pin's recipe, an unpacked archive with
   a sha256, or a container image digest), allowed subcommands and flags, a
-  version probe and a :class:`LeaseProfile` (CPU, memory, wall time, no network);
+  version probe and a :class:`LeaseProfile` (CPU, memory, wall time, network);
 * :func:`locate`: ``GNN_CONNECTOR_<NAME>`` (an explicit path; ``none``, ``off``
   or empty disables the tool), then the project environment ``.tools/<name>/``
   built by ``./run.sh tool-env <name>`` (jars there are checked against the
@@ -30,8 +30,9 @@ service only declares its tool:
 
 JVM tools run without an address-space limit (the JVM reserves far more virtual
 memory than it uses); their memory is bounded by ``-Xmx`` and the wall-clock
-and CPU limits still apply. Network access is declared ``none``: leases never
-inherit proxy variables or credentials, and containers run with
+and CPU limits still apply. Network access defaults to ``none``. The API admits
+and rate-limits declared reads. Leases never inherit proxy variables or
+credentials, and containers run with
 ``--network=none``. Stronger isolation (namespaces, cgroups) is the host's job.
 """
 
@@ -54,7 +55,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -2074,6 +2075,18 @@ OPCUA = register(
     )
 )
 
+# The simulation client uses a separate read profile in the same interpreter.
+OPCUA_OBSERVE = register(
+    replace(
+        OPCUA,
+        name="opcua_observe",
+        display="asyncua OPC UA simulation reader",
+        env_dir=OPCUA.directory,
+        marker=OPCUA.test_marker,
+        profile=LeaseProfile(cpu_seconds=10, memory_mb=512, wall_seconds=20, network="read"),
+    )
+)
+
 __all__ = [
     "ALLOY",
     "ARVIZ",
@@ -2092,6 +2105,7 @@ __all__ = [
     "NUSMV",
     "NWB",
     "OPCUA",
+    "OPCUA_OBSERVE",
     "OPENTRONS",
     "PDDL",
     "PETTINGZOO",
