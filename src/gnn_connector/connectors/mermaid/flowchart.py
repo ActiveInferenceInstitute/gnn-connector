@@ -26,6 +26,7 @@ hash-bound CIR sidecar (:mod:`cir.sidecar`). Statements may be separated by
 from __future__ import annotations
 
 import re
+from math import inf
 from typing import Any
 
 from gnn_connector.cir import sidecar
@@ -135,6 +136,21 @@ def _parse_node(token: str) -> tuple[str, str | None, str | None] | None:
     return None
 
 
+def _link_order(cir: CIRGraph, edge: Edge) -> tuple[float, float, int, tuple[str, str, str, bytes]]:
+    """Preserve link indices and grouped connections across canonical CIR serialization."""
+    connection = edge.get("connection")
+    position = edge.get("position")
+    targets = edge.get("group_targets")
+    target = cir.nodes[edge.target].get("name", edge.target)
+    # Position indexes the source in a group. Each source can have several targets.
+    return (
+        connection if isinstance(connection, int) else inf,
+        position if isinstance(position, int) else inf,
+        targets.index(target) if isinstance(targets, (list, tuple)) and target in targets else 0,
+        edge.sort_key(),
+    )
+
+
 class MermaidFlowchartConnector(Connector):
     # ------------------------------------------------------------ export
     def export(self, cir: CIRGraph, opts: Options | None = None) -> OperationResult:
@@ -223,9 +239,8 @@ class MermaidFlowchartConnector(Connector):
                 )
             )
         seen: set[tuple[str, str, str]] = set()
-        for edge in cir.edges:
-            if edge.source not in ids or edge.target not in ids:
-                continue
+        links = (e for e in cir.edges if e.source in ids and e.target in ids)
+        for edge in sorted(links, key=lambda e: _link_order(cir, e)):
             directed = bool(edge.get("directed", edge.kind is not EdgeKind.DEPENDS_ON))
             key = (edge.source, edge.target, "d" if directed else "u")
             if key in seen:
