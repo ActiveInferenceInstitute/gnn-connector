@@ -55,8 +55,11 @@ def test_gallery_covers_exactly_the_installed_manifests() -> None:
     evidence = {row.split("`")[1]: row.split("|")[-2].strip() for row in rows}
     unmeasured = sum(value.startswith("Unmeasured") for value in evidence.values())
     assert f"**{unmeasured} unmeasured**" in page
-    assert evidence["aadl.model"] == "Unmeasured"
-    for name in ("opcua.nodeset", "opcua.observe", "darwincore.occ", "gbif.occ"):
+    assert evidence["nwb.ingest"] == "Unmeasured"
+    assert evidence["aadl.model"] == "[Import](#file-imports)"
+    assert evidence["opcua.nodeset"].startswith("[Import](#file-imports)")
+    assert evidence["darwincore.occ"].startswith("[Ingest](#local-observations)")
+    for name in ("opcua.observe", "gbif.occ"):
         assert evidence[name] == "Unmeasured · [Separate tests](#separate-checks)"
     assert "Source only" in evidence["modelica.linearize"]
     assert "Admission only" in evidence["storm.check"]
@@ -193,6 +196,8 @@ def test_gallery_links_resolve_offline() -> None:
         "docs/gallery-index.md",
         "scripts/gallery_index.py",
         "scripts/connector_gallery.py",
+        "scripts/gallery_examples.py",
+        "examples/gallery/inputs.yaml",
     ):
         assert item in sdist
     for name in ("docs/README.md", "docs/gallery.md"):

@@ -1,0 +1,491 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+#
+# Original, fictional examples. Each value is the complete UTF-8 input for
+# one file. The Darwin Core files are packed together by gallery_examples.py.
+
+# A door can close on its own. Pressing the button opens a closed door
+# three times in four. The indicator gives the wrong reading one time in eight.
+entrance.pomdp: |
+  discount: 0.95
+  values: reward
+  states: closed open
+  actions: wait press
+  observations: dark lit
+  start: 1 0
+  T: wait
+  1 0
+  0.25 0.75
+  T: press
+  0.25 0.75
+  0 1
+  O: *
+  0.875 0.125
+  0.125 0.875
+  R: * : * : * : lit 1
+
+# A static network with the same indicator and a different prior.
+entrance.bif: |
+  network Entrance { }
+  variable Door { type discrete [2] { closed, open }; }
+  variable Light { type discrete [2] { dark, lit }; }
+  probability (Door) { table 0.25, 0.75; }
+  probability (Light | Door) {
+    (closed) 0.875, 0.125;
+    (open) 0.125, 0.875;
+  }
+
+# A separate toy rating scale assigns likelihoods of 0.25 and 0.75.
+indicator.ach.json: |
+  {
+    "ach_matrix":"1", "title":"Indicator", "rating_scale":"ach3",
+    "hypotheses":[{"id":"closed","prior":0.5},{"id":"open","prior":0.5}],
+    "evidence":[{"id":"lit","observed":"present","ratings":{"closed":"I","open":"C"}}]
+  }
+
+# Decide whether to press the button using a single reading.
+button.dmn: |
+  <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+      id="button" name="Button" namespace="urn:example:button">
+    <inputData id="light" name="Light"><variable name="Light" typeRef="string"/></inputData>
+    <decision id="select" name="Select">
+      <variable name="Select" typeRef="string"/>
+      <informationRequirement><requiredInput href="#light"/></informationRequirement>
+      <decisionTable id="rules" hitPolicy="UNIQUE">
+        <input>
+          <inputExpression typeRef="string"><text>Light</text></inputExpression>
+          <inputValues><text>"dark", "lit"</text></inputValues>
+        </input>
+        <output name="Select" typeRef="string">
+          <outputValues><text>"press", "wait"</text></outputValues>
+        </output>
+        <rule>
+          <inputEntry><text>"dark"</text></inputEntry>
+          <outputEntry><text>"press"</text></outputEntry>
+        </rule>
+        <rule>
+          <inputEntry><text>"lit"</text></inputEntry>
+          <outputEntry><text>"wait"</text></outputEntry>
+        </rule>
+      </decisionTable>
+    </decision>
+  </definitions>
+
+# An abstract CWL operation has ports and no implementation.
+label.cwl: |
+  cwlVersion: v1.2
+  class: Workflow
+  inputs:
+    sample: string
+  outputs:
+    label: {type: string, outputSource: annotate/result}
+  steps:
+    annotate:
+      in: {reading: sample}
+      out: [result]
+      run:
+        class: Operation
+        inputs: {reading: string}
+        outputs: {result: string}
+
+# Process structure
+packing.cmmn: |
+  <definitions xmlns="http://www.omg.org/spec/CMMN/20151109/MODEL"
+      id="packing" targetNamespace="urn:example:packing">
+    <case id="parcel" name="Parcel">
+      <casePlanModel id="plan" name="Packing">
+        <planItem id="step" definitionRef="pack"/>
+        <planItem id="done" definitionRef="ready"><entryCriterion sentryRef="finished"/></planItem>
+        <sentry id="finished">
+          <planItemOnPart sourceRef="step"><standardEvent>complete</standardEvent></planItemOnPart>
+        </sentry>
+        <humanTask id="pack" name="Pack"/>
+        <milestone id="ready" name="Ready"/>
+      </casePlanModel>
+    </case>
+  </definitions>
+
+packing.yawl: |
+  <specificationSet xmlns="http://www.yawlfoundation.org/yawlschema"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0">
+    <specification uri="urn:example:packing">
+      <decomposition id="Packing" isRootNet="true" xsi:type="NetFactsType">
+        <processControlElements>
+          <inputCondition id="start"><flowsInto><nextElementRef id="pack"/></flowsInto></inputCondition>
+          <task id="pack">
+            <name>Pack</name>
+            <flowsInto><nextElementRef id="ready"/></flowsInto>
+            <join code="xor"/><split code="and"/>
+            <decomposesTo id="PackTask"/>
+          </task>
+          <outputCondition id="ready"/>
+        </processControlElements>
+      </decomposition>
+      <decomposition id="PackTask" xsi:type="WebServiceGatewayFactsType"/>
+    </specification>
+  </specificationSet>
+
+flags.pnml: |
+  <pnml xmlns="http://www.pnml.org/version-2009/grammar/pnml">
+    <net id="flags" type="http://www.pnml.org/version-2009/grammar/symmetricnet">
+      <declaration><structure><declarations>
+        <variabledecl id="flag" name="flag"><bool/></variabledecl>
+      </declarations></structure></declaration>
+      <page id="main">
+        <place id="waiting">
+          <type><structure><bool/></structure></type>
+          <hlinitialMarking><structure><all><subterm><bool/></subterm></all></structure></hlinitialMarking>
+        </place>
+        <place id="ready"><type><structure><bool/></structure></type></place>
+        <transition id="move"><name><text>Move</text></name></transition>
+        <arc id="take" source="waiting" target="move">
+          <hlinscription><structure><variable refvariable="flag"/></structure></hlinscription>
+        </arc>
+        <arc id="put" source="move" target="ready">
+          <hlinscription><structure><variable refvariable="flag"/></structure></hlinscription>
+        </arc>
+      </page>
+    </net>
+  </pnml>
+
+door.xmi: |
+  <uml:StateMachine xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML"
+      xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmi:id="door" name="Door">
+    <region xmi:id="body">
+      <subvertex xmi:type="uml:Pseudostate" xmi:id="start" kind="initial"/>
+      <subvertex xmi:type="uml:State" xmi:id="closed" name="Closed"/>
+      <subvertex xmi:type="uml:State" xmi:id="open" name="Open"/>
+      <transition xmi:id="initial" source="start" target="closed"/>
+      <transition xmi:id="t1" source="closed" target="open"><trigger name="press"/></transition>
+      <transition xmi:id="t2" source="open" target="closed"><trigger name="close"/></transition>
+    </region>
+  </uml:StateMachine>
+
+# Systems
+door.aadl: |
+  package Entry
+  public
+    system Door
+      features
+        press: in event port;
+        close: in event port;
+      modes
+        Closed: initial mode;
+        Open: mode;
+        Closed -[press]-> Open;
+        Open -[close]-> Closed;
+    end Door;
+  end Entry;
+
+door.capella: |
+  <capellamodeller:Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:capellamodeller="http://www.polarsys.org/capella/core/modeller/6.0.0"
+      xmlns:capellacommon="http://www.polarsys.org/capella/core/common/6.0.0"
+      id="entry" name="Entry">
+    <ownedStateMachines xsi:type="capellacommon:StateMachine" id="door" name="Door">
+      <ownedRegions id="body">
+        <ownedStates xsi:type="capellacommon:InitialPseudoState" id="start"/>
+        <ownedStates xsi:type="capellacommon:State" id="closed" name="Closed"/>
+        <ownedStates xsi:type="capellacommon:State" id="open" name="Open"/>
+        <ownedTransitions xsi:type="capellacommon:StateTransition" id="initial"
+            source="#start" target="#closed"/>
+        <ownedTransitions xsi:type="capellacommon:StateTransition" id="t1"
+            source="#closed" target="#open" triggerDescription="press"/>
+        <ownedTransitions xsi:type="capellacommon:StateTransition" id="t2"
+            source="#open" target="#closed" triggerDescription="close"/>
+      </ownedRegions>
+    </ownedStateMachines>
+  </capellamodeller:Project>
+
+indicator.aas.json: |
+  {
+    "submodels": [{
+      "modelType": "Submodel", "id": "urn:example:indicator", "idShort": "Indicator",
+      "submodelElements": [
+        {"modelType": "Property", "idShort": "Lit", "valueType": "xs:boolean", "value": "true"},
+        {"modelType": "Property", "idShort": "Count", "valueType": "xs:int", "value": "2"}
+      ]
+    }]
+  }
+
+indicator.dtdl.json: |
+  {
+    "@context": "dtmi:dtdl:context;3", "@id": "dtmi:example:Indicator;1", "@type": "Interface",
+    "contents": [
+      {"@type": "Telemetry", "name": "lit", "schema": "boolean"},
+      {"@type": "Property", "name": "enabled", "schema": "boolean", "writable": true}
+    ]
+  }
+
+indicator.nodeset.xml: |
+  <UANodeSet xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd"
+      xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd">
+    <NamespaceUris><Uri>urn:example:indicator</Uri></NamespaceUris>
+    <UAObject NodeId="ns=1;i=1" BrowseName="1:Indicator">
+      <DisplayName>Indicator</DisplayName>
+      <References>
+        <Reference ReferenceType="i=35" IsForward="false">i=85</Reference>
+        <Reference ReferenceType="i=40">i=58</Reference>
+      </References>
+    </UAObject>
+    <UAVariable NodeId="ns=1;i=2" BrowseName="1:Lit" DataType="i=1" ValueRank="-1">
+      <DisplayName>Lit</DisplayName>
+      <References>
+        <Reference ReferenceType="i=47" IsForward="false">ns=1;i=1</Reference>
+        <Reference ReferenceType="i=40">i=63</Reference>
+      </References>
+      <Value><uax:Boolean>true</uax:Boolean></Value>
+    </UAVariable>
+  </UANodeSet>
+
+indicator.ssd: |
+  <SystemStructureDescription xmlns="http://ssp-standard.org/SSP1/SystemStructureDescription"
+      xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon"
+      version="2.0" name="Indicator">
+    <System name="Light">
+      <Connectors>
+        <Connector name="signal" kind="input"><ssc:Boolean/></Connector>
+        <Connector name="lit" kind="output"><ssc:Boolean/></Connector>
+      </Connectors>
+      <Connections><Connection startConnector="signal" endConnector="lit"/></Connections>
+    </System>
+  </SystemStructureDescription>
+
+indicator.elements.json: |
+  [
+    {"@id":"entry", "@type":"Package", "name":"Entry"},
+    {"@id":"panel", "@type":"PartDefinition", "name":"Panel", "owner":{"@id":"entry"}},
+    {"@id":"lamp", "@type":"PartUsage", "name":"Lamp", "owner":{"@id":"panel"}},
+    {"@id":"wire", "@type":"PortUsage", "name":"Signal", "owner":{"@id":"lamp"}, "direction":"in"}
+  ]
+
+# Static descriptions. No agent, service, robot or experiment runs.
+door.asl: |
+  door(closed).
+  !enter.
+  +!enter : door(closed) <- press; -+door(open).
+  +!enter : door(open) <- wait.
+
+indicator.asyncapi.json: |
+  {
+    "asyncapi": "3.0.0", "info": {"title":"Entry", "version":"1.0.0"},
+    "channels": {
+      "lamp": {"address":"lamp", "messages":{"state":{
+        "payload":{"type":"object","properties":{"light":{"enum":["dark","lit"],"type":"string"}}}
+      }}}
+    },
+    "operations":{"readLight":{"action":"receive","channel":{"$ref":"#/channels/lamp"}}}
+  }
+
+indicator.openapi.json: |
+  {
+    "openapi": "3.0.3", "info": {"title":"Entry", "version":"1.0.0"},
+    "paths": {
+      "/indicator": {
+        "get": {"operationId":"readLight", "responses":{"200":{"description":"Light level"}}}
+      }
+    }
+  }
+
+indicator.tools.json: |
+  [
+    {"name":"read_light", "description":"Read an indicator",
+     "annotations":{"readOnlyHint":true}, "inputSchema":{"type":"object","properties":{}}}
+  ]
+
+indicator.ros.yaml: |
+  node_name: display
+  ros_distro: jazzy
+  simulation_only: true
+  subscribed_topics:
+    - topic: /indicator
+      msg_type: std_msgs/msg/Bool
+      factor: lit
+      domain: {type: categorical, labels: [dark, lit]}
+
+door.urdf: |
+  <robot name="Door">
+    <link name="frame"/><link name="panel"/>
+    <joint name="hinge" type="revolute">
+      <parent link="frame"/><child link="panel"/>
+      <axis xyz="0 0 1"/><limit lower="0" upper="1.57" effort="1" velocity="1"/>
+    </joint>
+  </robot>
+
+entry.ttl: |
+  @prefix owl: <http://www.w3.org/2002/07/owl#> .
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+  @prefix ex: <urn:example:> .
+  ex:Entry a owl:Ontology .
+  ex:Signal a owl:Class ; rdfs:label "Signal" .
+  ex:Light a owl:Class ; rdfs:label "Light" ; rdfs:subClassOf ex:Signal .
+
+lights.timeline.json: |
+  [
+    {"type":"html-keyboard-response","stimulus":"Red","choices":["r","b"]},
+    {"type":"html-keyboard-response","stimulus":"Blue","choices":["r","b"]}
+  ]
+
+lights.psyexp: |
+  <PsychoPy2experiment version="2026.2.5">
+    <Settings/>
+    <Routines>
+      <Routine name="cue">
+        <TextComponent name="light"><Param name="text" val="Red" valType="str"/></TextComponent>
+      </Routine>
+      <Routine name="choose">
+        <KeyboardComponent name="choice">
+          <Param name="allowedKeys" val="['r','b']" valType="list"/>
+        </KeyboardComponent>
+      </Routine>
+    </Routines>
+    <Flow><Routine name="cue"/><Routine name="choose"/></Flow>
+  </PsychoPy2experiment>
+
+lights_events.json: |
+  {
+    "trial_type": {
+      "Levels": {"red":"Red light","blue":"Blue light"},
+      "HED": {"red":"Visual-presentation, Red","blue":"Visual-presentation, Blue"}
+    }
+  }
+
+relay.nml: |
+  <neuroml xmlns="http://www.neuroml.org/schema/neuroml2" id="Relay">
+    <network id="Pair">
+      <population id="source" size="1" component="unit"/>
+      <population id="target" size="1" component="unit"/>
+      <projection id="link" presynapticPopulation="source" postsynapticPopulation="target"
+          synapse="pulse">
+        <connection id="0" preCellId="../source/0/unit" postCellId="../target/0/unit"/>
+      </projection>
+    </network>
+  </neuroml>
+
+# Synthetic events and observations. No measurements from people or devices.
+packing.csv: |
+  PROC_INST_ID_,ACT_ID_,ACT_NAME_,ACT_TYPE_,START_TIME_,END_TIME_
+  box,wrap,Wrap,userTask,2026-01-01T09:00:00Z,2026-01-01T09:01:00Z
+  box,post,Post,userTask,2026-01-01T09:01:00Z,2026-01-01T09:02:00Z
+
+packing.xes: |
+  <log xmlns="http://www.xes-standard.org/" xes.version="1.0">
+    <trace>
+      <string key="concept:name" value="box"/>
+      <event>
+        <string key="concept:name" value="Wrap"/>
+        <date key="time:timestamp" value="2026-01-01T09:01:00Z"/>
+      </event>
+      <event>
+        <string key="concept:name" value="Post"/>
+        <date key="time:timestamp" value="2026-01-01T09:02:00Z"/>
+      </event>
+    </trace>
+  </log>
+
+packing.ocel.json: |
+  {
+    "objectTypes":[{"name":"Parcel","attributes":[]}],
+    "eventTypes":[{"name":"Wrap","attributes":[]},{"name":"Post","attributes":[]}],
+    "objects":[{"id":"box","type":"Parcel","attributes":[],"relationships":[]}],
+    "events":[
+      {"id":"one","type":"Wrap","time":"2026-01-01T09:01:00Z","attributes":[],
+       "relationships":[{"objectId":"box","qualifier":"item"}]},
+      {"id":"two","type":"Post","time":"2026-01-01T09:02:00Z","attributes":[],
+       "relationships":[{"objectId":"box","qualifier":"item"}]}
+    ]
+  }
+
+sub-01_task-lights_events.tsv: |
+  onset	duration	trial_type
+  0	1	red
+  2	1	blue
+
+indicator.jsonl: |
+  {"source":"lamp","time":"2026-01-01T09:00:00Z","factor":"lit","index":0}
+  {"source":"lamp","time":"2026-01-01T09:01:00Z","factor":"lit","index":1}
+
+indicator.fhir.json: |
+  {
+    "resourceType":"Observation", "status":"final",
+    "code":{"coding":[{"system":"urn:example:lamp","code":"lit"}]},
+    "effectiveDateTime":"2026-01-01T09:01:00Z", "valueBoolean":true
+  }
+
+datapackage.json: |
+  {
+    "name":"indicator",
+    "resources":[{
+      "name":"readings",
+      "schema":{"fields":[{"name":"time","type":"datetime"},{"name":"lit","type":"boolean"}]},
+      "data":[["time","lit"],["2026-01-01T09:00:00Z",false],["2026-01-01T09:01:00Z",true]]
+    }]
+  }
+
+indicator.om: |
+  # TYPE light_level gauge
+  light_level{panel="entry"} 2 1767258000
+  light_level{panel="entry"} 8 1767258060
+  # EOF
+
+indicator.sosa.ttl: |
+  @prefix sosa: <http://www.w3.org/ns/sosa/> .
+  @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+  @prefix ex: <urn:example:> .
+  ex:first a sosa:Observation ; sosa:observedProperty ex:level ;
+    sosa:hasSimpleResult 2 ; sosa:resultTime "2026-01-01T09:00:00Z"^^xsd:dateTime .
+  ex:second a sosa:Observation ; sosa:observedProperty ex:level ;
+    sosa:hasSimpleResult 8 ; sosa:resultTime "2026-01-01T09:01:00Z"^^xsd:dateTime .
+
+indicator.sta.json: |
+  {
+    "@iot.id":1,"name":"Level","description":"Entry light level",
+    "Observations":[
+      {"@iot.id":2,"phenomenonTime":"2026-01-01T09:00:00Z","result":2},
+      {"@iot.id":3,"phenomenonTime":"2026-01-01T09:01:00Z","result":8}
+    ]
+  }
+
+packing.otlp.json: |
+  {
+    "resourceSpans":[{"scopeSpans":[{"spans":[{
+      "traceId":"00000000000000000000000000000001","spanId":"0000000000000002","name":"Wrap",
+      "startTimeUnixNano":"1767258000000000000","endTimeUnixNano":"1767258060000000000",
+      "status":{"code":1}
+    }]}]}]
+  }
+
+lesson.xapi.json: |
+  {
+    "actor":{"account":{"homePage":"https://example.org","name":"fictional-learner"}},
+    "verb":{"id":"https://example.org/verbs/finished"},
+    "object":{"id":"https://example.org/activities/lights"},
+    "result":{"completion":true},"timestamp":"2026-01-01T09:01:00Z"
+  }
+
+marker.geojson: |
+  {
+    "type":"Feature","id":"marker",
+    "geometry":{"type":"Point","coordinates":[0.25,0.75]},
+    "properties":{"time":"2026-01-01T09:01:00Z"}
+  }
+
+# A local Darwin Core archive with one present and one absent occurrence.
+meta.xml: |
+  <archive xmlns="http://rs.tdwg.org/dwc/text/">
+    <core rowType="http://rs.tdwg.org/dwc/terms/Occurrence"
+        fieldsTerminatedBy="," ignoreHeaderLines="1">
+      <files><location>occurrences.csv</location></files>
+      <id index="0"/>
+      <field index="0" term="http://rs.tdwg.org/dwc/terms/occurrenceID"/>
+      <field index="1" term="http://rs.tdwg.org/dwc/terms/eventDate"/>
+      <field index="2" term="http://rs.tdwg.org/dwc/terms/decimalLatitude"/>
+      <field index="3" term="http://rs.tdwg.org/dwc/terms/decimalLongitude"/>
+      <field index="4" term="http://rs.tdwg.org/dwc/terms/occurrenceStatus"/>
+    </core>
+  </archive>
+
+occurrences.csv: |
+  occurrenceID,eventDate,decimalLatitude,decimalLongitude,occurrenceStatus
+  example-a,2026-01-01,0.75,0.25,present
+  example-b,2026-01-02,0.25,0.75,absent
