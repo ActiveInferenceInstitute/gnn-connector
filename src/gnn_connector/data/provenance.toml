@@ -1,0 +1,268 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+
+# File origins for Connector data and the examples used to measure conversions.
+# Keep the existing notices and terms with the files. This index describes their
+# origins only. SHA-256 values identify the local bytes, including any adaptation.
+#
+# Package paths start in gnn_connector/data (src/gnn_connector/data in source).
+# Companion files carry the upstream terms, credits or detailed source locations.
+# The scope includes schemas, catalogs, calibration and mapping tables, trust
+# profiles and the TAPAAL pin. Connector manifests, code and roadmap metadata
+# are outside the index. See the source REUSE.toml for file licensing.
+
+[package.frictionless]
+kind = "vendored"
+origin = """
+Frictionless Data contributors. The Data Package v2.0 profile matches
+profiles/target/2.0/datapackage.json at the revision below. The distribution includes
+LICENSES/Unlicense.txt."""
+sources = [
+    "https://raw.githubusercontent.com/frictionlessdata/datapackage/0a00d02ac9d5e5e5d84d2d45734a220b86cad2ab/profiles/target/2.0/datapackage.json",
+]
+sha256."schemas/frictionless.datapackage-2.0.schema.json" = "a9ef0fc168b3402ae7aa7d22bbcb798e0db6b639e7ee15ff4aa177463cea7112"
+
+[package.asyncapi]
+kind = "vendored"
+origin = "AsyncAPI Initiative, AsyncAPI 3.0.0 document schema with protocol bindings."
+companion_sha256."vendor/asyncapi/LICENSE" = "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+companion_sha256."vendor/asyncapi/NOTICE" = "4f0425a69113106423aa95eded6c30811cb65898743b8da6dedf5b331e23a599"
+companion_sha256."vendor/asyncapi/README.md" = "c7eb2c5db0f7c9a21847d47cc365347969e46759dcfd89a8604254919324b8e1"
+sha256."vendor/asyncapi/asyncapi-3.0.0.json" = "acefdddecb7909e2e6335f49b5acf222cf6170e303e51ab7824123981d7adfa0"
+
+[package.c2sim]
+kind = "vendored"
+origin = "OpenC2SIM Project, C2SIM 1.1 schema with the SMX and LOX extensions."
+companion_sha256."vendor/c2sim/LICENSE" = "55e56914bb1af04c9e65867cd8fecdebab01d9c69a8736bdaa5b062ab07258b0"
+companion_sha256."vendor/c2sim/README.md" = "a1a7492c53eabee2882f4df93c51de827968e6e747e28eaf70f3ee850c10a836"
+sha256."vendor/c2sim/C2SIM_SMX_LOX.xsd" = "df9e89a3cc84ffe7784d62e89da24c6ca3cf3426473242dd69eb8d839fee32ed"
+
+[package.hed]
+kind = "vendored"
+origin = "HED Contributors, HED 8.5.0 standard schema."
+companion_sha256."vendor/hed/LICENSE" = "a7105f6fc2f9a06999b91469e917326a3a6fcd459f7a915b6132396d0d356ab0"
+companion_sha256."vendor/hed/README.md" = "c9477e2705c35df5898b03c72b92b1a08d5d42dbdb399d25771858692621c6e7"
+sha256."vendor/hed/HED8.5.0.xml" = "dc555fdd760b4a9704057d957a95a33ff819c5f018f9ca4f677cd6da5b14bd68"
+
+[package.mcp]
+kind = "vendored"
+origin = "Model Context Protocol contributors, protocol schema dated 2026-07-28."
+companion_sha256."vendor/mcp/LICENSE" = "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
+companion_sha256."vendor/mcp/README.md" = "c4e6520d63a0816de14099159a6547f1dbd1d117f06a6f4dca83ac981fdf9b82"
+sha256."vendor/mcp/schema-2026-07-28.json" = "2e3a8972df2154523045cd33e388f8856b3505cbcd7d38d048f3cd3cf6c5d937"
+
+[package.openapi]
+kind = "vendored"
+origin = "OpenAPI Initiative, OpenAPI 3.0 and 3.1 validation schemas from 3.1.0-schemas."
+companion_sha256."vendor/openapi/LICENSE" = "4948367c65e1ce06690e2cadc6e86fce1a6a6db55ef874ce4b78c0f472ce5f13"
+companion_sha256."vendor/openapi/README.md" = "47d293baff3eb8a20cc0ce309f59dbe892395f5bfead6811daa6828dfd2966b7"
+sha256."vendor/openapi/schema-3.0.json" = "7a0db7311a69d8b7f2505f59c5d4cbb58539a0961df0c05724a07538014822cf"
+sha256."vendor/openapi/schema-3.1.json" = "da01ba28852cac0de53893797cb8d1942bc3b05084f526dcc216717dec314ed0"
+
+[package.petab]
+kind = "vendored"
+origin = "Data-driven Computational Modelling, PEtab version 1 problem schema."
+companion_sha256."vendor/petab/LICENSE" = "e5978b5329b39170ad8f9ffcbe9970bd7dd0aa481bdd0e36d45aa82218941e75"
+companion_sha256."vendor/petab/README.md" = "730b7541fe360c32ac1c6488c96a9000363e1b09a678d197d2a42f3416a58c61"
+sha256."vendor/petab/petab_schema_v1.yaml" = "2d68eb1252a5a496204a9c1fdd936d6a7229582a1d0c838a7f71cb59d7103a25"
+
+[package.sbgn]
+kind = "vendored"
+origin = "LibSBGN community, SBGN-ML 0.3 schema."
+companion_sha256."vendor/sbgn/LICENSE.txt" = "17a4c744869c367c317ef592fde3b144628fe9e19d576f26e909f38a3c675e38"
+companion_sha256."vendor/sbgn/README.md" = "81189429adb54281cb3427242d51bdc6ba68d0267824eccaca0ef7c167791ff0"
+sha256."vendor/sbgn/SBGN.xsd" = "a83a27042e7319a902c1eeb83fe79656e2ca3eeac73f241a8460c1a10dc16517"
+
+[package.stix]
+kind = "vendored"
+origin = """
+OASIS Open, CTI STIX 2.1 JSON schemas. Under schemas/stix2.1 the paths below follow the
+upstream schemas directory at the revision recorded in the companion README."""
+companion_sha256."schemas/stix2.1/LICENSE" = "6a23b2cdf8fc03e855944a1edcce357100c4fa5d14cb0274bab1aaf85f4c44a5"
+companion_sha256."schemas/stix2.1/README.md" = "6a3c6ac8ec7e9164e521a51ae6833c145671a968065def884131a62a9fa28aea"
+sha256."schemas/stix2.1/common/binary.json" = "18d0faef9f42579d5c7f337659ae6f72334029209035c05f21583ae2be17bf25"
+sha256."schemas/stix2.1/common/bundle.json" = "49cc034e8bb0d59ae01f902ad76c3009c996bf3149cfbfcec249c14629d8a494"
+sha256."schemas/stix2.1/common/core.json" = "e8562aa1dd674249c33a640d1d972183256e491b9af81eaa78d102da1c473ffb"
+sha256."schemas/stix2.1/common/cyber-observable-core.json" = "3196a7124b2f77be48bce4552b9cd9dc826bab642e0dfd5b7663f28a37eca0e0"
+sha256."schemas/stix2.1/common/dictionary.json" = "4984a232a664bd54d2fb99a49c052a38da2ce90e43995a007a9e5fa8d208c116"
+sha256."schemas/stix2.1/common/extension-definition.json" = "07fc8d42b40f7079d95718468470c1c23dba7659494b1e149a8eeefff1766c39"
+sha256."schemas/stix2.1/common/extension.json" = "e4537cf608b709597ede2ad39027defa979df9ad79666b15643d625ac260f15d"
+sha256."schemas/stix2.1/common/external-reference.json" = "ade5360f0e7b0863ad933d34a54802e7ac9e85d1e0db53cf449e43465ba81127"
+sha256."schemas/stix2.1/common/granular-marking.json" = "24c51ff9d99f1902b156e6e04e360e23ea01cded49d07a83fca709cef26884c0"
+sha256."schemas/stix2.1/common/hashes-type.json" = "6493e13b08fbf0ced26e956166e03ab37011ae1bb2c26d80a449ea7c81155c50"
+sha256."schemas/stix2.1/common/hex.json" = "d079f4141f68615424756bd74d16b4a47b9a7388dd836845849595db6e59f253"
+sha256."schemas/stix2.1/common/identifier.json" = "662be3c490c8f3b2aa82100d1dc41ec1acf93c04d099c857cc2f88217d688524"
+sha256."schemas/stix2.1/common/kill-chain-phase.json" = "0ed76e8debb9eb358938e7454953e9fe28865b7941cabbbbf0d134fe7c7a2d7f"
+sha256."schemas/stix2.1/common/language-content.json" = "325b864ce11ec020c6a50d343124cb14d4f08477ddb20088be4b7a25e4179128"
+sha256."schemas/stix2.1/common/marking-definition.json" = "8259e1185380600436986164c401af2ac0d02e7e445957982cb4fd784b1f4f39"
+sha256."schemas/stix2.1/common/properties.json" = "ccb1920b6d2c9a80856d36e870163b3b298cf9c3ca42742f3f63dfbc87295754"
+sha256."schemas/stix2.1/common/timestamp.json" = "e816ad77e8f46b66aaaacac6b7f5f14dcd9d320c01d992455a7958481337d4d9"
+sha256."schemas/stix2.1/common/url-regex.json" = "88a22341762c7b039a1ce349d808a1ed4e0b560af11dbc911532eeb580026115"
+sha256."schemas/stix2.1/observables/artifact.json" = "95b85955aa4fcc118d09f43cb8ee7ccbf19abe63c05d60ca664cfdde10c84db0"
+sha256."schemas/stix2.1/observables/autonomous-system.json" = "bca1d23f58f4dd338afb6c0a0f3d5d6f1e148e1b1471edadb917841d7ba0b98c"
+sha256."schemas/stix2.1/observables/directory.json" = "e2860b91eb26fbdc5868a5d18cfce63af278607b684199e9f18e26cba6cfcdec"
+sha256."schemas/stix2.1/observables/domain-name.json" = "b55ee99bb81a7761f87491bb9b99e6ef50d5fd60086b3371edcf69f1a0108a3d"
+sha256."schemas/stix2.1/observables/email-addr.json" = "8611e65a9be3d67a30150083cd4e7e60f910d316d71680023fa613417d811587"
+sha256."schemas/stix2.1/observables/email-message.json" = "ee56f712c0552fa0750b5e510a89fbdbd11dec15379eacb37a4dd541731dd228"
+sha256."schemas/stix2.1/observables/file.json" = "46fa0ace60a632600d85cb92c69970f3d1219f0d41b1bf1f767e3cc804bc8834"
+sha256."schemas/stix2.1/observables/ipv4-addr.json" = "b49b75c2b47497b71329e7c2162205504daed7a85e411b501f94ec03709f5355"
+sha256."schemas/stix2.1/observables/ipv6-addr.json" = "927d9947761fcb88c9c38529c2ff7b9118047070306db9242cc79952062e6a18"
+sha256."schemas/stix2.1/observables/mac-addr.json" = "3b7a9b12f1417351b309ea70c8288023d165977672a59c24e7f4b438e2512079"
+sha256."schemas/stix2.1/observables/mutex.json" = "f798fd910c8d7f7c42b10a853db7fdc24318f5a45563715d8414ff2ae06b46b6"
+sha256."schemas/stix2.1/observables/network-traffic.json" = "23d2d00e1a79b7a8e29ae6f5c1c67ac59cc6520a711b6cb9cd5af9c649c0c49a"
+sha256."schemas/stix2.1/observables/process.json" = "b215ea31a2b51329f9fa5ccabdf43f6b0ca2043f6cbb83705b3a48a20da68f39"
+sha256."schemas/stix2.1/observables/software.json" = "63faf92104ffae8e63bbac86beb48803932bdfe5509e14af212f487c2ed03a99"
+sha256."schemas/stix2.1/observables/url.json" = "668c7f14ace177984fc9eaed514e1583ddb3c77133f1427e324ad060f05483d2"
+sha256."schemas/stix2.1/observables/user-account.json" = "d51b4e7cb2abba5980eff2e0cee32b34434a40df8d790e9d1cc8d809c100727d"
+sha256."schemas/stix2.1/observables/windows-registry-key.json" = "b86625b39f87766de9895471c9292cc79ec4fe2ab4f11443a94b72d999c3e3ec"
+sha256."schemas/stix2.1/observables/x509-certificate.json" = "c0d0239b2f355325c4557902b0766f68e9e9c41f0c53ac723b24ec852a268369"
+sha256."schemas/stix2.1/sdos/attack-pattern.json" = "bf4c0263387b2295523342d3d91775e869a7c820b7701236a19040cae391e025"
+sha256."schemas/stix2.1/sdos/campaign.json" = "8dd7f13eb44f1da74503c6c4ec1e59309457c711034ce51831b843bc617b0244"
+sha256."schemas/stix2.1/sdos/course-of-action.json" = "56fd137d6d9e4bcfe56d7c98acc05a79957db924381ee40680d2e621274079c5"
+sha256."schemas/stix2.1/sdos/grouping.json" = "4c268d9de42161af4aa910cf92d3e1c2cb45f1657820c94fc356aedbb7d7e42c"
+sha256."schemas/stix2.1/sdos/identity.json" = "c41996dd4c6467465f89bddc3b1c85f64bd70bce8606976a9e40ab19f89831dd"
+sha256."schemas/stix2.1/sdos/incident.json" = "4f6d2bcec1502acd7dc19d7ecd4444f92f15c450f5c8b1da7d1ed2b13601e829"
+sha256."schemas/stix2.1/sdos/indicator.json" = "735fe21394518bf1049696d5641fceee8882d6817f6db3eaf76a1e4627802dc8"
+sha256."schemas/stix2.1/sdos/infrastructure.json" = "8ac849f0b836ee40df028c2ea24aadf651b4b671469dc8383f0ca369b74a3d45"
+sha256."schemas/stix2.1/sdos/intrusion-set.json" = "11abaad61fe257c460cb4ede79f0ec41a0bb2abc90642edf30c4017ac315686d"
+sha256."schemas/stix2.1/sdos/location.json" = "80159b36d982830423843a5de0f83eff71b5eb80ffeacbb88eee754f551640b7"
+sha256."schemas/stix2.1/sdos/malware-analysis.json" = "c8798dca35b927ef289beca8ec38cde3195a9540b3c390e678b397274ba794fa"
+sha256."schemas/stix2.1/sdos/malware.json" = "364f9bf463862938d0f2a10c2355f4e186b2235358499d88133c2f9e63f140e6"
+sha256."schemas/stix2.1/sdos/note.json" = "8c5dd42b66f78a8d1a25a022d3d35a0a36980a9b78b7d6bc90104df1201290bc"
+sha256."schemas/stix2.1/sdos/observed-data.json" = "4e69375e7e3e34910f12173d35abb9cb528ebed963f9e90642e39d8833509573"
+sha256."schemas/stix2.1/sdos/opinion.json" = "b4e62015f5aaef4798a949953600493d89f213999dc0e0818344dbdcd0c5ea21"
+sha256."schemas/stix2.1/sdos/report.json" = "b231cbd1b57bb528ca3f01dc925fb012653c149436be44d24d6946cffe3beaf3"
+sha256."schemas/stix2.1/sdos/threat-actor.json" = "8e790da27810d6fdc20c7d8612c352a5a417e88f8cce7c572c70678f072c5490"
+sha256."schemas/stix2.1/sdos/tool.json" = "c557d058218414b9355ddddddb507e4c60cd2859fee9b94a3a7734213374579e"
+sha256."schemas/stix2.1/sdos/vulnerability.json" = "13fbd3d0b01a932bda713b81ee2922d1d6e65e6e539e7391625c9a2faa764d88"
+sha256."schemas/stix2.1/sros/relationship.json" = "f70c0124084e8d22fc25998e4cae12c19dc96093a152bd93967aa2c7abe84cfc"
+sha256."schemas/stix2.1/sros/sighting.json" = "7f54f7af80917093f4ef8dea98095509d36f8b9012ace538d8f4a888336546a7"
+
+[package.bpl]
+kind = "catalog"
+origin = """
+BPL authors. Connector's intent catalog derives from BPL 2.4.0. Its upstream block
+identifies the repository, commit and grammar digest."""
+companion_sha256."catalogs/BPL-LICENSE.txt" = "97ff1482715569d3a4fa501c1d84a04733f5d9074c425a9ce83191f97c17fb63"
+sha256."catalogs/bpl.intents.yaml" = "849520e62d978c27f809f2af2e1e8a9a6674d18e1823898b8f0434e18365095b"
+
+[package.ocsf]
+kind = "catalog"
+origin = """
+OCSF a Series of LF Projects, LLC. The OCSF 1.10.0 catalog derives from the upstream events,
+categories, dictionary and profiles. Its source and commit fields identify the input."""
+companion_sha256."catalogs/OCSF-NOTICE.txt" = "990c6fa8d244c2334708b526d923cee8b4853a26fdd2c4f310e39d7c51fc4347"
+sha256."catalogs/ocsf-1.10.0.json" = "4f17ff23d8eafc1e63c02a8e846e238739ad59c33f3f085f6c1c1fa1fae0e110"
+
+[package.jani]
+kind = "subset"
+origin = """
+Connector's structural subset for JANI version 1. The schema credits the JANI reader and
+writer in Momba 0.6.12 (Maximilian Köhl and Michaela Klauck, Saarland University) and the
+Quantitative Verification Benchmark Set (Hartmanns, Klauck, Parker, Quatmann and Ruijters).
+The citation identifies the collection as a whole, without a list of individual models."""
+sources = [
+    "https://pypi.org/pypi/momba/0.6.12/json",
+    "https://qcomp.org/benchmarks/",
+]
+sha256."schemas/jani-model.schema.json" = "6e480ba9bca800c996250ad5800516b6f4eb2812e4d28c2b3fe72e745d3d6f1c"
+
+[package.xstate]
+kind = "subset"
+origin = """
+Connector's JSON subset of StateNodeConfig, TransitionConfig and MachineConfig from xstate
+5.33.4. The npm package credits David Khourshid. Its type declarations are in
+dist/declarations/src/types.d.ts."""
+sources = [
+    "https://registry.npmjs.org/xstate/5.33.4",
+]
+sha256."schemas/xstate.machine.schema.json" = "f41c6cc9f1a29bdadd8673fb24f070eb7415407b3066ad1fed61f1d3831e1c5c"
+
+[package.ach]
+kind = "calibration"
+origin = """
+The table credits Richards J. Heuer Jr. and Randolph H. Pherson, Structured Analytic
+Techniques for Intelligence Analysis (2011), for the five-point scale. Connector supplies
+the likelihoods and inconsistency weights as modeling choices."""
+sha256."calibrations/ach.ratings.yaml" = "5b23a3e3922084d77fddf1b23eebe17425532a5af656a51be6bfad097cd5c5a2"
+
+[package.icd203]
+kind = "calibration"
+origin = """
+The terms and printed ranges follow the Office of the Director of National Intelligence, ICD
+203, Analytic Standards (2015), likelihood table on page 5 of the amended PDF. Connector
+uses short forms for terms with variants and defines its own rounding, endpoint rules and
+handling outside the printed ranges."""
+sources = [
+    "https://archive.dni.gov/files/documents/ICD/ICD-203.pdf",
+]
+sha256."calibrations/icd203.lexicon.yaml" = "4fa599f4c62181fac800e3d913a89fd68141865c2786681a8cbfc0aca6e642d4"
+
+[package.mappings]
+kind = "configuration"
+origin = "Active Inference Institute. Connector mapping rules for BPMN processes."
+sha256."mappings/bpmn.agentic.yaml" = "7031668f366b7b36c55e6d90ddb937994d4f7b90b5cfa5455da0705e6e546353"
+sha256."mappings/bpmn.reactive.yaml" = "a700f5def9e377a19d3f8aecc5c9f43799128d29bf9faf5efed53b8d9031bf67"
+sha256."mappings/bpmn.skeleton.yaml" = "ed3e821da9029343e09561ede5b7410eba8c9ca44755b761b99a36bdf6f591b1"
+
+[package.profiles]
+kind = "configuration"
+origin = """
+Active Inference Institute. Connector trust profiles specify local mapping and policy
+choices."""
+sha256."profiles/biodiversity.yaml" = "dafc8f333af2e6c66e3844384a85ff637f8b0389c42d37ea191abfadb8eddfde"
+sha256."profiles/default.yaml" = "1f668f99eb71fbabb6124e498e1a4641759fb80944ab4206431a7ee89c06d8b3"
+sha256."profiles/event_log.yaml" = "bfcb4017a4f0ed3dfdd4dd38a5f4a0b9d6005e871832c3186a8293224efc7965"
+sha256."profiles/glp.yaml" = "1dee3ce9382a9c58d721703f65bdf7fdfc7839c34f44899a12308cfb244b797a"
+sha256."profiles/task_events.yaml" = "50303a07ee20d5d2350c2d5348d18148a62e1053bbfa67e8651c4f7569d2310f"
+
+[package.tapaal]
+kind = "configuration"
+origin = """
+Active Inference Institute. Connector records distribution locations and executable digests
+for VerifyTAPN 1.3.3 from TAPAAL 4.0.4. The executable is supplied separately."""
+sha256."tools/tapaal-pin.json" = "39a58a32db843ff11926d35450ce789b9b08e8b055ba6342e4d43a9b8b14611a"
+
+# Source paths below start at the root of the Git download or Python source
+# distribution. The wheel carries this index but omits the examples and records.
+
+[examples.authored]
+origin = """
+Active Inference Institute examples and test inputs. The vehicle uses the style of the SysML
+v2 vehicle examples. The GraphML file is a project fixture."""
+sha256."examples/bpmn/order_to_cash.bpmn" = "1568eb26bbc42ea4036f5f23b9f1aa4c6ba16626b331a5cd560209af5017c851"
+sha256."examples/modelica/Tank.mo" = "772ff47baddc1c68d7680f0ce150a8af69d2c02d326890df79b6a0540b59937c"
+sha256."examples/models/two_armed_bandit.gnn.md" = "68fe93aee8a8585880f09d425cbe35eebea8b1065b92eb886cd7ae33c1033d32"
+sha256."examples/sysml/vehicle.sysml" = "fb28c003d874779dad501ce9b8fc02b6c9a3f15f2834002836f7034f87d82753"
+sha256."tests/corpus/gnn/desk_controls.gnn.md" = "9800a77087a7bf7a73c14c1fac143d38797c49626df1bf554d407325cc4ff270"
+sha256."tests/corpus/gnn/instrument_needles.gnn.md" = "b6dd3e31b92c36099d212e606f066371a2be729e9722d554b798f72698b2425a"
+sha256."tests/corpus/tools/networkx_style_lab.graphml" = "485d83abca9ae36cd599059e4363a5448c97db37e9a1a2963807546a0631c57a"
+sha256."tests/corpus/tools/parcel.pnml" = "99c69b87c9f1b00b6b52190a1ac37be3a18684cc24163f24cc9829811361599a"
+
+[examples.graphviz]
+origin = """
+Graphviz 2.43.0 formatted an Active Inference Institute graph. Connector uses the saved
+layout as input."""
+sha256."tests/corpus/tools/graphviz_appendix_e.dot" = "3b8b731738523d21cfd1d79f69aebc46f0bf0216ac61d452bb693957481347ee"
+
+# Connector's generated docs/gallery-evidence.json gives the SHA-256 of each
+# following record in retained_records. Producer names identify the measured
+# software. The records contain observations, and the VerifyTAPN transcript
+# also contains output text from the external program.
+[records]
+"examples/modelica/Tank.linearization.json" = """
+Connector measurements of Tank.mo with OpenModelica 1.27.2, including source and dump
+digests, linearization matrices and sampled values."""
+"tests/fixtures/tapaal/runs.json" = """
+VerifyTAPN 1.3.3 on Darwin-arm64. Connector recorded arguments, input hashes, exit codes,
+standard output and diagnostics for version, control, parcel and order queries. The
+executable digest identifies the entry in data/tools/tapaal-pin.json."""
+"docs/manuscript/evidence.json" = "Connector round trips of the DOT and GraphML fixtures and a refusal control."
+"docs/manuscript/reference-readers.json" = """
+Connector measurements of the vehicle with OMG SysML v2 Pilot kernel 0.63.1 and the
+GraphML to Cypher export with Neo4j Community 5.26.0."""
+"docs/manuscript/calendar-reader-dec15.json" = "Connector bandit exports with GNN at 65363ceda82a1ee5e048e307bef96078de625829."
+"docs/manuscript/calendar-reader-main.json" = "Connector bandit exports with GNN at 2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5."
+"docs/manuscript/calendar-reader-matrix.json" = "Connector bandit exports with GNN at 736e74491ccecaa41101e4b117582be36122f09c."
+"docs/manuscript/calendar-reader-sensing.json" = "Connector bandit exports with GNN at 7a50479c0f899f95022b224432092f01a789c354."
+"docs/manuscript/calendar-reader.json" = "Connector bandit exports with GNN at 52872d0d083730a2497264a4e739cd2d80c783ee."
