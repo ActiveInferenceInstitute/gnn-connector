@@ -166,6 +166,9 @@ def gallery(receipt: dict[str, Any]) -> str:
     lines = [
         "# Measured connector gallery",
         "",
+        "Browse the [connector gallery index](gallery-index.md) for the BPMN, SysML and "
+        "bandit examples, export checks, reference readers and unmeasured connectors.",
+        "",
         "The [Python API](api.md) imports each fixture, exports it in the same format and "
         "imports the result again. L1 compares graph structure. A passing comparison can "
         "still lose layout information.",

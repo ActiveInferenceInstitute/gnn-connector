@@ -7,6 +7,7 @@
 - [Choose a connector by direction, fidelity and format](connectors/README.md)
 - [Install the GNN reader and check the two-action model](../.github/GNN.md)
 - [Compare immediate and planned choices in two bandits](bandit.md)
+- [Find a connector, its measured examples and the limits of each check](gallery-index.md)
 - [Inspect the measured DOT and GraphML examples](gallery.md)
 
 ## Interpret the result
