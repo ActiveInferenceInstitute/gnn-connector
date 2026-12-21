@@ -14,7 +14,7 @@ After `./run.sh setup` in a checkout, use `./run.sh gallery --check` for native 
 
 With the package installed, run the [replay script](../scripts/connector_gallery.py) and [index generator](../scripts/gallery_index.py) from the extracted source distribution with `python scripts/connector_gallery.py --check`. In a wheel installation, `gnn-connector describe ID` shows the installed declaration.
 
-The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:1196b5525980c051ec3495ef47eac628486df4db4bc4c748c08761e340f0cc70`.
+The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:86ebdcfeb3012ac414fb87c9cd5e5097797fb5ef7d809ec49484e360f50298f7`.
 
 Run `./run.sh gallery --include-models` to inspect the actual models. Add `--gnn` to include JANI, the format comparisons and Stan files.
 
@@ -108,7 +108,7 @@ To complete the model, supply the following information.
 
 ## Local examples
 
-These 81 examples use [fictional inputs](../examples/gallery/inputs.yaml) and the order process. The [replay code](../scripts/gallery_examples.py) writes temporary files and calls the public API. No external service, device, solver or generated program runs. **Warning** marks a stage that returned `ok_with_warnings`. “No report” means the operation supplied no loss report.
+These 81 examples use [fictional inputs](../examples/gallery/inputs.yaml) and the order process. The [replay code](../scripts/gallery_examples.py) writes temporary files and calls the public API. No external service, device, solver or generated program runs. **Warning** marks a stage that returned `ok_with_warnings`. “None recorded” means the report lists no losses for that input and projection. It does not establish that the original file can be reconstructed.
 
 Use `examples` in the JSON report to find a connector by ID. With `--include-models`, look up `input[0].hash` in `models.files` for a file case. For a graph case, `source` names the connector that read the input. Look up `cir_graph_id` in `models.cir` and follow `stages` to the exported files and reimported graph.
 
@@ -187,6 +187,8 @@ AADL, Capella and UML describe the same two deterministic door actions. The API 
 
 These files produce 25 records. Replay compares ordered times, factors and values for the packing events (BPMN history, OCEL, XES), the lamp (Frictionless, JSONL) and the light levels (OpenMetrics, SensorThings, SOSA). Each record keeps its own provenance and trust tier. The Darwin Core ZIP contains one presence and one absence. Only the presence becomes an observation.
 
+The JSONL example keeps the lamp indices. The XES example keeps the packing sequence under the supplied activity labels. Neither ingest produces a CIR. With `--include-models`, look up `loss_report` in `models.loss_reports`. The same example's `input` and `artifacts` hashes identify the files it describes.
+
 | Connector | Input | Records | Trust profile | Ingest losses |
 | --- | --- | --- | --- | --- |
 | `bids.events` | `sub-01_task-lights_events.tsv` | 2 | `task-events` | `LOSS-BIDS-COLUMN-UNMAPPED` |
@@ -195,14 +197,14 @@ These files produce 25 records. Replay compares ordered times, factors and value
 | `fhir.observation` | `indicator.fhir.json` | 1 | `event-log` | `LOSS-FHIR-IDENTIFIERS` |
 | `frictionless.package` | `datapackage.json` | 2 | `default` | `LOSS-FDP-UNMAPPED` |
 | `geojson.features` | `marker.geojson` | 1 | `default` | `LOSS-GEOJSON-FOREIGN`, `LOSS-GEOJSON-PROPERTIES` |
-| `observation.jsonl` | `indicator.jsonl` | 2 | `default` | No report |
+| `observation.jsonl` | `indicator.jsonl` | 2 | `default` | None recorded |
 | `ocel.log` | `packing.ocel.json` | 2 | `event-log` | None recorded |
 | `openmetrics.ingest` | `indicator.om` | 2 | `default` | None recorded |
 | `opentelemetry.traces` | `packing.otlp.json` | 2 | `event-log` | `LOSS-OTEL-ATTRIBUTES`, `LOSS-OTEL-HIERARCHY` |
 | `sensorthings.api` | `indicator.sta.json` | 2 | `default` | None recorded |
 | `sosa.observations` | `indicator.sosa.ttl` | 2 | `default` | None recorded |
 | `xapi.statements` | `lesson.xapi.json` | 2 | `event-log` | **Warning** · `LOSS-XAPI-CONTEXT`, `LOSS-XAPI-IDENTIFIERS`, `LOSS-XAPI-UNSALTED-PSEUDONYMS` |
-| `xes.log` | `packing.xes` | 2 | `event-log` | No report |
+| `xes.log` | `packing.xes` | 2 | `event-log` | None recorded |
 
 ### File exports
 

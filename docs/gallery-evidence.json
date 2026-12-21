@@ -1451,6 +1451,8 @@
           "name": "indicator.jsonl"
         }
       ],
+      "loss_codes": [],
+      "loss_report": "sha256:7a33c104805ce44e2ea1125b075f0caee9df889ed97764d5e113adcfd83893bf",
       "operation": "ingest",
       "outcome": "ok",
       "params": {},
@@ -2539,6 +2541,8 @@
           "name": "packing.xes"
         }
       ],
+      "loss_codes": [],
+      "loss_report": "sha256:570afcf7de60213f8d023eaeaa83008219cd74836fbbc36f3e263d46008bb190",
       "operation": "ingest",
       "outcome": "ok",
       "params": {
