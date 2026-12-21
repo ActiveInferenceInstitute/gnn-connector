@@ -1,0 +1,327 @@
+{
+  "cases": {
+    "arviz.posterior": {
+      "input_cir": "sha256:52ac3bfd488e657e0c4d708796b657d24a555b084d8fe877645f7496fd273ecc",
+      "matched": {
+        "posterior/coin": "d:D"
+      },
+      "mean": [
+        0.625,
+        0.375
+      ],
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:c7adeb376e4eb07816d8f7f6ab28f12751faab248e188a864b0e143688ac649d",
+              "media_type": "application/json",
+              "name": "posterior_summary.json"
+            }
+          ],
+          "cir_graph_id": "sha256:4cadfd26dec6f8593c6d560448a462ff315049f59c60b9e6eb9fc3a877d2056f",
+          "input": [
+            {
+              "hash": "sha256:4f1dc94a98a0825d7f51ec78be3312aa9dcf1ae1e12bd97f836dc4f172bc89e2",
+              "name": "coin.nc"
+            }
+          ],
+          "loss": {
+            "achieved_level": "L2",
+            "claimed_level": "L2",
+            "connector": "arviz.posterior",
+            "direction": "ingest",
+            "items": [
+              {
+                "code": "LOSS-ARVIZ-DRAWS",
+                "detail": "draws are kept as summaries (moments, quantiles, R-hat), not one by one",
+                "severity": "info"
+              }
+            ],
+            "loss_report_version": "0.1",
+            "sidecars": []
+          },
+          "loss_codes": [
+            "LOSS-ARVIZ-DRAWS"
+          ],
+          "loss_report": "sha256:24fddf99bfe069ea3dda0954806d5e312821c254b5236c31646d33cd3a05d3eb",
+          "operation": "ingest",
+          "outcome": "ok"
+        }
+      ],
+      "tool": {
+        "distribution": "netCDF4",
+        "name": "arviz",
+        "script": "arviz_read.py",
+        "script_hash": "sha256:2102a87be527f2ccbb5557778494b03119eb3f2d6c9ab12ea290a07fa3eecacb",
+        "version": "1.7.5.1.post1"
+      },
+      "writer_hash": "sha256:e79bcc349f5d7cf9d80f6af8f1cbc8dcc79f70632a88f7a19866f6e9f41cf26d"
+    },
+    "gymnasium.env": {
+      "declaration": {
+        "env": "FrozenLake-v1",
+        "kwargs": {
+          "is_slippery": false
+        },
+        "seed": 17
+      },
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:7cf05d06e91c49f20cb7eeaae735e57c9ef5a18b0173da606747b866b8c96ded",
+          "input": [
+            {
+              "hash": "sha256:e1d784d81bc9ad78ca8ae85916e5c506f037d2848cd5b182aa27c34682a3dd22",
+              "name": "session.json"
+            }
+          ],
+          "loss": {
+            "achieved_level": "L1",
+            "claimed_level": "L1",
+            "connector": "gymnasium.env",
+            "direction": "import",
+            "items": [
+              {
+                "code": "LOSS-GYM-REWARD-PROXY",
+                "detail": "rewards become preferences C (a proxy: active inference does not maximize reward)",
+                "severity": "info"
+              },
+              {
+                "code": "LOSS-GYM-TIME-LIMIT",
+                "detail": "the 100-step time limit is metadata, not a factor",
+                "severity": "info"
+              }
+            ],
+            "loss_report_version": "0.1",
+            "sidecars": []
+          },
+          "loss_codes": [
+            "LOSS-GYM-REWARD-PROXY",
+            "LOSS-GYM-TIME-LIMIT"
+          ],
+          "loss_report": "sha256:3b9a21e9047417420f48b0dfc17a976a2607780a4951ea96436e834d321bf702",
+          "operation": "import",
+          "outcome": "ok",
+          "transition_probability": 1.0
+        },
+        {
+          "artifacts": [],
+          "observation": 0,
+          "operation": "step",
+          "outcome": "ok",
+          "request": {
+            "reset": true
+          },
+          "reward": null,
+          "terminated": false,
+          "trajectory_hash": "sha256:337f0bee2e9ff5d6f6ad2451b08408f477c7c42fa56478c0047401a8cb9b30ce",
+          "truncated": false
+        },
+        {
+          "artifacts": [],
+          "observation": 1,
+          "operation": "step",
+          "outcome": "ok",
+          "request": {
+            "action": 2
+          },
+          "reward": 0,
+          "terminated": false,
+          "trajectory_hash": "sha256:65074453024d7826ac30eb5e0158fbbb0891d6b5329b09dfb63a4cd133e035ee",
+          "truncated": false
+        }
+      ],
+      "tool": {
+        "distribution": "gymnasium",
+        "name": "gymnasium",
+        "script": "gymnasium_env.py",
+        "script_hash": "sha256:3096b3fce62b6c91c964e26e8046a9e558b69ba8f39296f161b6d8b04e23ad20",
+        "version": "1.4.0"
+      }
+    },
+    "pettingzoo.env": {
+      "declaration": {
+        "env": "rps_v2",
+        "kwargs": {
+          "max_cycles": 2
+        },
+        "seed": 17
+      },
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:6f87d7966a59d9e03538b907a8411082ff1df980addcbb53fcea4a2c78119518",
+          "controls": {
+            "player_0": [
+              "v:u_player_0"
+            ],
+            "player_1": [
+              "v:u_player_1"
+            ]
+          },
+          "input": [
+            {
+              "hash": "sha256:b6f274669c6a2074a76da2e67b589229270142c9e8f7d099de9f9fe61108c078",
+              "name": "session.json"
+            }
+          ],
+          "loss": {
+            "achieved_level": "L1",
+            "claimed_level": "L1",
+            "connector": "pettingzoo.env",
+            "direction": "import",
+            "items": [
+              {
+                "code": "LOSS-PZ-DYNAMICS",
+                "detail": "the environment's dynamics and rewards are code without a table; only its agents and spaces are imported",
+                "severity": "warn"
+              },
+              {
+                "code": "LOSS-PZ-REWARD-PROXY",
+                "detail": "rewards are preference proxies (SPEC 23.9) and are not imported as C",
+                "severity": "info"
+              },
+              {
+                "code": "LOSS-PZ-TIME-LIMIT",
+                "detail": "the 2-cycle limit is metadata, not a factor",
+                "severity": "info"
+              }
+            ],
+            "loss_report_version": "0.1",
+            "sidecars": []
+          },
+          "loss_codes": [
+            "LOSS-PZ-DYNAMICS",
+            "LOSS-PZ-REWARD-PROXY",
+            "LOSS-PZ-TIME-LIMIT"
+          ],
+          "loss_report": "sha256:5b23deb454ba95c711a2b0663f64d51fb4366e158de72847cf3901904bc113db",
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [],
+          "done": false,
+          "observations": {
+            "player_0": 3,
+            "player_1": 3
+          },
+          "operation": "step",
+          "outcome": "ok",
+          "request": {
+            "reset": true
+          },
+          "rewards": null,
+          "terminations": {},
+          "trajectory_hash": "sha256:c7ea194b7ff466d53013cf17e66c77911aa48a7ab807944c81c33fe8e2702343",
+          "truncations": {}
+        },
+        {
+          "artifacts": [],
+          "done": false,
+          "observations": {
+            "player_0": 1,
+            "player_1": 0
+          },
+          "operation": "step",
+          "outcome": "ok",
+          "request": {
+            "actions": {
+              "player_0": 0,
+              "player_1": 1
+            }
+          },
+          "rewards": {
+            "player_0": -1,
+            "player_1": 1
+          },
+          "terminations": {
+            "player_0": false,
+            "player_1": false
+          },
+          "trajectory_hash": "sha256:9632c7681bb971ef1558b1e97dae3c57784e2ed56e29788b9c52cabfa69259c3",
+          "truncations": {
+            "player_0": false,
+            "player_1": false
+          }
+        }
+      ],
+      "tool": {
+        "distribution": "pettingzoo",
+        "name": "pettingzoo",
+        "script": "pettingzoo_env.py",
+        "script_hash": "sha256:57911de2ad0a26af5c778f5c4e6d95a1058c633f934180c449998340c889173b",
+        "version": "1.27.0"
+      }
+    },
+    "spm.mdp": {
+      "differences": [],
+      "input_cir": "sha256:52ac3bfd488e657e0c4d708796b657d24a555b084d8fe877645f7496fd273ecc",
+      "level": "L2",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:7f8240b356c581984d630b3b5d6ed6bd1ca9d43d8dad4313b438fb8dbd63445a",
+              "media_type": "application/x-matlab-data",
+              "name": "model.mat"
+            }
+          ],
+          "loss": {
+            "achieved_level": "L2",
+            "claimed_level": "L2",
+            "connector": "spm.mdp",
+            "direction": "export",
+            "items": [
+              {
+                "code": "LOSS-SPM-METADATA",
+                "detail": "model metadata and sections: model_name; action variable names: u",
+                "severity": "info"
+              }
+            ],
+            "loss_report_version": "0.1",
+            "sidecars": []
+          },
+          "loss_codes": [
+            "LOSS-SPM-METADATA"
+          ],
+          "loss_report": "sha256:481c2dd7c01b03added175f2fe4e91dc32533711ef320e66d1e06b5f47576788",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:73bf9fe930748555e79a5ddd25cf6f4ec8515b7af14180d33c0a1f52c42c5a8a",
+          "input": [
+            {
+              "hash": "sha256:7f8240b356c581984d630b3b5d6ed6bd1ca9d43d8dad4313b438fb8dbd63445a",
+              "name": "model.mat"
+            }
+          ],
+          "loss": {
+            "achieved_level": "L2",
+            "claimed_level": "L2",
+            "connector": "spm.mdp",
+            "direction": "import",
+            "items": [],
+            "loss_report_version": "0.1",
+            "sidecars": []
+          },
+          "loss_codes": [],
+          "loss_report": "sha256:0a6a3154fb519058b655882f9e0a5b8cd62feadcfd408744ef132d53d95774bf",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ],
+      "tool": {
+        "distribution": "scipy",
+        "name": "spm",
+        "script": "spm_mat.py",
+        "script_hash": "sha256:fed567e0d8886793e12b916a1ad78e1e0b26361547454246a8d8c02a515553dd",
+        "version": "1.18.1"
+      }
+    }
+  },
+  "connector_version": "2026.12.16"
+}

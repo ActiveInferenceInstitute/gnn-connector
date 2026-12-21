@@ -10,7 +10,7 @@ SPDX-License-Identifier = "Apache-2.0"
 
 # Original measurements for the public connector gallery.
 [[annotations]]
-path = "docs/gallery-evidence.json"
+path = ["docs/gallery-evidence.json", "tests/fixtures/gallery/optional.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"

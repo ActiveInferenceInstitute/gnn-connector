@@ -4,9 +4,9 @@
 
 # Connector gallery index
 
-Connector `2026.12.16` has 126 manifests. All are marked experimental. The gallery compares 4 native round trips and projects their inputs to GNN. It measures 81 more local examples and tests the bandit in JANI, JSON and Lean with a pinned GNN reader. Other checks cover individual exports, declarations and admission decisions. The [index](#connector-index) links 97 entries to cases or controls and marks **29 unmeasured**. Each result applies only to the named operation and input.
+Connector `2026.12.16` has 126 manifests. All are marked experimental. The gallery compares 4 native round trips and projects their inputs to GNN. It measures 81 more local examples and tests the bandit in JANI, JSON and Lean with a pinned GNN reader. Separate records cover optional Python tools. Other checks cover individual exports, declarations and admission decisions. The [index](#connector-index) links 101 entries to cases or controls and marks **25 unmeasured**. Each result applies only to the named operation and input.
 
-[Native round trips](#native-round-trips) · [Local examples](#local-examples) · [One-way exports](#one-way-exports) · [Timed queries](#recorded-timed-queries) · [Controls](#control-cases) · [Pinned reader](#pinned-reader) · [Reference readers](#reference-readers)
+[Native round trips](#native-round-trips) · [Local examples](#local-examples) · [Optional Python tools](#optional-python-tools) · [One-way exports](#one-way-exports) · [Timed queries](#recorded-timed-queries) · [Controls](#control-cases) · [Pinned reader](#pinned-reader) · [Reference readers](#reference-readers)
 
 ## Replay and inspect
 
@@ -14,7 +14,7 @@ After `./run.sh setup` in a checkout, use `./run.sh gallery --check` for native 
 
 With the package installed, run the [replay script](../scripts/connector_gallery.py) and [index generator](../scripts/gallery_index.py) from the extracted source distribution with `python scripts/connector_gallery.py --check`. In a wheel installation, `gnn-connector describe ID` shows the installed declaration.
 
-The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:1e514b5ca75f2771692bef424a33e8f8b9458a6c06d43e722eebf6ceda85f9e0`.
+The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:1196b5525980c051ec3495ef47eac628486df4db4bc4c748c08761e340f0cc70`.
 
 Run `./run.sh gallery --include-models` to inspect the actual models. Add `--gnn` to include JANI, the format comparisons and Stan files.
 
@@ -232,6 +232,55 @@ These rows establish file generation only. Certificate files have no proof check
 | `tla.export` | `pomdp.cassandra` | `EntrancePOMDP.tla`, `EntrancePOMDP.cfg` | **Warning** · `LOSS-LTS-PROBABILITIES`, `LOSS-TLA-LABELS`, `LOSS-TLA-OBSERVATIONS` |
 | `uppaal.xml` | `pomdp.cassandra` | `model.xml` | **Warning** · `LOSS-LTS-PROBABILITIES`, `LOSS-UPPAAL-OBSERVATIONS`, `LOSS-UPPAAL-UNTIMED` |
 
+## Optional Python tools
+
+The [separate record](../tests/fixtures/gallery/optional.json) contains the results below. `./run.sh gallery --check` checks the record and its input descriptions without running these tools. The [example code](../scripts/gallery_optional.py) fixes all inputs and actions.
+
+The two-state coin can stay put or turn over. Its reading is correct 7/8 of the time. SciPy writes the decision model to MAT v5 and reads it back. The L2 comparison covers the projected tensors, labels, controls and horizon. No MATLAB or SPM code runs.
+
+The NetCDF example uses two chains of four hand-chosen probability pairs. Ingest maps `posterior/coin` to `D` and writes a summary. The copied CIR changes from the original prior `[0.5, 0.5]` to `[0.625, 0.375]`. This checks the update and leaves the input unchanged. It supplies no evidence of sampler convergence.
+
+Both simulations use seed 17 without rendering. In `FrozenLake-v1` with slipping disabled, action 2 moves from observation 0 to 1, as predicted by `B[1, 0, 2] = 1`. In `rps_v2`, each agent controls its own action. Actions 0 and 1 give rewards −1 and +1 in simulation. The imported graph omits the reward rule and dynamics. Each reset and step returns data and a trajectory hash without a file or loss report.
+
+| Connector | Tool version | Stage | Outcome | Loss codes |
+| --- | --- | --- | --- | --- |
+| `spm.mdp` | scipy `1.18.1` | export | `ok` | `LOSS-SPM-METADATA` |
+| `spm.mdp` | scipy `1.18.1` | import | `ok` | None recorded |
+| `arviz.posterior` | netCDF4 `1.7.5.1.post1` | ingest | `ok` | `LOSS-ARVIZ-DRAWS` |
+| `gymnasium.env` | gymnasium `1.4.0` | import | `ok` | `LOSS-GYM-REWARD-PROXY`, `LOSS-GYM-TIME-LIMIT` |
+| `gymnasium.env` | gymnasium `1.4.0` | reset | `ok` | No report |
+| `gymnasium.env` | gymnasium `1.4.0` | step | `ok` | No report |
+| `pettingzoo.env` | pettingzoo `1.27.0` | import | `ok_with_warnings` | `LOSS-PZ-DYNAMICS`, `LOSS-PZ-REWARD-PROXY`, `LOSS-PZ-TIME-LIMIT` |
+| `pettingzoo.env` | pettingzoo `1.27.0` | reset | `ok` | No report |
+| `pettingzoo.env` | pettingzoo `1.27.0` | step | `ok` | No report |
+
+### Replay an optional example
+
+After setup, point the matching variable below at the absolute `bin/python` of a separate trusted environment with the listed version. The gallery checks the package version reported by that interpreter. These optional tools have no project pin files. The replay installs no optional packages and needs no GNN reader.
+
+```sh
+export GNN_CONNECTOR_SPM=/path/to/spm/bin/python
+UV_OFFLINE=1 ./run.sh gallery --optional spm.mdp --check
+```
+
+Use `GNN_CONNECTOR_ARVIZ` for `arviz.posterior`, `GNN_CONNECTOR_GYMNASIUM` for `gymnasium.env` and `GNN_CONNECTOR_PETTINGZOO` for `pettingzoo.env`. A missing tool or different version fails the command. Omit `--check` for JSON or replace it with `--include-models` to inspect the actual input and output files, graphs and loss reports by digest in `models`.
+
+To replay all four together, start with a local Python 3.13.17 and set `WHEELS` to a trusted directory of compatible wheels for the packages below. This is the combination used on macOS arm64. PettingZoo imports pygame-ce even without rendering. Different binary builds can change file digests, which `--check` compares exactly.
+
+```sh
+work=$(mktemp -d)
+uv venv --offline --python 3.13.17 "$work/tools"
+py="$work/tools/bin/python"
+uv pip install --offline --no-index --find-links "${WHEELS:?}" --python "$py" \
+  --only-binary :all: scipy==1.18.1 netCDF4==1.7.5.1.post1 gymnasium==1.4.0 pettingzoo==1.27.0 \
+  numpy==2.5.5 pygame-ce==2.5.8 cftime==1.6.7 certifi==2026.11.20 \
+  cloudpickle==3.1.3 farama-notifications==0.0.6 \
+  packaging==26.4 typing-extensions==4.16.0
+export GNN_CONNECTOR_SPM="$py" GNN_CONNECTOR_ARVIZ="$py"
+export GNN_CONNECTOR_GYMNASIUM="$py" GNN_CONNECTOR_PETTINGZOO="$py"
+UV_OFFLINE=1 ./run.sh gallery --optional all --check
+```
+
 ## One-way exports
 
 Each export starts with the input CIR above. Check the export and target separately.
@@ -332,7 +381,7 @@ IDs link to manifests. The descriptions, status, directions and `upstream.verifi
 | [`agentspeak.bdi`](../src/gnn_connector/data/manifests/agentspeak.bdi.yaml) · BDI agents in AgentSpeak(L) (Jason syntax) | agents | experimental | import | true | [Import](#file-imports) |
 | [`allotrope.asm`](../src/gnn_connector/data/manifests/allotrope.asm.yaml) · Plate-reader results (Allotrope Simple Model JSON) as observations | life-science | experimental | ingest | true | Unmeasured |
 | [`alloy.export`](../src/gnn_connector/data/manifests/alloy.export.yaml) · Alloy 6 models of the transition support (mutable fields, temporal checks) | verification | experimental | export | true | [Export](#file-exports) |
-| [`arviz.posterior`](../src/gnn_connector/data/manifests/arviz.posterior.yaml) · ArviZ InferenceData posteriors | pgm | experimental | ingest | true | Unmeasured |
+| [`arviz.posterior`](../src/gnn_connector/data/manifests/arviz.posterior.yaml) · ArviZ InferenceData posteriors | pgm | experimental | ingest | true | [Posterior ingest](#optional-python-tools) |
 | [`asyncapi.events`](../src/gnn_connector/data/manifests/asyncapi.events.yaml) · AsyncAPI 3.0 channels as observation modalities | agents | experimental | import | true | [Import](#file-imports) |
 | [`attack.matrix`](../src/gnn_connector/data/manifests/attack.matrix.yaml) · MITRE ATT&amp;CK tactics and techniques as a hidden-state taxonomy | security | experimental | import | true | Unmeasured |
 | [`autoprotocol.json`](../src/gnn_connector/data/manifests/autoprotocol.json.yaml) · Autoprotocol JSON instructions (through the intent algebra) | life-science | experimental | export | true | Unmeasured |
@@ -368,7 +417,7 @@ IDs link to manifests. The descriptions, status, directions and `upstream.verifi
 | [`gnn.model`](../src/gnn_connector/data/manifests/gnn.model.yaml) · GNN Markdown model (pinned GNN parser) | gnn | experimental | import, export | true | [Calendar record](#reference-readers) · [Projection](#native-round-trips) · [Pinned input](#pinned-reader) |
 | [`gnn.render`](../src/gnn_connector/data/manifests/gnn.render.yaml) · GNN's renderers to executable frameworks (12 frameworks) | gnn | experimental | export | true | [Stan receipt](#format-and-render-checks) |
 | [`graphml.graph`](../src/gnn_connector/data/manifests/graphml.graph.yaml) · GraphML (connection graph) | semantic | experimental | import, export | false | [L1 round trip](#native-round-trips) · [Calendar record](#reference-readers) |
-| [`gymnasium.env`](../src/gnn_connector/data/manifests/gymnasium.env.yaml) · Gymnasium toy-text environments for closed-loop agents | agents | experimental | import, step | true | Unmeasured |
+| [`gymnasium.env`](../src/gnn_connector/data/manifests/gymnasium.env.yaml) · Gymnasium toy-text environments for closed-loop agents | agents | experimental | import, step | true | [Import and step](#optional-python-tools) |
 | [`hddl.export`](../src/gnn_connector/data/manifests/hddl.export.yaml) · HDDL hierarchical task networks (IPC 2020 hierarchical track) | planning | experimental | export | true | [Export](#file-exports) |
 | [`hed.tags`](../src/gnn_connector/data/manifests/hed.tags.yaml) · HED annotations of BIDS events sidecars | neuro-behavior | experimental | import | true | [Import](#file-imports) |
 | [`icd203.lexicon`](../src/gnn_connector/data/manifests/icd203.lexicon.yaml) · Beliefs as calibrated estimative language (ICD 203 table) | security | experimental | export | false | [Export](#file-exports) |
@@ -409,7 +458,7 @@ IDs link to manifests. The descriptions, status, directions and `upstream.verifi
 | [`owl.ontology`](../src/gnn_connector/data/manifests/owl.ontology.yaml) · OWL ontologies as a term index for annotation alignment | semantic | experimental | import | true | [Import](#file-imports) |
 | [`pddl.export`](../src/gnn_connector/data/manifests/pddl.export.yaml) · PDDL domain/problem export (all-outcomes determinization) | planning | experimental | export, import | true | [L1 round trip](#graph-round-trips) |
 | [`petab.problem`](../src/gnn_connector/data/manifests/petab.problem.yaml) · PEtab 1 parameter-estimation problems | life-science | experimental | import, ingest | true | Unmeasured |
-| [`pettingzoo.env`](../src/gnn_connector/data/manifests/pettingzoo.env.yaml) · PettingZoo multi-agent environments for closed-loop agents | agents | experimental | import, step | true | Unmeasured |
+| [`pettingzoo.env`](../src/gnn_connector/data/manifests/pettingzoo.env.yaml) · PettingZoo multi-agent environments for closed-loop agents | agents | experimental | import, step | true | [Import and joint step](#optional-python-tools) |
 | [`plantuml.activity`](../src/gnn_connector/data/manifests/plantuml.activity.yaml) · PlantUML activity diagram (process structure) | process | experimental | import, export | true | [L1 round trip](#graph-round-trips) |
 | [`plantuml.state`](../src/gnn_connector/data/manifests/plantuml.state.yaml) · PlantUML state diagram (transition view) | diagram | experimental | import, export | false | [L1 round trip](#graph-round-trips) |
 | [`pnml.colored`](../src/gnn_connector/data/manifests/pnml.colored.yaml) · High-level PNML with finite colour sets (symmetric nets) | process | experimental | import | true | [Import](#file-imports) |
@@ -436,7 +485,7 @@ IDs link to manifests. The descriptions, status, directions and `upstream.verifi
 | [`smtlib.check`](../src/gnn_connector/data/manifests/smtlib.check.yaml) · SMT-LIB 2.6 certificates checked by z3 and cvc5 | verification | experimental | export | true | [Export](#file-exports) |
 | [`smv.export`](../src/gnn_connector/data/manifests/smv.export.yaml) · SMV models of the transition support (NuSMV, CTL and LTL) | verification | experimental | export | true | [Export](#file-exports) |
 | [`sosa.observations`](../src/gnn_connector/data/manifests/sosa.observations.yaml) · SOSA/SSN observations (RDF) as observation streams | observation | experimental | ingest | true | [Ingest](#local-observations) |
-| [`spm.mdp`](../src/gnn_connector/data/manifests/spm.mdp.yaml) · SPM MDP structure (MATLAB .mat) | pgm | experimental | import, export | true | Unmeasured |
+| [`spm.mdp`](../src/gnn_connector/data/manifests/spm.mdp.yaml) · SPM MDP structure (MATLAB .mat) | pgm | experimental | import, export | true | [L2 MAT round trip](#optional-python-tools) |
 | [`ssp.system`](../src/gnn_connector/data/manifests/ssp.system.yaml) · SSP system structure (components, connectors, connections) | systems | experimental | import | true | [Import](#file-imports) |
 | [`stix.bundle`](../src/gnn_connector/data/manifests/stix.bundle.yaml) · STIX 2.1 bundles as observations and taxonomy | security | experimental | ingest, import | true | Unmeasured |
 | [`storm.check`](../src/gnn_connector/data/manifests/storm.check.yaml) · Storm model checking and POMDP belief analysis | verification | experimental | export | false | [Admission only](#control-cases) · [Separate tests](#separate-checks) |

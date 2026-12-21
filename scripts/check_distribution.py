@@ -39,6 +39,7 @@ def _provenance_files() -> tuple[dict[str, str], set[str]]:
         "scripts/gallery_artifacts.py",
         "scripts/gallery_examples.py",
         "scripts/gallery_index.py",
+        "scripts/gallery_optional.py",
         *index["records"],
     }
     for entry in index["examples"].values():
