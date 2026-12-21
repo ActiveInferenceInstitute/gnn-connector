@@ -163,6 +163,7 @@
 /tests/contract/test_gallery_examples.py -export-ignore
 /tests/contract/test_gallery_index.py -export-ignore
 /tests/contract/test_gallery_optional.py -export-ignore
+/tests/contract/test_stream_loss.py -export-ignore
 /tests/fixtures/gallery -export-ignore
 /tests/fixtures/gallery/optional.json -export-ignore
 

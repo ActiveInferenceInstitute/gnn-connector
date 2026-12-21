@@ -100,13 +100,16 @@ class _Bundle:
         # The Markdown emitter iterates model parameters in their original order.
         return self.add(path, (json.dumps(graph, indent=2, allow_nan=False) + "\n").encode())
 
-    def loss(self, directory: str, stage: dict[str, Any]) -> str | None:
-        if "loss_report" not in stage:
-            return None
-        key = stage["loss_report"]
-        report = self.models["loss_reports"][key]
-        if content_hash(report) != key or any(
-            ref not in stage.get("artifacts", []) for ref in report["sidecars"]
+    def loss(self, directory: str, stage: dict[str, Any], connector: str | None = None) -> str:
+        key = stage.get("loss_report")
+        report = self.models["loss_reports"].get(key)
+        if (
+            report is None
+            or content_hash(report) != key
+            or (connector is not None and report["connector"] != connector)
+            or ("operation" in stage and report["direction"] != stage["operation"])
+            or [item["code"] for item in report["items"]] != stage.get("loss_codes")
+            or any(ref not in stage.get("artifacts", []) for ref in report["sidecars"])
         ):
             raise ValueError("Inconsistent gallery loss report or sidecar")
         return self.add(f"{directory}/loss.json", pretty_json(report).encode())
@@ -182,11 +185,13 @@ class _Bundle:
         # Native targets distinguish export and validation. Parcel has two separate
         # exports with the same filenames and different deadlines.
         steps = case.get("stages", [case]) + case.get("exports", [])
+        connector = Path(directory).name if directory.startswith("examples/") else None
         for number, step in enumerate(steps, 1):
             operation = step.get("operation", "import" if "import" in step else "export")
             folder = f"{directory}/{number}-{check_name(operation)}"
             files = [self.file(f"{folder}/artifacts", ref) for ref in step.get("artifacts", [])]
-            stage = {"operation": operation, "artifacts": files, "loss": self.loss(folder, step)}
+            loss = self.loss(folder, step, connector)
+            stage = {"operation": operation, "artifacts": files, "loss": loss}
             if number > 1 and "cir_graph_id" in step:
                 stage["cir"] = self.graph(f"{folder}/model.cir.json", step["cir_graph_id"])
             entry["stages"].append(stage)

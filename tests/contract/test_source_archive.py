@@ -42,6 +42,7 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             "tests/contract/test_gallery_examples.py",
             "tests/contract/test_gallery_index.py",
             "tests/contract/test_gallery_optional.py",
+            "tests/contract/test_stream_loss.py",
             "docs/schema-guide.md",
             "scripts/connector_docs.py",
             "scripts/connector_docs.py.lock",
