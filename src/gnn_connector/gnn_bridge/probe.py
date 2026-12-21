@@ -69,11 +69,24 @@ STRUCTURED_SECTIONS = frozenset(
 
 
 def gnn_identity() -> dict[str, Any]:
+    # Use the identity the model writer actually attests. In particular, a
+    # Git commit in distribution metadata need not identify an upstream build.
+    try:
+        from gnn.model_record import gnn_identity as model_identity
+    except ImportError:
+        pass  # GNN 5.4 has only the composed reader.
+    else:
+        return dict(model_identity())
+
     version = None
     commit = None
     try:
         dist = metadata.distribution(DISTRIBUTION)
         version = dist.version
+        # Calendar profiles require a model-record writer. Its absence must
+        # also be visible on an in-memory export that never loads a file.
+        if re.fullmatch(r"[0-9]{4}", version.partition(".")[0]):
+            return {"version": version, "commit": None}
         raw = dist.read_text("direct_url.json")
         if raw:
             commit = (json.loads(raw).get("vcs_info") or {}).get("commit_id")
@@ -649,20 +662,22 @@ def render(framework: str, path: Path) -> dict[str, Any]:
         work = Path(tmp).resolve()
         source_dir, out_dir = work / "input", work / "output"
         source_dir.mkdir()
-        shutil.copyfile(path, source_dir / path.name)
+        source = source_dir / path.name
+        shutil.copyfile(path, source)
         returned = process_render(
             target_dir=source_dir,
             output_dir=out_dir,
             verbose=False,
             frameworks=[framework],
+            strict_validation=True,
             strict_framework_success=True,
         )
         summary_path = out_dir / "render_processing_summary.json"
         receipt = (
             json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
         )
-        results = list((receipt.get("file_results") or {}).values())
-        verdict = (results[0].get("framework_results") or {}).get(framework, {}) if results else {}
+        results = (receipt.get("file_results") or {}).get(str(source), {})
+        verdict = (results.get("framework_results") or {}).get(framework, {})
         artifacts = []
         for item in verdict.get("output_files") or []:
             candidate = Path(item)
@@ -687,7 +702,9 @@ def render(framework: str, path: Path) -> dict[str, Any]:
         status = verdict.get("status") or (
             "success" if verdict.get("success") is True else "failed"
         )
-        return {
+        if status == "rendered" and verdict.get("success") is True:
+            status = "success"
+        response = {
             "gnn": gnn_identity(),
             "framework": framework,
             "returned": returned if isinstance(returned, (bool, int)) else str(returned),
@@ -698,6 +715,9 @@ def render(framework: str, path: Path) -> dict[str, Any]:
             "artifacts": artifacts,
             "receipt": _relative(receipt, roots),
         }
+        if status == "success":
+            response["schema"] = "gnn-connector/gnn-render/v1"
+        return response
 
 
 def replay_run(directory: Path, run_id: str, revision: str) -> dict[str, Any]:

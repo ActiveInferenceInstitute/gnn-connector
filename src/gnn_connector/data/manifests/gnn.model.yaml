@@ -24,7 +24,7 @@ upstream:
     min_version: 5.4.0
 gnn:
   range: '>=5.4,<7'
-  profiles: [core-2026-12-12, core-2026-12-16-formats]
+  profiles: [core-2026-12-12, core-2026-12-16-formats, core-2026-12-16-render]
 patterns:
 - P1
 - P4
