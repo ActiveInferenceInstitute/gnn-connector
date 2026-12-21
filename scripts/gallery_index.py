@@ -24,8 +24,10 @@ from gnn_connector.registry.manifest import ConnectorManifest, load_manifest
 from gnn_connector.runtime.tools import RunStore
 
 if TYPE_CHECKING or __package__:
+    from . import gallery_optional
     from .gallery_examples import render_examples
 else:
+    import gallery_optional
     from gallery_examples import render_examples
 
 BANDIT = "examples/models/two_armed_bandit.gnn.md"
@@ -38,7 +40,13 @@ def retained_records(root: Path) -> dict[str, str]:
     """Identify the public records used for comparison, including distributed calendar runs."""
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     included = project["tool"]["hatch"]["build"]["targets"]["sdist"]["only-include"]
-    records = {REFERENCES, LINEARIZATION, TAPAAL_RUNS, "docs/manuscript/evidence.json"}
+    records = {
+        REFERENCES,
+        LINEARIZATION,
+        TAPAAL_RUNS,
+        "docs/manuscript/evidence.json",
+        gallery_optional.RECORD,
+    }
     records.update(
         name
         for name in included
@@ -142,6 +150,97 @@ def _losses(stage: dict[str, Any]) -> str:
         )
         or "None recorded"
     )
+
+
+def _optional(root: Path, evidence: dict[str, list[str]]) -> list[str]:
+    """Report only validated records. A native check never probes these interpreters."""
+    cases = gallery_optional.read_record(root)
+    labels = {
+        "spm.mdp": "L2 MAT round trip",
+        "arviz.posterior": "Posterior ingest",
+        "gymnasium.env": "Import and step",
+        "pettingzoo.env": "Import and joint step",
+    }
+    lines = [
+        "## Optional Python tools",
+        "",
+        f"The [separate record](../{gallery_optional.RECORD}) contains the results below. "
+        "`./run.sh gallery --check` checks the record and its input descriptions without "
+        "running these tools. "
+        "The [example code](../scripts/gallery_optional.py) fixes all inputs and actions.",
+        "",
+        "The two-state coin can stay put or turn over. Its reading is correct 7/8 of the time. "
+        "SciPy writes the decision model to MAT v5 and reads it back. The L2 comparison "
+        "covers the projected tensors, labels, controls and horizon. No MATLAB or SPM code runs.",
+        "",
+        "The NetCDF example uses two chains of four hand-chosen probability pairs. "
+        "Ingest maps `posterior/coin` to `D` and writes a summary. The copied CIR changes "
+        "from the original prior `[0.5, 0.5]` to "
+        f"`{cases['arviz.posterior']['mean']}`. This checks the update and leaves the input "
+        "unchanged. It supplies no evidence of sampler convergence.",
+        "",
+        "Both simulations use seed 17 without rendering. In `FrozenLake-v1` with slipping "
+        "disabled, action 2 moves from observation 0 to 1, as predicted by `B[1, 0, 2] = 1`. "
+        "In `rps_v2`, each agent controls its own action. Actions 0 and 1 give rewards −1 "
+        "and +1 in simulation. The imported graph omits the reward rule and dynamics. "
+        "Each reset and step returns data and a trajectory hash without a file or loss report.",
+        "",
+        "| Connector | Tool version | Stage | Outcome | Loss codes |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    packages = []
+    for name, label in labels.items():
+        case = cases[name]
+        tool = case["tool"]
+        packages.append(f"{tool['distribution']}=={tool['version']}")
+        evidence[name].append(f"[{label}](#optional-python-tools)")
+        for stage in case["stages"]:
+            operation = "reset" if stage.get("request", {}).get("reset") else stage["operation"]
+            losses = _losses(stage) if "loss_report" in stage else "No report"
+            lines.append(
+                f"| `{name}` | {tool['distribution']} `{tool['version']}` | {operation} | "
+                f"`{stage['outcome']}` | {losses} |"
+            )
+    lines += [
+        "",
+        "### Replay an optional example",
+        "",
+        "After setup, point the matching variable below at the absolute `bin/python` of a "
+        "separate trusted environment with the listed version. The gallery checks the package "
+        "version reported by that interpreter. These optional tools have no project pin files. "
+        "The replay installs no optional packages and needs no GNN reader.",
+        "",
+        "```sh",
+        "export GNN_CONNECTOR_SPM=/path/to/spm/bin/python",
+        "UV_OFFLINE=1 ./run.sh gallery --optional spm.mdp --check",
+        "```",
+        "",
+        "Use `GNN_CONNECTOR_ARVIZ` for `arviz.posterior`, `GNN_CONNECTOR_GYMNASIUM` for "
+        "`gymnasium.env` and `GNN_CONNECTOR_PETTINGZOO` for `pettingzoo.env`. "
+        "A missing tool or different version fails the command. Omit `--check` for JSON or "
+        "replace it with `--include-models` to inspect the actual input and output files, "
+        "graphs and loss reports by digest in `models`.",
+        "",
+        "To replay all four together, start with a local Python 3.13.17 and set `WHEELS` "
+        "to a trusted directory of compatible wheels for the packages below. This is the "
+        "combination used on macOS arm64. PettingZoo imports pygame-ce even without rendering. "
+        "Different binary builds can change file digests, which `--check` compares exactly.",
+        "",
+        "```sh",
+        "work=$(mktemp -d)",
+        'uv venv --offline --python 3.13.17 "$work/tools"',
+        'py="$work/tools/bin/python"',
+        'uv pip install --offline --no-index --find-links "${WHEELS:?}" --python "$py" \\',
+        f"  --only-binary :all: {' '.join(packages)} \\",
+        "  numpy==2.5.5 pygame-ce==2.5.8 cftime==1.6.7 certifi==2026.11.20 \\",
+        "  cloudpickle==3.1.3 farama-notifications==0.0.6 \\",
+        "  packaging==26.4 typing-extensions==4.16.0",
+        'export GNN_CONNECTOR_SPM="$py" GNN_CONNECTOR_ARVIZ="$py"',
+        'export GNN_CONNECTOR_GYMNASIUM="$py" GNN_CONNECTOR_PETTINGZOO="$py"',
+        "UV_OFFLINE=1 ./run.sh gallery --optional all --check",
+        "```",
+    ]
+    return lines
 
 
 def _recorded_queries(root: Path, report: dict[str, Any]) -> list[str]:
@@ -432,6 +531,7 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
     examples, links = render_examples(root, report, _losses)
     for name, link in links.items():
         evidence[name].append(link)
+    optional = _optional(root, evidence)
     if unknown := set(evidence) - {m.id for m in manifests}:
         raise ValueError(f"Missing gallery manifests for {sorted(unknown)}")
 
@@ -449,12 +549,14 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
         f"The gallery compares {len(native)} native round trips and projects their inputs "
         f"to GNN. It measures {len(links)} more local examples and tests the bandit "
         "in JANI, JSON and Lean with a pinned GNN reader. "
-        "Other checks cover individual exports, declarations and admission decisions. "
+        "Separate records cover optional Python tools. Other checks cover individual exports, "
+        "declarations and admission decisions. "
         f"The [index](#connector-index) links {len(evidence)} entries to cases or controls "
         f"and marks **{len(manifests) - len(evidence)} unmeasured**. "
         "Each result applies only to the named operation and input.",
         "",
         "[Native round trips](#native-round-trips) · [Local examples](#local-examples) · "
+        "[Optional Python tools](#optional-python-tools) · "
         "[One-way exports](#one-way-exports) · "
         "[Timed queries](#recorded-timed-queries) · [Controls](#control-cases) · "
         "[Pinned reader](#pinned-reader) · "
@@ -513,6 +615,8 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
     lines += [
         "",
         *examples,
+        "",
+        *optional,
         "",
         *_one_way(report),
         *_recorded_queries(root, report),

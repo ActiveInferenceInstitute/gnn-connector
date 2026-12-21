@@ -3041,6 +3041,7 @@
     "docs/manuscript/evidence.json": "sha256:31150f6d4651e05e80341946c086a88b8885bc5b13d5de7eb4367008555b3c8e",
     "docs/manuscript/reference-readers.json": "sha256:2a2fcc4b111bac9ef2c9056ce4f3d71047446debe88d2e27842ad9c844381ea7",
     "examples/modelica/Tank.linearization.json": "sha256:2b7c816b5242feabff92987d90c44eede232c530be363c62bf3b6b3eeab6967f",
+    "tests/fixtures/gallery/optional.json": "sha256:27a411371ad738c5ede837a03cd62487219ed1589371fc3eb81612731fe1ab19",
     "tests/fixtures/tapaal/runs.json": "sha256:01b7e26c4a7f92e28fe655b83cd0bdb883c17fba1d850ea327bb90fb474effd4"
   },
   "roundtrips": {
