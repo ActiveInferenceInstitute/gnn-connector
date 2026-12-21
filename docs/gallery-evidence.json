@@ -1,0 +1,1004 @@
+{
+  "connector_version": "2026.12.16",
+  "controls": {
+    "dot.graph": {
+      "artifacts": [],
+      "estimate": 3,
+      "max_nodes": 1,
+      "model": "sha256:2d7b055bcd7baa253f2688755667b105838f3f17a9a7d28bd8f96d2849f8c421",
+      "operation": "export",
+      "outcome": "refused",
+      "reasons": [
+        "resource estimate {'cpu_seconds': 0.0, 'memory_mb': 0.0, 'nodes': 3} exceeds bounds"
+      ],
+      "source": "graphml.graph"
+    },
+    "storm.check": {
+      "disabled": "unavailable",
+      "disabled_reasons": [
+        "required tool(s) not found: storm"
+      ],
+      "jani_pomdp": "unsupported",
+      "jani_pomdp_reasons": [
+        "JANI has no POMDPs: use format prism for belief exploration"
+      ]
+    }
+  },
+  "exports": {
+    "dot.graph": {
+      "artifacts": [
+        {
+          "hash": "sha256:11372c262e42a3a1c6a33025c36119b405565017196be2164177d45b02811978",
+          "media_type": "text/vnd.graphviz",
+          "name": "model.dot"
+        },
+        {
+          "hash": "sha256:6e71a3bbbb5a76b5186a1286538e5c3dda921174194dffa6ee61af0009e4720b",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-DOT-NODES-DROPPED",
+        "LOSS-TENSOR-DROPPED",
+        "LOSS-TENSOR-DROPPED"
+      ],
+      "loss_report": "sha256:3f599ef2c452e0d11814cb134ac8e3dbab653ac182cf51290468ee9e9f9ebcb6",
+      "outcome": "ok",
+      "source": "bpmn.process"
+    },
+    "mermaid.stateDiagram": {
+      "artifacts": [
+        {
+          "hash": "sha256:3e33199905eb8bc39ad53e2f3566a67196cf6f9a0e0043959ca1b253eff6bc06",
+          "media_type": "text/vnd.mermaid",
+          "name": "model.state.mmd"
+        },
+        {
+          "hash": "sha256:c9816a45ff77d49ea4e8afcb6e3f0f9f1a876bba6a569427b3aff4ec9dd62cc2",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-NOT-IN-VIEW",
+        "LOSS-PROBABILITIES-DROPPED"
+      ],
+      "loss_report": "sha256:56e12665a5154f0b06a58f32c1ac7548208ec525203ace021559fd0f2d6fc3f4",
+      "outcome": "ok",
+      "source": "sysml.v2.text"
+    },
+    "neo4j.cypher": {
+      "artifacts": [
+        {
+          "hash": "sha256:4740f17551286129e401359c929c5513313d8432cddf4cc13e1079d42454e415",
+          "media_type": "application/x-cypher-query",
+          "name": "model.cypher"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-CYPHER-JSON-STRING"
+      ],
+      "loss_report": "sha256:6e98074a2f10d206b833cd8d726ebc78a75c988e2e116617c8358358088ee33f",
+      "outcome": "ok",
+      "source": "graphml.graph"
+    },
+    "prism.export": {
+      "artifacts": [
+        {
+          "hash": "sha256:696e5935d30075da8719ffb395f6ef9b7704a85e06a0bb151962ffaca9224a3e",
+          "media_type": "text/x-prism",
+          "name": "model.prism"
+        },
+        {
+          "hash": "sha256:c8c9c23ac5d619835e84a4166deba6ba1a67b88b8cd71733c15c9aa26bbedc5b",
+          "media_type": "text/x-prism-properties",
+          "name": "model.props"
+        }
+      ],
+      "input": [
+        {
+          "hash": "sha256:696e5935d30075da8719ffb395f6ef9b7704a85e06a0bb151962ffaca9224a3e",
+          "media_type": "text/x-prism",
+          "name": "model.prism"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-FACTOR-PARTIAL",
+        "LOSS-NOT-IN-VIEW"
+      ],
+      "loss_report": "sha256:5cd6aa5f82b445e2c555625098cd5c417175d38e51dd778198ad0d7ba9d65170",
+      "outcome": "ok_with_warnings",
+      "reasons": [
+        "PRISM not found: set GNN_CONNECTOR_PRISM"
+      ],
+      "source": "sysml.v2.text",
+      "validation": "unavailable"
+    }
+  },
+  "modelica": {
+    "cir": {
+      "edges": 0,
+      "graph_id": "sha256:0fa9a1f820d6471bdc7a7fbf7f10a333d1ef71dce48e56a8036f5607198cca93",
+      "nodes": 3
+    },
+    "fixture": "examples/modelica/Tank.mo",
+    "import": "ok_with_warnings",
+    "input": [
+      {
+        "hash": "sha256:772ff47baddc1c68d7680f0ce150a8af69d2c02d326890df79b6a0540b59937c",
+        "name": "Tank.mo"
+      }
+    ],
+    "linearization": "unavailable",
+    "loss_codes": [
+      "LOSS-MODELICA-EQUATIONS"
+    ],
+    "loss_report": "sha256:e00e61d5cba26b22a5b8d654ae39667ba51677a4051b8c82a376155ac8c84dba",
+    "params": {
+      "structure_only": true
+    },
+    "reasons": [
+      "OpenModelica's omc not found: set GNN_CONNECTOR_MODELICA or put omc on PATH, or pass structure_only for a declaration scan"
+    ]
+  },
+  "parcel": {
+    "cir": {
+      "edges": 7,
+      "graph_id": "sha256:0a62214d36dc89d02772ac84d695a5d8144ec7192c8fd259698dd6da2ee0973d",
+      "nodes": 9
+    },
+    "exports": [
+      {
+        "artifacts": [
+          {
+            "hash": "sha256:11cf75f58d1a3eb086aa9e9069e351caa83e104294810cd364203f95408a472b",
+            "media_type": "application/xml",
+            "name": "model.xml"
+          },
+          {
+            "hash": "sha256:dfa2c38a1261998d0f11d77440d2987753e6a19f79169c31f4ef1f4c1d6fc5da",
+            "media_type": "text/x-tapaal-query",
+            "name": "completion.q"
+          },
+          {
+            "hash": "sha256:7b21ea248f5b98a125af5fc141e8fbedbecd3b7743a30f545851dd4ba40a1960",
+            "media_type": "text/x-tapaal-query",
+            "name": "deadline.q"
+          },
+          {
+            "hash": "sha256:11760f6b92f6d70d1510476a94529d83ff2cb632fcb55e908207d872f7aa132f",
+            "media_type": "application/json",
+            "name": "model.cir-sidecar.json"
+          }
+        ],
+        "export": "ok",
+        "loss_codes": [
+          "LOSS-TAPAAL-PROBABILITIES"
+        ],
+        "loss_report": "sha256:6bdc35925a3d3a590a1622eba6490b54fa5780bbbaa364acfccf7705c36b8980",
+        "params": {
+          "deadline": 1,
+          "durations": [
+            {
+              "max": 2,
+              "min": 2,
+              "transition": "deliver"
+            }
+          ]
+        }
+      },
+      {
+        "artifacts": [
+          {
+            "hash": "sha256:4bb7c309f1ac8b0fc6684fb386775dfc5b1cbac5b1962b12e987bc805e93ed69",
+            "media_type": "application/xml",
+            "name": "model.xml"
+          },
+          {
+            "hash": "sha256:dfa2c38a1261998d0f11d77440d2987753e6a19f79169c31f4ef1f4c1d6fc5da",
+            "media_type": "text/x-tapaal-query",
+            "name": "completion.q"
+          },
+          {
+            "hash": "sha256:7b21ea248f5b98a125af5fc141e8fbedbecd3b7743a30f545851dd4ba40a1960",
+            "media_type": "text/x-tapaal-query",
+            "name": "deadline.q"
+          },
+          {
+            "hash": "sha256:11760f6b92f6d70d1510476a94529d83ff2cb632fcb55e908207d872f7aa132f",
+            "media_type": "application/json",
+            "name": "model.cir-sidecar.json"
+          }
+        ],
+        "export": "ok",
+        "loss_codes": [
+          "LOSS-TAPAAL-PROBABILITIES"
+        ],
+        "loss_report": "sha256:6bdc35925a3d3a590a1622eba6490b54fa5780bbbaa364acfccf7705c36b8980",
+        "params": {
+          "deadline": 2,
+          "durations": [
+            {
+              "max": 2,
+              "min": 2,
+              "transition": "deliver"
+            }
+          ]
+        }
+      }
+    ],
+    "fixture": "tests/corpus/tools/parcel.pnml",
+    "import": "ok",
+    "input": [
+      {
+        "hash": "sha256:99c69b87c9f1b00b6b52190a1ac37be3a18684cc24163f24cc9829811361599a",
+        "name": "parcel.pnml"
+      }
+    ],
+    "loss_codes": [],
+    "loss_report": "sha256:d40dde0626a804a08362297c9b60f027d684d5585e6a29d2deae84b026a060dd"
+  },
+  "reader": {
+    "commit": "574a43ed25670d52e1e6c0a8418ab25cb2f47041",
+    "version": "6.0.0"
+  },
+  "reader_cases": {
+    "gnn.format": {
+      "json": {
+        "deterministic": true,
+        "differences": [],
+        "gnn_validated": true,
+        "level": "L1",
+        "outcome": "ok",
+        "pass": true,
+        "reimported": [
+          {
+            "hash": "sha256:0aa7c966c35586e29cdd08deacbc28063a37b70354aa483bb4e2c646132194dd",
+            "name": "model.json"
+          }
+        ],
+        "stages": [
+          {
+            "artifacts": [
+              {
+                "hash": "sha256:0aa7c966c35586e29cdd08deacbc28063a37b70354aa483bb4e2c646132194dd",
+                "media_type": "application/json",
+                "name": "model.json"
+              }
+            ],
+            "loss_codes": [],
+            "loss_report": "sha256:7018336db46778f3247216e2e03abdad3dfc5b17eb372d5a9a9370adc47e5216",
+            "operation": "export",
+            "outcome": "ok"
+          },
+          {
+            "artifacts": [],
+            "cir_graph_id": "sha256:be7d2d3c845bd934abadc19240576902a8b95b48a2eeb564d26291e01b1d41a8",
+            "loss_codes": [],
+            "loss_report": "sha256:9f0ec698520cb1832a037fe7e77e1845c147f1699c534466ace473f3e79a6760",
+            "operation": "import",
+            "outcome": "ok"
+          }
+        ]
+      },
+      "lean": {
+        "deterministic": true,
+        "differences": [
+          {
+            "a": [
+              [
+                "G",
+                "auxiliary",
+                "categorical",
+                null
+              ],
+              [
+                "o",
+                "observation",
+                "categorical",
+                3
+              ],
+              [
+                "s",
+                "hidden_state",
+                "categorical",
+                6
+              ],
+              [
+                "t",
+                "auxiliary",
+                "categorical",
+                1
+              ],
+              [
+                "u",
+                "action",
+                "categorical",
+                1
+              ],
+              [
+                "\u03c0",
+                "auxiliary",
+                "categorical",
+                2
+              ]
+            ],
+            "b": [
+              [
+                "G",
+                "auxiliary",
+                "categorical",
+                1
+              ],
+              [
+                "o",
+                "observation",
+                "categorical",
+                3
+              ],
+              [
+                "s",
+                "hidden_state",
+                "categorical",
+                6
+              ],
+              [
+                "t",
+                "auxiliary",
+                "categorical",
+                1
+              ],
+              [
+                "u",
+                "action",
+                "categorical",
+                1
+              ],
+              [
+                "\u03c0",
+                "auxiliary",
+                "categorical",
+                2
+              ]
+            ],
+            "field": "variables"
+          }
+        ],
+        "gnn_validated": true,
+        "level": "<L1",
+        "outcome": "failed",
+        "pass": false,
+        "reimported": [
+          {
+            "hash": "sha256:f822e26640d784dc018496c9abff5a2b96ff851456ad9d026561e2fc0b433a10",
+            "name": "model.lean"
+          }
+        ],
+        "stages": [
+          {
+            "artifacts": [
+              {
+                "hash": "sha256:f822e26640d784dc018496c9abff5a2b96ff851456ad9d026561e2fc0b433a10",
+                "media_type": "text/x-lean",
+                "name": "model.lean"
+              }
+            ],
+            "loss_codes": [
+              "LOSS-GNN-FORMAT-DESCRIPTIONS",
+              "LOSS-GNN-FORMAT-PARAMETER-SECTIONS",
+              "LOSS-GNN-FORMAT-TIME",
+              "LOSS-GNN-FORMAT-VARIABLES",
+              "LOSS-GNN-FORMAT-VERSION"
+            ],
+            "loss_report": "sha256:fa2bb6cbb4b9e089c2dec8f63ceb8e0a272e2cdb9da302e878cbc72ffb9863d7",
+            "operation": "export",
+            "outcome": "ok_with_warnings"
+          },
+          {
+            "artifacts": [],
+            "cir_graph_id": "sha256:3c2a894b1df2eb2e46d654c5865b68575b24fecd182fdd67339c54c54bcf6952",
+            "loss_codes": [],
+            "loss_report": "sha256:9f0ec698520cb1832a037fe7e77e1845c147f1699c534466ace473f3e79a6760",
+            "operation": "import",
+            "outcome": "ok"
+          }
+        ]
+      }
+    },
+    "gnn.render": {
+      "artifacts": [
+        {
+          "hash": "sha256:132da78669142c4a1b123e38571bf852737f043fde83881fe2da1599b2eecbdf",
+          "media_type": "text/x-python",
+          "name": "Two-Armed_Bandit_stan.py"
+        },
+        {
+          "hash": "sha256:466fcb8917d61d6bf987950f84b2ccdc5f3c476e56d84465da1fddf7a6982231",
+          "media_type": "text/x-stan",
+          "name": "Two-Armed_Bandit_stan.stan"
+        },
+        {
+          "hash": "sha256:df2a143895c7a1fd9f4c84593a4fbfc3fc66be3b4bab36a3e9595cbbdc1b099e",
+          "media_type": "application/json",
+          "name": "render_receipt.json"
+        }
+      ],
+      "framework": "stan",
+      "loss_codes": [],
+      "loss_report": "sha256:c4769b97658f206cb67e9c0f97619e352fdef9dfc33373e5aa7cc549e61bc09c",
+      "outcome": "ok",
+      "receipt_matches_artifacts": true,
+      "source": {
+        "hash": "sha256:74616dff39631fa66127b6ca954a125cbcf54d7f66053beeed59f2111e1196e7",
+        "name": "model.gnn.md"
+      }
+    },
+    "input": [
+      {
+        "hash": "sha256:68fe93aee8a8585880f09d425cbe35eebea8b1065b92eb886cd7ae33c1033d32",
+        "name": "two_armed_bandit.gnn.md"
+      }
+    ]
+  },
+  "retained_records": {
+    "docs/manuscript/calendar-reader-dec15.json": "sha256:f4b3f0bcab3ba762354207e3ebbea1e6e5f93a517be01509f4c1d6cb1512886c",
+    "docs/manuscript/calendar-reader-main.json": "sha256:f097efe0c910618a1b454ef7baca3a005fe05412d3e170ebce0593d875a41f0e",
+    "docs/manuscript/calendar-reader-matrix.json": "sha256:b986fe699b14363ed5c7dadcdcb7d0077f06ab2e07b4d01a9fa69837f8ae4f2c",
+    "docs/manuscript/calendar-reader-sensing.json": "sha256:93a80e260a6faaa230862d0caf46732236e53ebb3db487dd401c96c07aea8d94",
+    "docs/manuscript/calendar-reader.json": "sha256:4003e5e4f255217c2bed6830b151ddee0414717fc580b135ea1ed42da5c24a19",
+    "docs/manuscript/evidence.json": "sha256:31150f6d4651e05e80341946c086a88b8885bc5b13d5de7eb4367008555b3c8e",
+    "docs/manuscript/reference-readers.json": "sha256:2a2fcc4b111bac9ef2c9056ce4f3d71047446debe88d2e27842ad9c844381ea7",
+    "examples/modelica/Tank.linearization.json": "sha256:2b7c816b5242feabff92987d90c44eede232c530be363c62bf3b6b3eeab6967f",
+    "tests/fixtures/tapaal/runs.json": "sha256:01b7e26c4a7f92e28fe655b83cd0bdb883c17fba1d850ea327bb90fb474effd4"
+  },
+  "roundtrips": {
+    "bpmn.process": {
+      "cir": {
+        "edges": 33,
+        "graph_id": "sha256:d196785a4f3d019969e87fdfd5ea22d5d22273d6583be8b4a7ea66ae79a86081",
+        "nodes": 19
+      },
+      "differences": [],
+      "fixture": "examples/bpmn/order_to_cash.bpmn",
+      "gnn_export": {
+        "artifacts": [
+          {
+            "hash": "sha256:e672a5e9ac901c7a2ca60abccd20cae940fd4b8064be777881d2f490cd890e25",
+            "media_type": "text/markdown; variant=gnn",
+            "name": "model.gnn.md"
+          }
+        ],
+        "completion_required": [
+          "A: observation model (the source carries no observations)",
+          "C: preferences over observations"
+        ],
+        "diagnostics": [
+          "GC-GNN-020"
+        ],
+        "loss_codes": [
+          "LOSS-GNN-NODES-NOT-REPRESENTED"
+        ],
+        "loss_report": "sha256:f4bb017a9bf89f7e19b2174e51cc9d7e75013fa2a0516da49f12059dc9f6d402",
+        "outcome": "ok_with_warnings",
+        "unspecified": []
+      },
+      "import": "ok_with_warnings",
+      "input": [
+        {
+          "hash": "sha256:1568eb26bbc42ea4036f5f23b9f1aa4c6ba16626b331a5cd560209af5017c851",
+          "name": "order_to_cash.bpmn"
+        }
+      ],
+      "level": "L1",
+      "loss_codes": [
+        "LOSS-BPMN-GUARD-NOT-IN-GNN",
+        "LOSS-BPMN-PARALLEL-SERIALIZED",
+        "LOSS-BPMN-PARALLEL-SERIALIZED",
+        "LOSS-LAYOUT"
+      ],
+      "loss_report": "sha256:f97139725710baebdbe1ae7fbf94b46711b347c3b206a7724a83288c91de77d0",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:d196785a4f3d019969e87fdfd5ea22d5d22273d6583be8b4a7ea66ae79a86081",
+          "loss_codes": [
+            "LOSS-BPMN-GUARD-NOT-IN-GNN",
+            "LOSS-BPMN-PARALLEL-SERIALIZED",
+            "LOSS-BPMN-PARALLEL-SERIALIZED",
+            "LOSS-LAYOUT"
+          ],
+          "loss_report": "sha256:f97139725710baebdbe1ae7fbf94b46711b347c3b206a7724a83288c91de77d0",
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:4683ace06e4170ea4bdaa6db7b53bcac0b76f48630594b782aec7bd9853d9177",
+              "media_type": "application/bpmn+xml",
+              "name": "model.bpmn"
+            },
+            {
+              "hash": "sha256:6e71a3bbbb5a76b5186a1286538e5c3dda921174194dffa6ee61af0009e4720b",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-LAYOUT"
+          ],
+          "loss_report": "sha256:4d6c33526300a1d446774ea80df51dbac099dc48ab495db1ee7757111b7b1696",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:64fd9986ac9008a279bae1d6b7c9f217264e9714fda9566e3b95d45c8e4c9297",
+          "loss_codes": [
+            "LOSS-BPMN-GUARD-NOT-IN-GNN",
+            "LOSS-BPMN-PARALLEL-SERIALIZED",
+            "LOSS-BPMN-PARALLEL-SERIALIZED"
+          ],
+          "loss_report": "sha256:0ba437a2a6197e8aa68e355c3c905cb7c74049a49883d58843c285ec766ce6c5",
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        }
+      ]
+    },
+    "dot.graph": {
+      "cir": {
+        "edges": 8,
+        "graph_id": "sha256:a615e6ed247231705ec9fa99f8cf371dd186df47ca5e8e54d9f8260cefdc5d60",
+        "nodes": 7
+      },
+      "differences": [],
+      "fixture": "tests/corpus/tools/graphviz_appendix_e.dot",
+      "gnn_export": {
+        "artifacts": [
+          {
+            "hash": "sha256:be90d2b33a00912b0f6590e7994c78e1055fae05e208ed143a87522405592d13",
+            "media_type": "text/markdown; variant=gnn",
+            "name": "model.gnn.md"
+          }
+        ],
+        "completion_required": [],
+        "diagnostics": [
+          "GC-GNN-020"
+        ],
+        "loss_codes": [
+          "LOSS-GNN-NODES-NOT-REPRESENTED"
+        ],
+        "loss_report": "sha256:2cf917bfc0127b1edc3e0a52727705a03a6113f87c196e2049f2a93bec092050",
+        "outcome": "ok_with_warnings",
+        "unspecified": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "import": "ok",
+      "input": [
+        {
+          "hash": "sha256:3b8b731738523d21cfd1d79f69aebc46f0bf0216ac61d452bb693957481347ee",
+          "name": "graphviz_appendix_e.dot"
+        }
+      ],
+      "level": "L1",
+      "loss_codes": [
+        "LOSS-DOT-ATTRIBUTES"
+      ],
+      "loss_report": "sha256:f4867d98071669f62fb131222e9c2eb85df7aad5df813758ea009c78b839fda2",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:a615e6ed247231705ec9fa99f8cf371dd186df47ca5e8e54d9f8260cefdc5d60",
+          "loss_codes": [
+            "LOSS-DOT-ATTRIBUTES"
+          ],
+          "loss_report": "sha256:f4867d98071669f62fb131222e9c2eb85df7aad5df813758ea009c78b839fda2",
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:e58a563cfad52b01eb8c77ac050f7e0ad41bed9b07df11a9aa90b18cfad2a8bd",
+              "media_type": "text/vnd.graphviz",
+              "name": "model.dot"
+            },
+            {
+              "hash": "sha256:c0b9a2d79c016f8c9b45923b5eb238ecfec28d6d3fc3d20213d0f3ac1908cc92",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:d8d5d343d58655221c0169b88376deec0ced2e5ecb1fd402f6ffa72c823c032a",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:41a9b1e804906199ff46def4b363a1262f58623628f7e14a5582f78783993839",
+          "loss_codes": [
+            "LOSS-DOT-ATTRIBUTES"
+          ],
+          "loss_report": "sha256:c51c93b59a775c371c5b05f0a4a91e909b3fd29c11ce6e3f7def27a3d880d990",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "graphml.graph": {
+      "cir": {
+        "edges": 2,
+        "graph_id": "sha256:2d7b055bcd7baa253f2688755667b105838f3f17a9a7d28bd8f96d2849f8c421",
+        "nodes": 3
+      },
+      "differences": [],
+      "fixture": "tests/corpus/tools/networkx_style_lab.graphml",
+      "gnn_export": {
+        "artifacts": [
+          {
+            "hash": "sha256:958d2fa8a64496224910359f710e20ab421100b681893bad645231928f74d007",
+            "media_type": "text/markdown; variant=gnn",
+            "name": "model.gnn.md"
+          }
+        ],
+        "completion_required": [
+          "domain size of o, s, u"
+        ],
+        "diagnostics": [
+          "GC-GNN-020"
+        ],
+        "loss_codes": [],
+        "loss_report": "sha256:deec7baa0ebecaccd2135611c53d9250b777a5eb409d0961937f38636b6464cc",
+        "outcome": "ok_with_warnings",
+        "unspecified": []
+      },
+      "import": "ok",
+      "input": [
+        {
+          "hash": "sha256:485d83abca9ae36cd599059e4363a5448c97db37e9a1a2963807546a0631c57a",
+          "name": "networkx_style_lab.graphml"
+        }
+      ],
+      "level": "L1",
+      "loss_codes": [],
+      "loss_report": "sha256:6aa728f78fe2741e387894ae1635352b4e624b5537344ac4bcfec26c9349b3a6",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:2d7b055bcd7baa253f2688755667b105838f3f17a9a7d28bd8f96d2849f8c421",
+          "loss_codes": [],
+          "loss_report": "sha256:6aa728f78fe2741e387894ae1635352b4e624b5537344ac4bcfec26c9349b3a6",
+          "operation": "import",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:eebc3bc084055d93ad18ef9f9aec89cff75740874092b0c271b40e0a6f205023",
+              "media_type": "application/graphml+xml",
+              "name": "model.graphml"
+            },
+            {
+              "hash": "sha256:e982acd8f16a8c079845ed56d86ab8cc031c7b9cd16e74252ee19f8382466708",
+              "media_type": "application/json",
+              "name": "model.cir-sidecar.json"
+            }
+          ],
+          "loss_codes": [],
+          "loss_report": "sha256:95b04f3f84f45d53ed16e5e7ceab27c5da6109d24a3fc31a213231ece7dd0adb",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:c494262c3eeb20c93a31e574358eb89eb3c76d9c5870df89463c9718a1d339bf",
+          "loss_codes": [],
+          "loss_report": "sha256:6aa728f78fe2741e387894ae1635352b4e624b5537344ac4bcfec26c9349b3a6",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "jani.model": {
+      "cir": {
+        "edges": 8,
+        "graph_id": "sha256:c72d91051112965e2551f453f807808f1ee9bfd55a975c17006b1ff7660a9c31",
+        "nodes": 10
+      },
+      "differences": [],
+      "fixture": "examples/models/two_armed_bandit.gnn.md",
+      "gnn_validated": true,
+      "import": "ok",
+      "input": [
+        {
+          "hash": "sha256:68fe93aee8a8585880f09d425cbe35eebea8b1065b92eb886cd7ae33c1033d32",
+          "name": "two_armed_bandit.gnn.md"
+        }
+      ],
+      "level": "L2",
+      "loss_codes": [],
+      "loss_report": "sha256:d450271cd7bda519be04917389317fb50c29b561981162161d81b12af2b9cb45",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:5a9232d1675f5ca3234f7091d7af16dd409a9dab1667f950622c0b98d5e30371",
+              "media_type": "application/json",
+              "name": "model.jani"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-JANI-OBSERVATION",
+            "LOSS-JANI-PREFERENCES",
+            "LOSS-JANI-START-STATE",
+            "LOSS-NOT-IN-VIEW"
+          ],
+          "loss_report": "sha256:71c1e696f99c46ce6a5f763e90e660c6d9934b9f91ac248c212863f047e2bc1f",
+          "operation": "export",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:76ea1e89929d2bca0257c19656eb9ab560fe0dcae74de8c688d7b10223d554b8",
+          "loss_codes": [
+            "LOSS-JANI-NOT-IMPORTED"
+          ],
+          "loss_report": "sha256:68f5878dba0c90fc52dbab8d8775fc3573b8ac1ea267742cf2d1de679d5f44aa",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "sysml.v2.text": {
+      "cir": {
+        "edges": 17,
+        "graph_id": "sha256:1497df93bf118d25956b523111265902a7209b160073268187b11f8529aa2ec2",
+        "nodes": 19
+      },
+      "differences": [],
+      "fixture": "examples/sysml/vehicle.sysml",
+      "gnn_export": {
+        "artifacts": [
+          {
+            "hash": "sha256:2b40ee82024ecbeaee6555667efc33d2cfeae3331f11d8da50c9117001305fe3",
+            "media_type": "text/markdown; variant=gnn",
+            "name": "model.gnn.md"
+          }
+        ],
+        "completion_required": [
+          "A: observation model (the source carries no observations)",
+          "C: preferences over observations"
+        ],
+        "diagnostics": [
+          "GC-GNN-020"
+        ],
+        "loss_codes": [
+          "LOSS-GNN-NODES-NOT-REPRESENTED"
+        ],
+        "loss_report": "sha256:b56b3da723bf35f4f8843cd513efa3e5e5946deb66c45d07c994268c9cb4ab0f",
+        "outcome": "ok_with_warnings",
+        "unspecified": []
+      },
+      "import": "ok_with_warnings",
+      "input": [
+        {
+          "hash": "sha256:fb28c003d874779dad501ce9b8fc02b6c9a3f15f2834002836f7034f87d82753",
+          "name": "vehicle.sysml"
+        }
+      ],
+      "level": "L1",
+      "loss_codes": [
+        "LOSS-SC-EXECUTABLE",
+        "LOSS-SC-EXECUTABLE",
+        "LOSS-SC-GUARD",
+        "LOSS-SYSML-ATTRIBUTE",
+        "LOSS-SYSML-CONSTRAINT",
+        "LOSS-SYSML-PORT"
+      ],
+      "loss_report": "sha256:c8df9a38d6b626e80edf10ae0e104231cf5f9b45734c8a150d3958eee7ac94e8",
+      "outcome": "ok",
+      "pass": true,
+      "stages": [
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:1497df93bf118d25956b523111265902a7209b160073268187b11f8529aa2ec2",
+          "loss_codes": [
+            "LOSS-SC-EXECUTABLE",
+            "LOSS-SC-EXECUTABLE",
+            "LOSS-SC-GUARD",
+            "LOSS-SYSML-ATTRIBUTE",
+            "LOSS-SYSML-CONSTRAINT",
+            "LOSS-SYSML-PORT"
+          ],
+          "loss_report": "sha256:c8df9a38d6b626e80edf10ae0e104231cf5f9b45734c8a150d3958eee7ac94e8",
+          "operation": "import",
+          "outcome": "ok_with_warnings"
+        },
+        {
+          "artifacts": [
+            {
+              "hash": "sha256:999c199ceabef5901d80eb469e1ed17cced68e084de4094f83d3239b7ceac469",
+              "media_type": "text/x-sysml",
+              "name": "model.sysml"
+            }
+          ],
+          "loss_codes": [
+            "LOSS-NOT-IN-VIEW",
+            "LOSS-PROBABILITIES-DROPPED"
+          ],
+          "loss_report": "sha256:a73e6992a5c119795db1feecb001c50a0d54048a471c1b95c2a8f854f6774ab5",
+          "operation": "export",
+          "outcome": "ok"
+        },
+        {
+          "artifacts": [],
+          "cir_graph_id": "sha256:94e1af44682e20e4109e3f70ebeb9cd795e3a785199ffd3233cfd3889545196d",
+          "loss_codes": [],
+          "loss_report": "sha256:5c8f0035cbf6df452092dd8de61c634a68f186d28b1e0f8e05835625e82ab050",
+          "operation": "import",
+          "outcome": "ok"
+        }
+      ]
+    }
+  },
+  "targets": {
+    "eventb.machine": {
+      "artifacts": [
+        {
+          "hash": "sha256:11768d2b776de057e29f868f240c10e1336b50dc3d117741824b4c2d652db12e",
+          "media_type": "application/xml",
+          "name": "C0.buc"
+        },
+        {
+          "hash": "sha256:9617e56fda79160ed3bd3b98cc01b0b702ba70be99e6c8a7203f26efde07347c",
+          "media_type": "application/xml",
+          "name": "M0.bum"
+        },
+        {
+          "hash": "sha256:bd35cb494fcd69ef3466ad7a091cfd840068dcbae2afe0edf0fa8f7d16384e8f",
+          "media_type": "application/xml",
+          "name": "M1.bum"
+        },
+        {
+          "hash": "sha256:689cc66e7965e6c078ef87c6958cd5740bbbd3ad5e08c07c6683e20b8ddd55a1",
+          "media_type": "application/zip",
+          "name": "VehicleExample.zip"
+        },
+        {
+          "hash": "sha256:c9816a45ff77d49ea4e8afcb6e3f0f9f1a876bba6a569427b3aff4ec9dd62cc2",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "export": "ok_with_warnings",
+      "input": [
+        {
+          "hash": "sha256:689cc66e7965e6c078ef87c6958cd5740bbbd3ad5e08c07c6683e20b8ddd55a1",
+          "media_type": "application/zip",
+          "name": "VehicleExample.zip"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-EVENTB-REFINEMENT",
+        "LOSS-LTS-PROBABILITIES",
+        "LOSS-NOT-IN-VIEW"
+      ],
+      "loss_report": "sha256:052ea118e3b1bbb3e41704129c85738f344de50e4627e76ea4d741cb3e6618b6",
+      "outcome": "ok",
+      "params": {},
+      "reasons": [],
+      "scope": "none: structural checks only (no Event-B prover or model checker is pinned)",
+      "source": "sysml.v2.text",
+      "structure": {
+        "contexts": [
+          "C0"
+        ],
+        "machines": {
+          "M0": {
+            "events": 8,
+            "refines": null,
+            "variables": 1
+          },
+          "M1": {
+            "events": 8,
+            "refines": "M0",
+            "variables": 2
+          }
+        }
+      },
+      "structure_valid": true
+    },
+    "jani.model": {
+      "comparison": {
+        "equal": true,
+        "exact": true,
+        "mismatches": [],
+        "rows": 13,
+        "states": 7
+      },
+      "input": [
+        {
+          "hash": "sha256:5a9232d1675f5ca3234f7091d7af16dd409a9dab1667f950622c0b98d5e30371",
+          "media_type": "application/json",
+          "name": "model.jani"
+        }
+      ],
+      "outcome": "ok"
+    },
+    "tapaal.net": {
+      "artifacts": [
+        {
+          "hash": "sha256:82e5b817d9dcf51104e99d8b3473a026b46c1b446fc6bdcca01fe36399471d0b",
+          "media_type": "application/xml",
+          "name": "model.xml"
+        },
+        {
+          "hash": "sha256:f977d07491470b99e0417b2ff4fb6f0fe443cf5643882fb7cfb07715a423e1db",
+          "media_type": "text/x-tapaal-query",
+          "name": "completion.q"
+        },
+        {
+          "hash": "sha256:b8861c21cddc33bba684b801e5471174b8f45c7f289a47c0b51d1f8a2c501641",
+          "media_type": "text/x-tapaal-query",
+          "name": "deadline.q"
+        },
+        {
+          "hash": "sha256:6e71a3bbbb5a76b5186a1286538e5c3dda921174194dffa6ee61af0009e4720b",
+          "media_type": "application/json",
+          "name": "model.cir-sidecar.json"
+        }
+      ],
+      "export": "ok",
+      "input": [
+        {
+          "hash": "sha256:82e5b817d9dcf51104e99d8b3473a026b46c1b446fc6bdcca01fe36399471d0b",
+          "media_type": "application/xml",
+          "name": "model.xml"
+        }
+      ],
+      "loss_codes": [
+        "LOSS-TAPAAL-PROBABILITIES"
+      ],
+      "loss_report": "sha256:33109656ce584323caec6f90301a868f0284187fdf01831510a05043a66b91d5",
+      "outcome": "unavailable",
+      "params": {
+        "deadline": 48,
+        "durations": [
+          {
+            "max": 3,
+            "min": 1,
+            "transition": "Timer_restock"
+          }
+        ]
+      },
+      "reasons": [
+        "the net structure is valid. To evaluate queries, use evaluate_queries=true on export to check the net and queries together"
+      ],
+      "scope": "structural checks only",
+      "source": "bpmn.process",
+      "structure": {
+        "input_arcs": 14,
+        "invariants": 1,
+        "output_arcs": 13,
+        "places": 14,
+        "timed_arcs": 2,
+        "transitions": 13
+      },
+      "structure_valid": true
+    }
+  }
+}
