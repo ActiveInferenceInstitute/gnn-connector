@@ -156,3 +156,13 @@ def test_live_check_rejects_changed_evidence(monkeypatch):
     monkeypatch.setattr(check_modelica, "measure", lambda: measured)
     with pytest.raises(ValueError, match="measurement changed in loss_codes"):
         check_modelica.check_live(PIN)
+
+
+@pytest.mark.modelica
+@pytest.mark.live
+@pytest.mark.skipif(
+    os.getenv("GNN_CONNECTOR_MODELICA", "").strip().lower() in tools.DISABLED,
+    reason="set GNN_CONNECTOR_MODELICA to the pinned omc executable",
+)
+def test_live_tank_linearization():
+    check_modelica.check_live(PIN)

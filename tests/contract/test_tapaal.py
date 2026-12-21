@@ -146,6 +146,7 @@ def test_replay_every_call(replay):
     assert seen == {run.key() for run in store.runs}
 
 
+@pytest.mark.tapaal
 @pytest.mark.live
 @pytest.mark.skipif(
     os.getenv("GNN_CONNECTOR_TAPAAL", "").strip().lower() in tools.DISABLED,
