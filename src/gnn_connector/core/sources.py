@@ -64,7 +64,9 @@ class Source:
 @dataclass(frozen=True)
 class Options:
     """``profile`` selects a mapping profile; ``params`` are declared per connector
-    in its manifest's ``options`` block and validated at the API boundary."""
+    in its manifest's ``options`` block and validated at the API boundary.
+    Only the ingest gate supplies ``leased_hosts``, after drawing the network budget."""
 
     profile: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
+    leased_hosts: tuple[str, ...] = field(default=(), init=False)

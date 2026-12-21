@@ -88,16 +88,66 @@ and export return UTF-8 data in `artifacts_text` and other bytes in
 `artifacts_base64`, keyed by artifact name. Decode the latter before
 comparing with the SHA-256 digest in `artifacts`.
 
-For the optional OPC UA check, use a separate Python environment with
+## Observe a local OPC UA simulation
+
+`opcua.nodeset` imports local XML at S0. Its optional ingest replays declared
+samples on a test server it creates inside the lease. For the optional
+OPC UA checks, use a separate Python environment with
 `asyncua==2.1.0`. Set `GNN_CONNECTOR_OPCUA` to its Python executable for
-this test only. The fixture runs a client and a test server on loopback,
-reads two Boolean samples and checks their source timestamps.
+these checks. Both tests start their own simulations on loopback.
 
 ```sh
 uv venv --python 3.14 .tools/opcua
 uv pip install --python .tools/opcua/bin/python asyncua==2.1.0
 GNN_CONNECTOR_OPCUA="$PWD/.tools/opcua/bin/python" ./run.sh test -m opcua
 ```
+
+The [read-only test](../tests/contract/test_opcua_observe.py) exercises
+`opcua.observe`, an S1 ingest for a running simulation you have permission
+to read. Its server counts eight batches of three selected Value attributes.
+The wind speed stays at 4.25, the rain flag changes from true to false and
+the third node is unavailable. The result contains three observations,
+13 repeats and eight skipped readings.
+
+For your own simulation, first import its NodeSet with `opcua.nodeset` to
+find the CIR names. Use only readable scalar observations on object instances.
+Get the port and namespace indexes from the simulator configuration.
+The client uses `opc.tcp://127.0.0.1:<port>/gnn-connector/`. It does no
+discovery or browsing and accepts no host, credentials, writes or method calls.
+The namespace mapping is supplied by the operator and must match the server.
+Numeric and string NodeIds in named namespaces are supported.
+
+The run policy must permit S1 and explicitly list `127.0.0.1` in
+`network.allow`. Keep the default network denial for other hosts. With
+that policy and the separate interpreter selected, the example below reads
+the station model used by the test.
+
+```python
+from gnn_connector import ingest
+
+
+def observe_station(nodeset, simulation_port, station_index):
+    return ingest("opcua.observe", nodeset, params={
+        "simulation": True,
+        "port": simulation_port,
+        "namespace_indexes": {"urn:example:weather-station": station_index},
+        "variables": ["Station_Raining", "Station_Wind"],
+        "sample_count": 2,
+    })
+```
+
+One lease covers one session with 1–16 distinct variables and 1–8 reads
+(default one). The client waits 250 ms between batches and limits the
+session to 10 seconds. The process-wide budget permits four sessions per
+minute for this host. Operator limits can tighten it.
+
+Only Good readings with a usable source timestamp produce unsigned records.
+Booleans and enumerations become categorical indices. Numeric readings become
+one-element vectors, or bin indices with an `observation_map` such as
+`{"Station_Wind": {"discretize": [0, 4, 8]}}`. Inspect `data["opcua"]` and
+the loss report for discarded metadata, skipped readings and exact repeats
+within a session. If no reading is usable the operation fails. With `stream`,
+`data["duplicates"]` separately counts records already in the append-only file.
 
 ## Evaluate TAPAAL deadlines
 
