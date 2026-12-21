@@ -12,6 +12,11 @@ upstream:
   spec_url: https://github.com/OpenModelica/OpenModelica/blob/705f982ebfb251fa3749b427a99e74e0ba6e9edd/OMCompiler/Compiler/Template/CodegenC.tpl
   license: OSMC-PL-1.8 or AGPL-3.0
   verified: false
+  tool_requirements:
+  - name: modelica
+    executables: [omc]
+    version_probe: [omc, --version]
+    version_pattern: OpenModelica v?([0-9.]+)
 gnn:
   range: '>=5.4,<7'
 patterns:
@@ -24,9 +29,9 @@ model_kinds:
 fidelity:
   import:
     level: L1
-    notes: OpenModelica's linear model (A, B, C, D, operating point, state/input/output names) to
-      F, G, H through the linearization service with declared noise; without omc, a structural scan
-      of declarations (structure_only) or unavailable
+    notes: OpenModelica's linear model maps A, B and C to F, G and H. Inspect losses for
+      feedthrough D, noise assumptions and unmeasured validity. Only linearizing model
+      source needs omc. Dumps and structural scans work without it.
 safety_class: S0
 runtime:
   mode: in_process
