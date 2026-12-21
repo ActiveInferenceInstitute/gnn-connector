@@ -32,7 +32,14 @@ def _provenance_files() -> tuple[dict[str, str], set[str]]:
     wheel = {f"{data}/{path}": f"src/{data}/{path}" for path in paths}
     for path in PROJECT["license-files"]:
         wheel[f"gnn_connector-{VERSION}.dist-info/licenses/{path}"] = path
-    source_only = {"docs/gallery-evidence.json", *index["records"]}
+    source_only = {
+        "docs/gallery-evidence.json",
+        "docs/gallery-index.md",
+        "scripts/connector_gallery.py",
+        "scripts/gallery_examples.py",
+        "scripts/gallery_index.py",
+        *index["records"],
+    }
     for entry in index["examples"].values():
         source_only.update(entry["sha256"])
     return wheel, source_only
