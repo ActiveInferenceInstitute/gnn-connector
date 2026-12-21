@@ -1,0 +1,565 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+"""Render the public gallery from the manifest declarations and measured cases."""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from collections import Counter, defaultdict
+from html import escape
+from pathlib import Path
+from typing import Any
+
+from gnn_connector.connectors import tapaal_queries
+from gnn_connector.core.hashing import file_hash, sha256_bytes
+from gnn_connector.core.reader_profile import (
+    CALENDAR_PROFILE,
+    FORMAT_COMMIT,
+    FORMAT_PROFILE,
+    FORMAT_VERSION,
+    qualified_calendar_reader,
+)
+from gnn_connector.registry.manifest import ConnectorManifest, load_manifest
+from gnn_connector.runtime.tools import RunStore
+
+BANDIT = "examples/models/two_armed_bandit.gnn.md"
+TAPAAL_RUNS = "tests/fixtures/tapaal/runs.json"
+LINEARIZATION = "examples/modelica/Tank.linearization.json"
+REFERENCES = "docs/manuscript/reference-readers.json"
+
+
+def retained_records(root: Path) -> dict[str, str]:
+    """Identify the public records used for comparison, including distributed calendar runs."""
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    included = project["tool"]["hatch"]["build"]["targets"]["sdist"]["only-include"]
+    records = {REFERENCES, LINEARIZATION, TAPAAL_RUNS, "docs/manuscript/evidence.json"}
+    records.update(
+        name
+        for name in included
+        if Path(name).parent == Path("docs/manuscript")
+        and Path(name).match("calendar-reader*.json")
+    )
+    return {name: file_hash(root / name) for name in sorted(records)}
+
+
+def _manifests(root: Path) -> list[ConnectorManifest]:
+    paths = sorted((root / "src/gnn_connector/data/manifests").glob("*.yaml"))
+    entries = [load_manifest(path) for path in paths]
+    if not entries or [item.id for item in entries] != [path.stem for path in paths]:
+        raise ValueError("Gallery needs one matching manifest filename per connector")
+    return entries
+
+
+def _references(
+    root: Path, report: dict[str, Any], declared: set[str]
+) -> tuple[list[str], set[str]]:
+    """Bind reference links to their actual input and scope without running any engine."""
+    refs = json.loads((root / REFERENCES).read_bytes())
+    cases = report["roundtrips"]
+    lines = [
+        "## Reference readers",
+        "",
+        "These are retained [independent checks](reference-readers.md). The gallery matches "
+        "input and export hashes to the [reference receipt](manuscript/reference-readers.json). "
+        "It runs neither Java engine.",
+        "",
+    ]
+    for key, source, outputs in (
+        ("sysml", "sysml.v2.text", cases["sysml.v2.text"]["stages"][1]["artifacts"]),
+        ("cypher", "graphml.graph", report["exports"]["neo4j.cypher"]["artifacts"]),
+    ):
+        ref = refs[key]
+        if (
+            ref["input"] != cases[source]["fixture"]
+            or "sha256:" + ref["input_sha256"] != cases[source]["input"][0]["hash"]
+            or "sha256:" + ref["export_sha256"] != outputs[0]["hash"]
+        ):
+            raise ValueError(f"{key} reference does not describe the gallery input and export")
+        lines.append(f"- **{ref['reference']}** checked {ref['scope']}.")
+    lines += [
+        "",
+        "The following calendar reader receipts record exports of the same bandit. Each link "
+        "identifies a separately qualified revision. The [calendar check]"
+        "(../scripts/check_calendar_reader.py) compares first exports and their losses. "
+        "It checks the Markdown producer line separately because these records used "
+        "Connector `2026.12.12`.",
+        "",
+    ]
+    revisions = set()
+    measured: set[str] = set()
+    for path in sorted(map(Path, report["retained_records"])):
+        if not path.match("docs/manuscript/calendar-reader*.json"):
+            continue
+        data = json.loads((root / path).read_bytes())
+        reader = data["reader"]
+        commit = reader["commit"]
+        if (
+            data["fixture"] != BANDIT
+            or data["input_sha256"] != file_hash(root / BANDIT)
+            or data["profile"] != CALENDAR_PROFILE
+            or not qualified_calendar_reader(reader["version"], commit)
+            or commit in revisions
+            or not data["exports"]
+            or not set(data["exports"]) <= declared
+            or any(
+                x["outcome"] not in {"ok", "ok_with_warnings"} or not x["artifacts"]
+                for x in data["exports"].values()
+            )
+        ):
+            raise ValueError(f"Unexpected calendar reader evidence in {path}")
+        revisions.add(commit)
+        measured.update(data["exports"])
+        lines.append(f"- [{reader['version']} at `{commit}`](manuscript/{path.name})")
+    if not revisions:
+        raise ValueError("No distributed calendar reader receipts")
+    exports = ", ".join(f"`{name}`" for name in sorted(measured))
+    lines.extend(
+        [
+            "",
+            f"Recorded exports include {exports}.",
+            "",
+            f"The separate [format check](../scripts/check_gnn_formats.py) requires "
+            f"the `{FORMAT_PROFILE}` reader `{FORMAT_VERSION}` at `{FORMAT_COMMIT}`. "
+            "It uses the bandit, [desk controls](../tests/corpus/gnn/desk_controls.gnn.md) "
+            "and [instrument needles](../tests/corpus/gnn/instrument_needles.gnn.md). "
+            "This gallery does not run that reader.",
+        ]
+    )
+    return lines, measured
+
+
+def _losses(stage: dict[str, Any]) -> str:
+    return (
+        ", ".join(
+            f"`{code}`" + (f" × {count}" if count > 1 else "")
+            for code, count in Counter(stage["loss_codes"]).items()
+        )
+        or "None recorded"
+    )
+
+
+def _recorded_queries(root: Path, report: dict[str, Any]) -> list[str]:
+    """Match each plain export to a recorded net and query pair, including the bound."""
+    store = RunStore.load(root / TAPAAL_RUNS, "tapaal")
+    pin = tapaal_queries.PIN
+    platform = store.extra["platform"]
+    version = f"{pin['engine']} {pin['version']}"
+    bound = tapaal_queries.DEFAULT_BOUND
+
+    def recorded(argv: tuple[str, ...], inputs: tuple[tuple[str, str], ...] = ()) -> str:
+        runs = [run for run in store.runs if run.argv == argv and run.inputs == inputs]
+        if len(runs) != 1 or runs[0].exit_code != 0 or runs[0].stderr or runs[0].stdin is not None:
+            raise ValueError(f"Missing or ambiguous VerifyTAPN record for {inputs}")
+        return runs[0].stdout
+
+    digest = "sha256:" + pin["platforms"][platform]["sha256"]
+    banner = recorded(("{tool}", "--version")).splitlines()
+    if store.extra["executable_sha256"] != digest or banner != [version, "Licensed under GPLv2."]:
+        raise ValueError("VerifyTAPN identity differs from its pin")
+    parcel = report["parcel"]
+    order = report["roundtrips"]["bpmn.process"]
+    lines = [
+        "## Recorded timed queries",
+        "",
+        f"Importing [parcel.pnml](../{parcel['fixture']}) with `pnml.petri` returned "
+        f"`{parcel['import']}` with {parcel['cir']['nodes']} nodes and "
+        f"{parcel['cir']['edges']} edges. The delivery takes exactly two time units.",
+        "",
+        f"The gallery matches each net and query to a [recorded {version} run](../{TAPAAL_RUNS}) "
+        f"on `{platform}` with a bound of {bound} tokens. No solver runs during replay. "
+        "A deadline miss means some run can remain busy strictly past the deadline.",
+        "",
+        "| Input | Deadline | Can complete | Can miss deadline | Export | Export losses |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for source, cases in ((parcel, parcel["exports"]), (order, [report["targets"]["tapaal.net"]])):
+        item = source["input"][0]
+        if store.extra["sources"][item["name"]] != item["hash"]:
+            raise ValueError("VerifyTAPN record uses a different source")
+        for case in cases:
+            files = {a["name"]: a["hash"] for a in case["artifacts"]}
+            answers = []
+            for name in ("completion.q", "deadline.q"):
+                inputs = (("model.xml", files["model.xml"]), (name, files[name]))
+                argv = ("{tool}", "-k", str(bound), "{input0}", "{input1}")
+                answer = tapaal_queries.parse_report(recorded(argv, inputs), name, bound)
+                if answer is None:
+                    raise ValueError("Inconclusive VerifyTAPN record")
+                answers.append(str(answer[0]).lower())
+            lines.append(
+                f"| `{item['name']}` | {case['params']['deadline']} | {' | '.join(answers)} | "
+                f"`{case['export']}` | {_losses(case)} |"
+            )
+    return lines
+
+
+def _case(connector: str, case: dict[str, Any]) -> list[str]:
+    cir = case["cir"]
+    lines = [
+        f"### `{connector}`",
+        "",
+        f"[{case['input'][0]['name']}](../{case['fixture']}) · "
+        f"{cir['nodes']} nodes and {cir['edges']} edges · "
+        f"{case['level']} with {len(case['differences'])} differences",
+        "",
+        f"Input CIR `{cir['graph_id']}`",
+        "",
+        "| Step | Outcome | Loss codes |",
+        "| --- | --- | --- |",
+    ]
+    if case.get("gnn_validated"):
+        lines.append(f"| Pinned GNN import | `{case['import']}` | {_losses(case)} |")
+    for stage in case["stages"]:
+        lines.append(f"| {stage['operation']} | `{stage['outcome']}` | {_losses(stage)} |")
+    if "gnn_export" in case:
+        emitted = case["gnn_export"]
+        lines.append(f"| Separate GNN export | `{emitted['outcome']}` | {_losses(emitted)} |")
+        if emitted["unspecified"]:
+            names = ", ".join(f"`{name}`" for name in emitted["unspecified"])
+            lines.extend(["", f"The GNN projection leaves {names} unspecified."])
+        if emitted["completion_required"]:
+            lines.extend(["", "To complete the model, supply the following information.", ""])
+            for missing in emitted["completion_required"]:
+                name, separator, description = missing.partition(": ")
+                item = f"`{name}` — {description}" if separator else missing
+                lines.append(f"- {item}")
+    return lines
+
+
+def _reader_cases(report: dict[str, Any]) -> list[str]:
+    cases = report["reader_cases"]
+    if cases["input"] != report["roundtrips"]["jani.model"]["input"]:
+        raise ValueError("Pinned examples differ from the bandit input")
+    lines = [
+        "### Format and render checks",
+        "",
+        "The pinned reader imported the first file emitted for each format. Both serializers "
+        "produced deterministic bytes. The Lean comparison failed on variable declarations.",
+        "",
+        "| Format | Comparison | Level | Export losses | Import losses |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for fmt, passed in (("json", True), ("lean", False)):
+        case = cases["gnn.format"][fmt]
+        first, restored = case["stages"]
+        artifact = first["artifacts"][0]
+        if (
+            case["pass"] is not passed
+            or case["outcome"] != ("ok" if passed else "failed")
+            or [d["field"] for d in case["differences"]] != ([] if passed else ["variables"])
+            or not case["gnn_validated"]
+            or not case["deterministic"]
+            or case["reimported"] != [{"name": artifact["name"], "hash": artifact["hash"]}]
+        ):
+            raise ValueError(f"Unexpected pinned {fmt} comparison")
+        lines.append(
+            f"| `{fmt}` | `{case['outcome']}` | `{case['level']}` | "
+            f"{_losses(first)} | {_losses(restored)} |"
+        )
+    stan = cases["gnn.render"]
+    if stan["framework"] != "stan" or not stan["receipt_matches_artifacts"]:
+        raise ValueError("Unverified Stan receipt")
+    lines.extend(
+        [
+            "",
+            f"The Stan export returned `{stan['outcome']}`. Its receipt matches the emitted "
+            "Markdown source and generated files. The gallery does not compile, run or assess "
+            "the numerical accuracy of the generated code.",
+        ]
+    )
+    return lines
+
+
+def _evidence(
+    report: dict[str, Any], native: list[str], calendar_exports: set[str]
+) -> dict[str, list[str]]:
+    """Link only the cases actually measured here or matched to a separate record."""
+    cases = report["roundtrips"]
+    evidence: dict[str, list[str]] = defaultdict(list)
+    for name in native:
+        evidence[name].append(f"[{cases[name]['level']} round trip](#native-round-trips)")
+    for name in report["exports"]:
+        evidence[name].append("[Export](#one-way-exports)")
+    for name in calendar_exports:
+        evidence[name].append("[Calendar record](#reference-readers)")
+    for name in ("sysml.v2.text", "neo4j.cypher"):
+        evidence[name].append("[Reference](#reference-readers)")
+    evidence["gnn.model"] += ["[Projection](#native-round-trips)", "[Pinned input](#pinned-reader)"]
+    evidence["gnn.format"].append("[JSON pass, Lean failure](#format-and-render-checks)")
+    evidence["gnn.render"].append("[Stan receipt](#format-and-render-checks)")
+    evidence["jani.model"].append(f"[{cases['jani.model']['level']} round trip](#pinned-reader)")
+    evidence["eventb.machine"].append("[Structural check](#one-way-exports)")
+    evidence["tapaal.net"] += [
+        "[XML check, queries unavailable](#one-way-exports)",
+        "[Query record](#recorded-timed-queries)",
+    ]
+    evidence["pnml.petri"].append("[Import](#recorded-timed-queries)")
+    evidence["prism.export"].append("[Tool unavailable](#control-cases)")
+    evidence["modelica.linearize"] += [
+        "[Source only](#control-cases)",
+        f"[Compiler record](../{LINEARIZATION})",
+    ]
+    evidence["dot.graph"].append("[Refusal](#control-cases)")
+    evidence["storm.check"].append("[Admission only](#control-cases)")
+    return evidence
+
+
+def _one_way(report: dict[str, Any]) -> list[str]:
+    targets = report["targets"]
+    lines = [
+        "## One-way exports",
+        "",
+        "Each export starts with the input CIR above. Check the export and target separately.",
+        "",
+        "| Source | Target | Export | Target check | Export losses |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name, case in sorted(report["exports"].items()):
+        check = case.get("validation", "No engine run")
+        lines.append(
+            f"| `{case['source']}` | `{name}` | `{case['outcome']}` | {check} | {_losses(case)} |"
+        )
+    for name in ("eventb.machine", "tapaal.net"):
+        case = targets[name]
+        lines.append(
+            f"| `{case['source']}` | `{name}` | `{case['export']}` | "
+            f"Structure valid, `{case['outcome']}` | {_losses(case)} |"
+        )
+    timed = targets["tapaal.net"]
+    return [
+        *lines,
+        "",
+        f"The Event-B check reads `{targets['eventb.machine']['input'][0]['name']}`. "
+        "It checks project links and XML structure and discharges no proof obligations. "
+        "The TAPAAL net has "
+        f"{timed['structure']['timed_arcs']} timed arcs and a deadline query for "
+        f"{timed['params']['deadline']} time units. A single XML check gives no query verdict.",
+        "",
+    ]
+
+
+def _controls(root: Path, report: dict[str, Any]) -> list[str]:
+    limit, storm = report["controls"]["dot.graph"], report["controls"]["storm.check"]
+    model = report["modelica"]
+    linearization = json.loads((root / LINEARIZATION).read_bytes())
+    if linearization["source_hash"] != model["input"][0]["hash"]:
+        raise ValueError("The retained linearization uses a different Modelica source")
+    return [
+        "## Control cases",
+        "",
+        f"- GraphML to DOT estimated {limit['estimate']} nodes against a "
+        f"limit of {limit['max_nodes']}. The export returned `{limit['outcome']}` "
+        f"with {len(limit['artifacts'])} artifacts.",
+        f"- Scanning [{model['input'][0]['name']}](../{model['fixture']}) with "
+        f"`structure_only=true` produced {model['cir']['nodes']} nodes and "
+        f"reported {_losses(model)}. With OpenModelica disabled, linearization returned "
+        f"`{model['linearization']}`. The source projection contains no dynamics. The "
+        f"[separate {linearization['compiler']} measurement]"
+        f"(../{LINEARIZATION}) uses the same input bytes.",
+        "- The PRISM export includes a model and properties. With PRISM disabled, validation "
+        f"returned `{report['exports']['prism.export']['validation']}`.",
+        f"- With Storm disabled, admission returned `{storm['disabled']}`. "
+        f"Requesting JANI for a POMDP returned `{storm['jani_pomdp']}`. No solver ran.",
+        "",
+        "## Separate checks",
+        "",
+        "These checks live in the source checkout. They do not run in the gallery.",
+        "",
+        "- The optional Storm controls in `tests/contract/test_storm.py` and the Rodin "
+        "feasibility checks in `scripts/check_eventb.py` require separate installations. "
+        "See `docs/connectors/README.md` for their commands and limits.",
+        "- `tests/contract/test_local_inputs.py` covers local OPC UA NodeSet files. "
+        "`tests/contract/test_opcua_observe.py` checks admission for a local simulation. "
+        "Live observation requires separate S1 permission and a loopback allowlist entry.",
+        "- `tests/contract/test_darwincore.py` compares a local occurrence archive with "
+        "synthetic GBIF responses in memory. A live GBIF request requires separate permission. "
+        "The gallery reads no observations and makes no network requests.",
+        "",
+    ]
+
+
+def _index(manifests: list[ConnectorManifest], evidence: dict[str, list[str]]) -> list[str]:
+    lines = [
+        "## Connector index",
+        "",
+        "IDs link to manifests. The descriptions, status, directions and `upstream.verified` "
+        "flags come from those declarations. A true flag refers to the upstream source. "
+        "Only the last column describes checks for this gallery. "
+        "Unmeasured connectors can have tests elsewhere.",
+        "",
+        "| Connector | Family | Status | Directions | `upstream.verified` | Evidence |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for m in manifests:
+        reference = m.data["upstream"].get("verified")
+        flag = "—" if reference is None else str(reference).lower()
+        links = " · ".join(evidence.get(m.id, [])) or "Unmeasured"
+        if m.id in {
+            "opcua.nodeset",
+            "opcua.observe",
+            "darwincore.occ",
+            "gbif.occ",
+            "eventb.machine",
+            "storm.check",
+        }:
+            links += " · [Separate tests](#separate-checks)"
+        name = escape(" ".join(m.data["display_name"].split()), quote=False).replace("|", "&#124;")
+        lines.append(
+            f"| [`{m.id}`](../src/gnn_connector/data/manifests/{m.id}.yaml) · {name} | "
+            f"{m.family} | {m.status} | {', '.join(m.directions)} | {flag} | {links} |"
+        )
+    return lines
+
+
+def render(root: Path, report: dict[str, Any], digest: str) -> str:
+    manifests = _manifests(root)
+    declared = {
+        m.id for m in manifests if CALENDAR_PROFILE in m.data.get("gnn", {}).get("profiles", [])
+    }
+    references, calendar_exports = _references(root, report, declared)
+    cases = report["roundtrips"]
+    targets = report["targets"]
+    reader = report["reader"]
+    native = sorted(set(cases) - {"jani.model"})
+    experimental = sum(m.status == "experimental" for m in manifests)
+    evidence = _evidence(report, native, calendar_exports)
+    if unknown := set(evidence) - {m.id for m in manifests}:
+        raise ValueError(f"Missing gallery manifests for {sorted(unknown)}")
+
+    lines = [
+        "<!-- SPDX-FileCopyrightText: 2026 Active Inference Institute -->",
+        "<!-- SPDX-License-Identifier: CC-BY-4.0 -->",
+        "<!-- Generated by ./run.sh gallery --gnn --write -->",
+        "",
+        "# Connector gallery index",
+        "",
+        f"Connector `{report['connector_version']}` has {len(manifests)} manifests. "
+        f"{'All' if experimental == len(manifests) else experimental} are marked experimental. "
+        f"The gallery compares {len(native)} native round trips and tests the bandit "
+        "in JANI, JSON and Lean with a pinned GNN reader. "
+        "Other checks cover individual exports, declarations and admission decisions. "
+        f"The [index](#connector-index) links {len(evidence)} entries to cases or controls "
+        f"and marks **{len(manifests) - len(evidence)} unmeasured**. "
+        "Each result applies only to the named operation and input.",
+        "",
+        "[Native round trips](#native-round-trips) · [One-way exports](#one-way-exports) · "
+        "[Timed queries](#recorded-timed-queries) · [Controls](#control-cases) · "
+        "[Pinned reader](#pinned-reader) · "
+        "[Reference readers](#reference-readers)",
+        "",
+        "## Replay and inspect",
+        "",
+        "After `./run.sh setup` in a checkout, use `./run.sh gallery --check` for native "
+        "replay and a comparison with the retained reader record. Run `./run.sh gnn-env` "
+        "and `./run.sh gnn` before `./run.sh gallery --gnn --check` to repeat the bandit "
+        "measurement too. Regenerate both files with `./run.sh gallery --gnn --write`.",
+        "",
+        "With the package installed, run the [replay script](../scripts/connector_gallery.py) "
+        "and [index generator](../scripts/gallery_index.py) from the extracted source "
+        "distribution with `python scripts/connector_gallery.py --check`. In a wheel installation, "
+        "`gnn-connector describe ID` shows the installed declaration.",
+        "",
+        "The [JSON report](gallery-evidence.json) records input hashes, connector intermediate "
+        "representation (CIR) identifiers, stage losses and artifact hashes. "
+        "`retained_records` identifies the separate measurements by path and hash. "
+        f"The report's digest is `{digest}`.",
+        "",
+        "Run `./run.sh gallery --include-models` to inspect the actual models. "
+        "Add `--gnn` to include JANI, the format comparisons and Stan files.",
+        "",
+        "- Look up inputs, exports and sidecars in `models.files` by file hash. "
+        "Each file gives its `encoding` (`utf-8` or `base64`) and `data`.",
+        "- Look up `models.cir` by the input graph ID or a stage's `cir_graph_id`. "
+        "The gallery reimports each primary export and checks the final graph ID. "
+        "The CIR includes hashed content and omits run provenance.",
+        "- Look up `models.loss_reports` by `loss_report` to see each loss's severity, "
+        "detail and any recovery information.",
+        "",
+        "For example, print the GNN Markdown projected from the order process.",
+        "",
+        "```sh",
+        "./run.sh gallery --include-models | uv run --frozen python -c '",
+        "import json, sys",
+        "report = json.load(sys.stdin)",
+        'case = report["roundtrips"]["bpmn.process"]',
+        'key = case["gnn_export"]["artifacts"][0]["hash"]',
+        'print(report["models"]["files"][key]["data"], end="")',
+        "'",
+        "```",
+        "",
+        "## Native round trips",
+        "",
+        "L1 compares structure after the first import. Losses can occur before comparison. "
+        "Each final row shows a separate GNN Markdown projection with the reader disabled "
+        "(`GC-GNN-020`). These models may need completion before use. See the "
+        "[DOT and GraphML excerpts](gallery.md).",
+    ]
+    for name in native:
+        lines.extend(["", *_case(name, cases[name])])
+    comparison = targets["jani.model"]["comparison"]
+    lines += [
+        "",
+        *_one_way(report),
+        *_recorded_queries(root, report),
+        "",
+        *_controls(root, report),
+        "## Pinned reader",
+        "",
+        f"GNN `{reader['version']}` at `{reader['commit']}` read the original bandit. "
+        f"The JANI check compared {comparison['rows']} transition rows across "
+        f"{comparison['states']} states exactly. The comparison excludes properties and "
+        "does not establish policy or behavioral equivalence.",
+        "",
+        *_case("jani.model", cases["jani.model"]),
+        "",
+        *_reader_cases(report),
+        "",
+        *references,
+        "",
+        *_index(manifests, evidence),
+    ]
+    return "\n".join([*lines, ""])
+
+
+def update(root: Path, report: dict[str, Any], *, write: bool = False) -> None:
+    evidence = root / "docs/gallery-evidence.json"
+    page = root / "docs/gallery-index.md"
+    if "reader" not in report:
+        if write:
+            raise ValueError("Cannot write the gallery without replaying the pinned reader")
+        retained = json.loads(evidence.read_bytes())
+        report = {**report, "reader": retained["reader"], "reader_cases": retained["reader_cases"]}
+        for key in ("roundtrips", "targets"):
+            report[key] = {**report[key], "jani.model": retained[key]["jani.model"]}
+    if report["retained_records"] != retained_records(root):
+        raise ValueError("Gallery references differ from the distributed records")
+    bandit = report["roundtrips"]["jani.model"]
+    target = report["targets"]["jani.model"]
+    if (
+        bandit["fixture"] != BANDIT
+        or bandit["input"][0]["hash"] != file_hash(root / BANDIT)
+        or not bandit["gnn_validated"]
+        or not bandit["pass"]
+        or bandit["differences"]
+        or target["outcome"] != "ok"
+        or target["input"] != bandit["stages"][0]["artifacts"]
+        or target["comparison"]["mismatches"]
+        or not target["comparison"]["equal"]
+        or not target["comparison"]["exact"]
+    ):
+        raise ValueError("Gallery bandit evidence does not match the input or JANI comparison")
+    pin_path = root / ".github/gnn-pin.json"
+    # Python sdists intentionally omit GitHub metadata. Source checkouts and Git archives
+    # include run.sh and must retain the matching reader pin.
+    if pin_path.is_file() or (root / "run.sh").is_file():
+        pin = json.loads(pin_path.read_bytes())
+        if report["reader"] != {"version": pin["tag"].removeprefix("v"), "commit": pin["commit"]}:
+            raise ValueError("Gallery reader differs from the pinned revision")
+    payload = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+    markdown = render(root, report, sha256_bytes(payload)).encode()
+    for path, data in ((evidence, payload), (page, markdown)):
+        if write:
+            path.write_bytes(data)
+        elif not path.is_file() or path.read_bytes() != data:
+            raise ValueError(f"Stale {path.name}. Reproduce with ./run.sh gallery --gnn --write")

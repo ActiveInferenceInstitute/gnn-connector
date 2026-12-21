@@ -138,3 +138,9 @@
 /docs/manuscript/figures/atlas-readers.svg -export-ignore
 /scripts/manuscript_atlas.py -export-ignore
 /tests/contract/test_manuscript_atlas.py -export-ignore
+
+# Public gallery replay and generated evidence.
+/docs/gallery-index.md -export-ignore
+/docs/gallery-evidence.json -export-ignore
+/scripts/gallery_index.py -export-ignore
+/tests/contract/test_gallery_index.py -export-ignore

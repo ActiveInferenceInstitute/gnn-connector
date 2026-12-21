@@ -1,5 +1,7 @@
 # Measured connector gallery
 
+Browse the [connector gallery index](gallery-index.md) for the BPMN, SysML and bandit examples, export checks, reference readers and unmeasured connectors.
+
 The [Python API](api.md) imports each fixture, exports it in the same format and imports the result again. L1 compares graph structure. A passing comparison can still lose layout information.
 
 A second experiment exports the initial graph to GNN Markdown with the reader disabled. These excerpts show incomplete models. Neither example establishes that a GNN reader accepts the result or that it can run.
