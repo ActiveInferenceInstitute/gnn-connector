@@ -14,7 +14,8 @@ from pathlib import Path
 
 from gnn_connector.cir.graph import CIRGraph
 from gnn_connector.cir.validate import validate
-from gnn_connector.connectors.base import Connector, Options, Source
+from gnn_connector.connectors.base import Options, Source
+from gnn_connector.connectors.gnn_reader import GnnReaderConnector
 from gnn_connector.core.admission import AdmissionRequest, AdmissionResult, evaluate
 from gnn_connector.core.diagnostics import warning
 from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
@@ -27,28 +28,18 @@ from gnn_connector.gnn_bridge.to_cir import record_to_cir
 MEDIA_TYPE = "text/markdown; variant=gnn"
 
 
-class GnnModelConnector(Connector):
+class GnnModelConnector(GnnReaderConnector):
     def admit(self, request: AdmissionRequest) -> AdmissionResult:
         # Import reads through the pinned GNN. Export emits in process and validates
         # with GNN only when it is present (GC-GNN-020 otherwise), so it needs no tool.
-        missing = self.missing_tools() if request.direction == "import" else []
-        return evaluate(self.manifest, request, missing_tools=missing)
+        if request.direction == "export" and locate_interpreter() is None:
+            return evaluate(self.manifest, request, missing_tools=[])
+        return super().admit(request)
 
     def missing_tools(self) -> list[str]:
         if locate_interpreter() is not None:
             return []
         return [f"gnn (no GNN interpreter: set {ENV_VAR} or run ./run.sh gnn-env)"]
-
-    def tool_status(self) -> list[dict[str, object]]:
-        interpreter = locate_interpreter()
-        return [
-            {
-                "name": "gnn",
-                "found": interpreter is not None,
-                "path": interpreter.python if interpreter else None,
-                "origin": interpreter.origin if interpreter else None,
-            }
-        ]
 
     def import_(self, src: Source, opts: Options | None = None) -> OperationResult:
         started = time.monotonic()

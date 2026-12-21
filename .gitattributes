@@ -79,6 +79,9 @@
 /tests/contract -export-ignore
 /tests/contract/test_source_archive.py -export-ignore
 /tests/corpus -export-ignore
+/tests/corpus/gnn -export-ignore
+/tests/corpus/gnn/desk_controls.gnn.md -export-ignore
+/tests/corpus/gnn/instrument_needles.gnn.md -export-ignore
 /tests/corpus/tools -export-ignore
 /tests/corpus/tools/graphviz_appendix_e.dot -export-ignore
 /tests/corpus/tools/networkx_style_lab.graphml -export-ignore
@@ -103,6 +106,7 @@
 /README.md -export-ignore
 /.github/GNN.md -export-ignore
 /tests/contract/test_public_examples.py -export-ignore
+/tests/contract/test_gnn_reader.py -export-ignore
 /tests/contract/test_formal_exports.py -export-ignore
 /tests/contract/test_storm.py -export-ignore
 /tests/contract/test_tapaal.py -export-ignore
@@ -114,6 +118,7 @@
 /tests/contract/test_modelica.py -export-ignore
 /scripts/connector_gallery.py -export-ignore
 /scripts/check_gnn_reader.py -export-ignore
+/scripts/check_gnn_formats.py -export-ignore
 /scripts/check_modelica.py -export-ignore
 /scripts/bandit_check.py -export-ignore
 

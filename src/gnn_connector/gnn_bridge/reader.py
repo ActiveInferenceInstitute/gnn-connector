@@ -24,7 +24,7 @@ from typing import Any
 
 from gnn_connector.core.diagnostics import Diagnostic, error, warning
 from gnn_connector.core.outcomes import Outcome
-from gnn_connector.core.reader_profile import is_calendar_version, qualified_calendar_reader
+from gnn_connector.core.reader_profile import FORMAT_PROFILE, calendar_profile, is_calendar_version
 from gnn_connector.core.schemas import retained_run_validator, schema_errors
 from gnn_connector.runtime.lease import LeaseLimits, LeaseRecord, run_lease
 
@@ -97,6 +97,20 @@ def gnn_identity(python: str) -> dict[str, Any] | None:
     return data
 
 
+def _matches_reader(result: GNNReadResult) -> bool:
+    # An interpreter path can be reused by a different installation between
+    # admission and the leased operation. Bind the response to the selected pair.
+    if result.interpreter is None:
+        return False
+    selected = gnn_identity(result.interpreter.python)
+    actual = result.tool
+    return bool(
+        selected
+        and selected.get("version")
+        and all(selected.get(key) == actual.get(key) for key in ("version", "commit"))
+    )
+
+
 def read_gnn(path: Path, *, project_root: Path | None = None, strict: bool = True) -> GNNReadResult:
     """Parse and extract one GNN Markdown model with the pinned parser."""
     interpreter = locate_interpreter(project_root)
@@ -124,6 +138,10 @@ def read_gnn(path: Path, *, project_root: Path | None = None, strict: bool = Tru
         result.outcome = Outcome.FAILED
         result.reasons.extend(f"gnn-record: {p}" for p in problems)
         return result
+    if not _matches_reader(result):
+        result.outcome = Outcome.UNAVAILABLE
+        result.reasons.append("GNN model record differs from the selected reader identity")
+        return result
     reader = record["gnn"].get("reader")
     if reader is not None and reader not in SUPPORTED_RECORD_READERS:
         result.outcome = Outcome.UNAVAILABLE
@@ -134,19 +152,18 @@ def read_gnn(path: Path, *, project_root: Path | None = None, strict: bool = Tru
         return result
     identity = record["gnn"]
     package_version = identity.get("version")
-    if (
-        package_version
-        and is_calendar_version(package_version)
-        and (
+    if package_version and is_calendar_version(package_version):
+        profile = calendar_profile(package_version, identity.get("commit"))
+        if (
             reader != "gnn-model-record/v1"
-            or not qualified_calendar_reader(package_version, identity.get("commit"))
-        )
-    ):
-        result.outcome = Outcome.UNAVAILABLE
-        result.reasons.append(
-            "GNN calendar reader lacks a qualified source revision or model record"
-        )
-        return result
+            or profile is None
+            or (profile == FORMAT_PROFILE and interpreter.origin != "env")
+        ):
+            result.outcome = Outcome.UNAVAILABLE
+            result.reasons.append(
+                "GNN calendar reader lacks a qualified source revision, selection or model record"
+            )
+            return result
     version = identity.get("extraction_schema_version")
     if version is not None and not str(version).startswith(SUPPORTED_EXTRACTION_MAJOR):
         result.outcome = Outcome.UNAVAILABLE
@@ -244,7 +261,13 @@ def run_format_probe(args: list[str], *, project_root: Path | None = None) -> GN
             interpreter=interpreter,
         )
     payload: dict[str, Any] = json.loads(lease.stdout)
-    return GNNReadResult(Outcome.OK, payload, lease=lease, interpreter=interpreter)
+    result = GNNReadResult(Outcome.OK, payload, lease=lease, interpreter=interpreter)
+    if args[0] in ("--export-format", "--import-format", "--render") and not _matches_reader(
+        result
+    ):
+        result.outcome = Outcome.UNAVAILABLE
+        result.reasons.append("GNN probe differs from the selected reader identity")
+    return result
 
 
 _CAPABILITIES: dict[tuple[str, str | None], tuple[Outcome, dict[str, Any] | None, str]] = {}

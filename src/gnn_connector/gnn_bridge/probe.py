@@ -389,7 +389,13 @@ def _model_facts(model: Any) -> dict[str, Any]:
         "version": getattr(model, "version", None),
         "annotation": (model.annotation or "").strip(),
         "variables": sorted(
-            [v.name, [str(d) for d in v.dimensions], getattr(v.data_type, "value", None)]
+            [
+                v.name,
+                [str(d) for d in v.dimensions],
+                # A symbolic axis such as G[π] has the same numeric placeholder as G[1].
+                plain(getattr(v, "constraints", None) or {}),
+                getattr(v.data_type, "value", None),
+            ]
             for v in model.variables
         ),
         "descriptions": sorted([v.name, (v.description or "").strip()] for v in model.variables),
@@ -401,7 +407,15 @@ def _model_facts(model: Any) -> dict[str, Any]:
         "parameter_sections": sorted([p.name, p.section] for p in model.parameters),
         "ontology": sorted([m.variable_name, m.ontology_term] for m in model.ontology_mappings),
         "equations": sorted((e.content or "").strip() for e in model.equations),
-        "time": None if time is None else [time.time_type, time.discretization, time.horizon],
+        "time": None
+        if time is None
+        else [
+            time.time_type,
+            time.discretization,
+            time.horizon,
+            getattr(time, "step_size", None),
+            plain(getattr(time, "metadata", None) or {}),
+        ],
         "sections": sorted(
             [key, value.strip()]
             for key, value in (model.extensions or {}).items()
@@ -434,8 +448,8 @@ def export_format(name: str, path: Path) -> dict[str, Any]:
     The model's timestamps are fixed first; the model is then serialized twice,
     and ``deterministic`` says whether both texts agree (a serializer that
     writes the current time does not). The text is parsed back with GNN's
-    parser for the same format and every field of the model is compared, so the
-    caller reports measured loss.
+    parser for the same format. Compare the parsed facts before serialization
+    with those recovered from the first text, so the caller reports measured loss.
     """
     from gnn.parsers.markdown_parser import MarkdownGNNParser
     from gnn.parsers.system import GNNParsingSystem
@@ -443,21 +457,33 @@ def export_format(name: str, path: Path) -> dict[str, Any]:
     fmt = _gnn_format(name)
     parsed = MarkdownGNNParser().parse_file(str(path))
     if not parsed.success or parsed.model is None:
-        return {"format": fmt.value, "text": None, "errors": [str(e) for e in parsed.errors]}
+        return {
+            "gnn": gnn_identity(),
+            "format": fmt.value,
+            "text": None,
+            "errors": [str(e) for e in parsed.errors],
+        }
     fix_timestamps(parsed.model)
+    source = _model_facts(parsed.model)
+    if name == "lean":
+        # Lean writes declarations in name order. A subsequent CIR import uses
+        # that order for the bindings too. Align the named entries up front,
+        # leaving tensor axes, connection order and the serializer's text alone.
+        parsed.model.ontology_mappings.sort(key=lambda binding: binding.variable_name)
+        parsed.model.parameters.sort(key=lambda param: (param.section or "", param.name))
     system = GNNParsingSystem()
     text = system.serialize(parsed.model, fmt)
     deterministic = system.serialize(parsed.model, fmt) == text
     back = system.parse_string(text, fmt)
-    source = _model_facts(parsed.model)
     restored = _model_facts(back.model) if back.success and back.model is not None else None
     return {
+        "gnn": gnn_identity(),
         "format": fmt.value,
         "text": text,
         "errors": [],
         "deterministic": deterministic,
         "round_trip": {
-            "parsed": bool(back.success),
+            "parsed": restored is not None,
             "errors": [str(e) for e in back.errors],
             "fields": {
                 key: restored is not None and restored[key] == value
@@ -479,6 +505,7 @@ def import_format(name: str, path: Path) -> dict[str, Any]:
     if parsed.success and parsed.model is not None:
         markdown = system.serialize(parsed.model, GNNFormat.MARKDOWN)
     return {
+        "gnn": gnn_identity(),
         "format": fmt.value,
         "parse": {
             "success": bool(parsed.success),
