@@ -20,6 +20,7 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             ".github/GNN.md",
             "tests/contract/test_public_examples.py",
             "tests/contract/test_formal_exports.py",
+            "tests/contract/test_storm.py",
             "tests/contract/test_tapaal.py",
             "tests/corpus/tools/parcel.pnml",
             "tests/fixtures/tapaal/runs.json",
