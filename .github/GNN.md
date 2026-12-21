@@ -16,7 +16,7 @@ From the repository root, install the pinned parser and its required validation 
 The local check reads the installed Git commit before running `python -m gnn.importers check --repo . --require-pointer` in the parser environment. A warning or a missing specification fails the type check. Set `GNN_CONNECTOR_GNN_PYTHON` to an existing interpreter to select it explicitly.
 
 The default v6.0.0 check also runs the [eight-trial bandit calculation](../docs/bandit.md)
-on the extracted matrices. The two optional checks below have different scopes.
+on the extracted matrices. The optional reader checks below have different scopes.
 Use the default reader for the local qualification suite and retained runs.
 
 ## Bind retained run evidence to a Connector run
@@ -116,8 +116,71 @@ hash can change after reimport.
   `G[π]` as `G[1]`. Inspect the first export's loss report even if later
   exports agree. Losing a parameter's section can prevent reimport of
   the continuous example because the reader needs `num_factors`.
-- `gnn.render` is export-only and stays outside both calendar profiles.
+- `gnn.render` is export-only. The two calendar profiles above exclude rendering.
   With the default reader, `receipt_matches_artifacts` compares the complete
   output paths and file digests. The receipt's source digest covers the
   emitted Markdown including provenance. The check does not execute the
   generated code or establish its numerical accuracy.
+
+## Verify Step 11 render receipts
+
+The explicit `core-2026-12-16-render` profile covers `gnn.model`,
+`gnn.format` and `gnn.render`. It requires version `2026.12.16` at
+[Core commit `ae1b3f5`](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/ae1b3f5279896616e54c1963496c3c57d9bdee7e).
+Use the public GitHub URL so the installed model reader can verify its
+origin. A wheel or a local Git copy can report the same version without
+a verified upstream commit. The earlier formats revision has the same
+version and remains outside the render profile.
+
+After `./run.sh setup`, select a separate reader for this command only.
+
+```sh
+render_env="$(mktemp -d)/reader"
+uv venv --python 3.14 "$render_env"
+uv pip install --python "$render_env/bin/python" defusedxml jsonschema networkx numpy psutil pydantic pyyaml scipy
+uv pip install --python "$render_env/bin/python" --no-deps \
+  'git+https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation.git@ae1b3f5279896616e54c1963496c3c57d9bdee7e'
+GNN_CONNECTOR_GNN_PYTHON="$render_env/bin/python" ./run.sh gnn
+```
+
+The [render check](../scripts/check_gnn_render.py) repeats the format and
+Markdown cycles above, then requests one framework at a time for each file.
+The report lists the outcomes, source and configuration digests, artifact
+and loss report hashes, warnings and refusal reasons.
+
+| Model | Frameworks that emitted files |
+| --- | --- |
+| Bandit | activeinference_jl, bnlearn, discopy, jax, numpyro, pymdp, pytorch, rxinfer, stan |
+| Desk controls | activeinference_jl, discopy, jax, numpyro, pymdp, pytorch, stan |
+| Instrument needles | jax |
+
+Of the 36 requests, 17 emitted files. RxInfer warned about limited
+multi-modality support for the bandit. The capability check refused 15
+requests. Rendering refused four more. THRML reported structural zeros
+for the bandit and desk controls. On the desk controls, RxInfer required
+a different set of factor and modality matrices, and bnlearn required a
+verified joint composition. These outcomes apply to the three files.
+The check never executes the generated programs or measures numerical accuracy.
+
+For GNN Markdown inputs, Connector requires a compliant model record
+before rendering. At this revision, Core's strict CLI accepts the five files in
+`tests/render/fixtures/timed/` in the Core repository. Its model reader
+reports that they lack `Footer`, `InitialParameterization`, `ModelAnnotation`
+and `Time`. Connector refuses those files even though Core can render
+them directly for RxInfer.
+
+For a successful export, the [Connector response schema](../spec/gnn-render.schema.json)
+describes the leased probe's reply. The `render_receipt.json` artifact
+keeps Core's summary with scratch paths replaced and volatile timestamps
+and run IDs removed. Connector checks the reader identity, leased command,
+strict single-framework configuration, emitted Markdown and complete set
+of output paths and hashes before returning files. Inconsistent evidence
+fails the export without publishing artifacts.
+
+In Python, `result.data["receipt_matches_artifacts"]` records a verified
+output set. `result.data["producer_commit_verified"]` records whether a
+non-null Git revision matched the selected reader. A version-only GNN
+5.4.0 wheel can still render with the second field false. Repeating a render
+on the same graph must preserve all bytes. Reimporting the emitted Markdown
+can change the graph provenance, source hash and receipt. The check still
+requires the generated files, configuration, warnings and loss report to match.
