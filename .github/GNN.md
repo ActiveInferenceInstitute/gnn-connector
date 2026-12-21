@@ -13,6 +13,13 @@ From the repository root, install the pinned parser and its required validation 
 ./run.sh gnn
 ```
 
+`gnn-env` exports the separate `gnn-reader` dependency group from
+[uv.lock](../uv.lock) and requires the recorded hashes for the six validation
+packages and their dependencies. Inspect the exact requirements with
+`uv export --frozen --only-group gnn-reader`. The script then installs GNN
+from the pinned Git commit with `--no-deps`. The default Connector environment
+and the optional reader profiles below do not enable this group.
+
 The local check reads the installed Git commit before running `python -m gnn.importers check --repo . --require-pointer` in the parser environment. A warning or a missing specification fails the type check. Set `GNN_CONNECTOR_GNN_PYTHON` to an existing interpreter to select it explicitly.
 
 The default v6.0.0 check also runs the [eight-trial bandit calculation](../docs/bandit.md)
