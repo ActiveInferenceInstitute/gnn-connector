@@ -8,7 +8,9 @@ Two inputs, one result (the continuous GNN family of :mod:`cir.linearize`):
   ``x0``, ``u0``, ``A``, ``B``, ``C``, ``D`` (row-major ``[a, b; c, d]`` or
   ``zeros(r, c)``), the ``'x_<name>'``/``'u_<name>'``/``'y_<name>'`` aliases and
   the equations ``der(x) = A * x + B * u; y = C * x + D * u;``. It is read as
-  pure data: no OpenModelica is needed, names are kept.
+  pure data: no OpenModelica is needed, names are kept. The dump supplies
+  no absolute output offset. The zero reference for output deviations is
+  marked as assumed in the operating point provenance and loss report.
 * **A Modelica model** (``.mo``): OpenModelica (``omc``, the ``modelica`` tool,
   found on ``PATH`` or through ``GNN_CONNECTOR_MODELICA``) linearizes it in a
   lease (``linearize(Model, stopTime=...)``) and its dump is read as above.
@@ -26,6 +28,7 @@ are reported). Nothing in a model is evaluated by this process.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -424,6 +427,26 @@ class ModelicaLinearizeConnector(Connector):
                     "LOSS-MODELICA-RECOVERY",
                     LossSeverity.INFO,
                     f"{dump.recovery} data-recovery variable(s) (Cz, Dz) not modeled",
+                )
+            )
+        if dump.outputs:
+            # C and D describe deviations. Distinct absolute outputs can share the same dump.
+            provenance = {
+                "x0": "openmodelica-dump",
+                "u0": "openmodelica-dump",
+                "y0": "assumed-zero",
+            }
+            graph.metadata["linearization"]["operating_point_provenance"] = provenance
+            graph.metadata["sections"][lin.SECTION] += (
+                "\n- operating_point_provenance: " + json.dumps(provenance, sort_keys=True)
+            )
+            graph.loss.append(
+                LossItem(
+                    "LOSS-MODELICA-OUTPUT-OFFSET-ASSUMED",
+                    LossSeverity.WARN,
+                    "OpenModelica's dump omits the absolute output offset y0. "
+                    "Zero is a placeholder for output deviations.",
+                    scope="v:y",
                 )
             )
         loss = LossReport(self.id, "import", self.claimed_level("import"), list(graph.loss))
