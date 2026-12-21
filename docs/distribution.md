@@ -27,7 +27,7 @@ printf '%s\n' 'digraph { sensor -> estimate; }' > sample.dot
 .venv/bin/gnn-connector roundtrip dot.graph sample.dot
 ```
 
-The JSON result records the achieved structural fidelity level in `data.level_achieved`, the projection differences in `data.differences`, and the losses at each stage in `data.stages`. Inspect the stage losses even when the structural comparison passes. This conversion uses the Python package alone. GNN input support uses a separately provisioned GNN reader.
+The CLI and MCP summaries report the achieved structural fidelity level in `data.level_achieved` and projection differences in `data.differences`. To inspect stage losses, call `gnn_connector.roundtrip("dot.graph", "sample.dot").data["stages"]` in Python. A structural comparison can pass even when the first import drops styling. This conversion uses the Python package alone. GNN input support uses a separately provisioned GNN reader.
 
 The distribution and CLI are named `gnn-connector`, the Python import is `gnn_connector`, and extensions register in the `gnn_connector.connectors` entry-point group. The `mcp` extra installs the dependencies for the `gnn-connector-mcp` executable.
 

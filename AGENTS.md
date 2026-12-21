@@ -42,6 +42,7 @@ Follow the development setup above when the lock or reader pin changes.
 | `./run.sh types` | mypy with the [project settings](pyproject.toml). |
 | `./run.sh manifests` | Connector IDs, YAML filenames and catalog entries agree. |
 | `./run.sh test` | Pytest with resource warnings treated as errors. Bare `./run.sh` also runs tests. Pass selectors such as `./run.sh test -k manifest`. |
+| `./run.sh gallery [--gnn]` | Replay the [native cases and structural checks](docs/first_use.md#replay-the-connector-gallery). Add `--gnn` to require the pinned reader and compare the bandit transitions in JANI. |
 | `./run.sh api-docs` | Public signatures and docstrings agree with [docs/api.md](docs/api.md). |
 | `./run.sh paper-evidence` | Conversion measurements and the five manuscript illustrations agree with the checked inputs. |
 | `./run.sh help` | List available commands. |

@@ -18,6 +18,7 @@ case "$command" in
   manifests) run_uv pytest -q tests/contract/test_public_examples.py -k manifest ;;
   test) run_uv pytest -q -W error::ResourceWarning "$@" ;;
   api-docs) run_uv python scripts/api_reference.py "$@" ;;
+  gallery) run_uv python scripts/connector_gallery.py "$@" ;;
   paper-evidence)
     run_uv python scripts/manuscript_evidence.py "$@"
     run_uv python scripts/manuscript_atlas.py "$@"
@@ -40,7 +41,7 @@ case "$command" in
     ./run.sh paper-evidence
     ;;
   -h|--help|help)
-    echo "Usage: ./run.sh {setup|lint|types|manifests|test|api-docs|paper-evidence|gnn-env|gnn|all}"
+    echo "Usage: ./run.sh {setup|lint|types|manifests|test|gallery|api-docs|paper-evidence|gnn-env|gnn|all}"
     ;;
   *) echo "Unknown check: $command" >&2; exit 2 ;;
 esac

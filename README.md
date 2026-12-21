@@ -52,6 +52,8 @@ For native formats, `setup` and `all` suffice. The full reproduction also uses `
 
 `all` runs lint, type checks, tests (including manifest checks), API documentation checks and a comparison with the [paper’s recorded results](docs/manuscript/README.md). Contributor changes follow the [local qualification gate](AGENTS.md#qualify-a-change-locally), which includes the pinned reader check.
 
+Run [the executable gallery](docs/first_use.md#replay-the-connector-gallery) with `./run.sh gallery` to compare four native round trips and inspect the Event-B and TAPAAL exports. Add `--gnn` to check the pinned bandit model against the JANI transition system. The JSON report includes input and artifact hashes, stage losses and the scope of each target check.
+
 The [first-use guide](docs/first_use.md) covers the Python API and workflow replay. The [API reference](docs/api.md) lists the public Python signatures. The [visual guide](docs/manuscript/visual-guide.md) traces the five opening illustrations to their source files. The [documentation index](docs/README.md) links to the data formats, validation tools and independent reader checks.
 
 ## License and citation
