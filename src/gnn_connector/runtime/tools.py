@@ -181,7 +181,7 @@ class ToolSpec:
         return f"./run.sh tool-env {self.name}"
 
     def missing_reason(self) -> str:
-        return f"{self.label} not found: set {self.env_var} or run {self.build_hint}"
+        return f"{self.label} not found: set {self.env_var}"
 
 
 @dataclass(frozen=True)

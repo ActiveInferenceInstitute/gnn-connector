@@ -676,9 +676,7 @@ def build(
         "variables": [
             {"name": v.name, "kind": v.kind, "ref": v.ref, "size": v.size} for v in plan.variables
         ],
-        "actions": {
-            name: list(view.original.actions()[i]) for i, name in enumerate(view.action_names)
-        },
+        "actions": view.action_map(),
         "observations": plan.observations,
         "horizon": plan.horizon,
         "properties": [i["text"] for i in items],
@@ -730,7 +728,5 @@ def plan_from_header(header: dict[str, Any]) -> tuple[View, Plan]:
         {str(k): str(v) for k, v in (header.get("observations") or {}).items()},
         header.get("horizon"),
     )
-    actions = header.get("actions") or {}
-    if actions and list(actions) != view.action_names:
-        raise ValueError("the header's action labels do not match its model")
+    view.check_action_map(header.get("actions"))
     return view, plan

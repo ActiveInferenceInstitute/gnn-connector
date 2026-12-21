@@ -1,8 +1,7 @@
 """``prism.export``: PRISM DTMC/MDP/POMDP models with generated properties (W2, #35).
 
 Export prints the exact model of a discrete CIR graph (:mod:`.model`) and a
-properties file. ``validate_target`` runs the pinned PRISM (``runtime.tools``,
-``.tools/prism``) in leases:
+properties file. ``validate_target`` uses a local PRISM executable in leases.
 
 1. ``prism model.prism -exact -exportmodel model.tra,sta`` builds the model
    with exact rational arithmetic; its transition matrix must equal, entry by

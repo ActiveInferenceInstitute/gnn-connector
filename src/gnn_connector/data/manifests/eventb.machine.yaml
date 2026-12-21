@@ -27,7 +27,8 @@ fidelity:
     level: L1
     notes: the qualitative support of B and D as enumerated carrier sets, constant relations and
       events (one per joint action); a hierarchical statechart becomes a refinement chain (one
-      machine per level, child regions as new variables); probabilities, A and C are dropped
+      machine per level, child regions as new variables); probabilities, A and C are dropped.
+      Validation covers file structure and project links only.
 safety_class: S0
 runtime:
   mode: in_process
@@ -44,9 +45,9 @@ outputs:
 evidence:
 - source_hash
 - loss_report
-notes: Structural export (docs/audits/eventb.machine.md). validate_target checks one Rodin file or the
-  project archive (elements, identifiers, INITIALISATION, assignments, SEES/REFINES targets); no
-  Event-B prover or model checker is pinned (ProB's site is blocked here).
+notes: validate_target checks a Rodin component or one project ZIP. It checks XML
+  structure, identifiers, INITIALISATION and assignments. Only an archive checks SEES and
+  REFINES links across files. No proof obligations are discharged.
 options:
   params:
     type: object

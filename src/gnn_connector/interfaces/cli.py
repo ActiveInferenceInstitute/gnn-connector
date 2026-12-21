@@ -37,9 +37,8 @@ def _emit(payload: dict[str, Any], outcome: Outcome) -> int:
     return exit_code(outcome)
 
 
-def _write(result: OperationResult, out: str | None, name_hint: str | None = None) -> None:
-    """``-o FILE.ext`` writes the primary artifact (extras beside it); a path without a
-    suffix, or ending in ``/``, is a directory that receives every artifact."""
+def _write(result: OperationResult, out: str | None) -> None:
+    """Select a named or unambiguous output file, preserving the other artifacts beside it."""
     if not out or not result.artifacts:
         return
     target = Path(out)
@@ -48,11 +47,21 @@ def _write(result: OperationResult, out: str | None, name_hint: str | None = Non
         for artifact in result.artifacts:
             (target / artifact.name).write_bytes(artifact.data)
     else:
+        primary = next((a for a in result.artifacts if a.name == target.name), None)
+        if primary is None:
+            sidecars = {s.name for s in result.loss.sidecars} if result.loss else set()
+            matching = [
+                a
+                for a in result.artifacts
+                if a.name not in sidecars and Path(a.name).suffix.lower() == target.suffix.lower()
+            ]
+            if len(matching) > 1 and result.artifacts[0] not in matching:
+                names = ", ".join(a.name for a in matching)
+                raise ValueError(
+                    f"ambiguous output {target.name}, choose an artifact name: {names}"
+                )
+            primary = matching[0] if matching else result.artifacts[0]
         target.parent.mkdir(parents=True, exist_ok=True)
-        primary = next(
-            (a for a in result.artifacts if name_hint and a.name.endswith(name_hint)),
-            result.artifacts[0],
-        )
         target.write_bytes(primary.data)
         for extra in result.artifacts:
             if extra is not primary:
@@ -215,7 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model-profile", help="profile for --model-from (e.g. bpmn.reactive)")
     p.add_argument("--profile")
     p.add_argument("--param", action="append", metavar="KEY=VALUE", help=PARAM_HELP)
-    p.add_argument("-o", "--out")
+    p.add_argument(
+        "-o",
+        "--out",
+        help="output directory or filename (exact name, unique extension, then primary artifact)",
+    )
     p.add_argument("--loss", metavar="OUT.json")
 
     p = sub.add_parser("roundtrip", help="fidelity check (GC-FID-010)")
