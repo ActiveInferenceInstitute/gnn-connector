@@ -26,8 +26,10 @@ from defusedxml.ElementTree import fromstring
 
 from gnn_connector.cir.graph import CIRGraph
 from gnn_connector.connectors.base import Connector, Options, Source
-from gnn_connector.core.diagnostics import Diagnostic, Span, error, warning
+from gnn_connector.core.diagnostics import Diagnostic, Span, error, has_errors, warning
+from gnn_connector.core.fidelity import Level
 from gnn_connector.core.hashing import canonical_json, pretty_json, sha256_bytes
+from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
 from gnn_connector.core.schemas import schema_errors
@@ -61,6 +63,11 @@ def utc(text: str) -> str:
 
 def parse_xes(data: bytes) -> list[tuple[str, list[dict[str, str]]]]:
     """[(case id, [event attributes...])]; raises ValueError on unsafe or malformed XML."""
+    return _parse_xes(data)[0]
+
+
+def _parse_xes(data: bytes) -> tuple[list[tuple[str, list[dict[str, str]]]], int, int]:
+    """Return traces, the pre-filter event count and the count of traces with extra fields."""
     try:
         root = fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     except DefusedXmlException as exc:
@@ -70,9 +77,11 @@ def parse_xes(data: bytes) -> list[tuple[str, list[dict[str, str]]]]:
     if _local(root.tag) != "log":
         raise ValueError("root element is not an XES <log>")
     traces = []
-    count = 0
+    count = extra_traces = 0
     for index, trace in enumerate(t for t in root if _local(t.tag) == "trace"):
-        case = _attrs(trace).get("concept:name", f"trace_{index}")
+        fields = _attrs(trace)
+        case = fields.get("concept:name", f"trace_{index}")
+        extra_traces += bool(fields.keys() - {"concept:name"})
         events = []
         for event in (e for e in trace if _local(e.tag) == "event"):
             count += 1
@@ -82,7 +91,7 @@ def parse_xes(data: bytes) -> list[tuple[str, list[dict[str, str]]]]:
             if attrs.get("lifecycle:transition", "complete").lower() == "complete":
                 events.append(attrs)
         traces.append((case, events))
-    return traces
+    return traces, count, extra_traces
 
 
 class XesLogConnector(Connector):
@@ -90,7 +99,7 @@ class XesLogConnector(Connector):
         params = dict(opts.params) if opts else {}
         try:
             profile = load_profile(params.get("trust_profile", "event_log"))
-            traces = parse_xes(src.data)
+            traces, total, extra_traces = _parse_xes(src.data)
         except (TrustError, OSError, ValueError) as exc:
             return OperationResult.failed("ingest", self.id, str(exc))
         model_cir: CIRGraph | None = params.get("model_cir")
@@ -113,7 +122,9 @@ class XesLogConnector(Connector):
         records: list[dict[str, Any]] = []
         summaries: list[dict[str, Any]] = []
         written = 0
+        complete = attributes = fallback = unknown = 0
         for case, events in traces:
+            complete += len(events)
             filt = CategoricalFilter(model, profile.surprise_threshold_nats) if model else None
             summary: dict[str, Any] = {
                 "case": case,
@@ -126,6 +137,7 @@ class XesLogConnector(Connector):
                 name = str(attrs.get("concept:name"))
                 span = Span(file=src.name, path=f"{case}/{position}")
                 if name not in labels:
+                    unknown += 1
                     summary["unknown"].append(name)
                     diagnostics.append(
                         warning(
@@ -184,6 +196,8 @@ class XesLogConnector(Connector):
                     diagnostics.append(error("GC-OBS-002", "; ".join(problems), span=span))
                     continue
                 records.append(record)
+                attributes += bool(attrs.keys() - {"concept:name", "time:timestamp"})
+                fallback += not stamp
                 if stream is not None and stream.append(record):
                     written += 1
             if filt is not None:
@@ -193,11 +207,60 @@ class XesLogConnector(Connector):
             if not summary["conforming"]:
                 diagnostics.append(warning("GC-XES-010", f"trace {case} deviates from the model"))
         body = b"".join(canonical_json(r) + b"\n" for r in records)
+        loss = LossReport(self.id, "ingest", self.claimed_level("ingest"))
+        if extra_traces:
+            loss.add(
+                LossItem(
+                    "LOSS-XES-TRACE-ATTRIBUTES",
+                    LossSeverity.INFO,
+                    "Trace attributes other than the case name were omitted.",
+                    scope=f"{extra_traces}/{len(traces)} traces",
+                )
+            )
+        if total > complete:
+            loss.add(
+                LossItem(
+                    "LOSS-XES-LIFECYCLE",
+                    LossSeverity.INFO,
+                    "Events with a non-complete lifecycle transition were excluded.",
+                    scope=f"{total - complete}/{total} events",
+                )
+            )
+        if attributes:
+            loss.add(
+                LossItem(
+                    "LOSS-XES-ATTRIBUTES",
+                    LossSeverity.INFO,
+                    "Additional event attributes contribute only to the raw hash.",
+                    scope=f"{attributes}/{len(records)} observations",
+                )
+            )
+        if fallback:
+            loss.add(
+                LossItem(
+                    "LOSS-XES-TIME",
+                    LossSeverity.INFO,
+                    "Event position supplied a placeholder time where no timestamp was given.",
+                    scope=f"{fallback}/{len(records)} observations",
+                )
+            )
+        if unknown:
+            # The trace summary lists unknown names but cannot restore their positions.
+            loss.achieved_level = Level.L0
+            loss.add(
+                LossItem(
+                    "LOSS-XES-UNKNOWN",
+                    LossSeverity.WARN,
+                    "Activities missing from the labels were omitted from the sequence.",
+                    scope=f"{unknown}/{complete} complete events",
+                )
+            )
         result = OperationResult(
             "ingest",
             self.id,
             Outcome.OK,
             diagnostics=diagnostics,
+            loss=None if has_errors(diagnostics) else loss,
             inputs=[src.ref()],
             artifacts=[
                 Artifact("observations.jsonl", "application/x-ndjson", body),

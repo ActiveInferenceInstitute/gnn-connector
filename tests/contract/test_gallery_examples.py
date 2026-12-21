@@ -13,14 +13,15 @@ from zipfile import ZIP_STORED, ZipFile
 
 import pytest
 import yaml
-from scripts.connector_gallery import ROOT, measure
-from scripts.gallery_examples import INPUTS
+from scripts.connector_gallery import ROOT, Models, measure
+from scripts.gallery_examples import INPUTS, _stage
 from scripts.gallery_index import update
 
-from gnn_connector import export, import_, load_any, roundtrip
+from gnn_connector import export, import_, ingest, load_any, roundtrip
 from gnn_connector.cir.graph import CIRGraph
 from gnn_connector.core.config import DEFAULTS
 from gnn_connector.core.hashing import content_hash, sha256_bytes
+from gnn_connector.core.schemas import schema_errors
 from gnn_connector.registry.manifest import MANIFEST_DIR, load_manifest
 from gnn_connector.runtime import tools
 from gnn_connector.trust.tiers import load_profile
@@ -104,9 +105,9 @@ def test_index_links_each_operation_to_its_actual_result(replay) -> None:
             assert f"[{case['operation'].capitalize()}]" in index[name]
         stages = case.get("stages", [case])
         assert row.count("**Warning**") == sum(s["outcome"] == "ok_with_warnings" for s in stages)
-        assert ("No report" in row) == any("loss_report" not in s for s in stages)
+        assert "No report" not in row
         for stage in stages:
-            assert all(f"`{code}`" in row for code in stage.get("loss_codes", []))
+            assert all(f"`{code}`" in row for code in stage["loss_codes"])
     assert "GC-DMN-003" in local and "25 records" in local
 
 
@@ -165,14 +166,45 @@ def test_each_stage_resolves_to_measured_models_and_losses(replay) -> None:
                 assert CIRGraph.from_dict(models["cir"][key]).graph_id == key
             for ref in step["artifacts"]:
                 _file(replay, ref)
-            if name in {"xes.log", "observation.jsonl"}:
-                assert "loss_report" not in step and "loss_codes" not in step
-                continue
             loss = models["loss_reports"][step["loss_report"]]
             assert content_hash(loss) == step["loss_report"]
             assert loss["connector"] == name and loss["direction"] == step["operation"]
             assert [i["code"] for i in loss["items"]] == step["loss_codes"]
             assert all(side in step["artifacts"] for side in loss["sidecars"])
+
+
+@pytest.mark.parametrize(("name", "level"), [("observation.jsonl", "L2"), ("xes.log", "L1")])
+def test_stream_reports_follow_the_measured_bytes(name, level, replay, tmp_path):
+    case = replay["examples"][name]
+    (ref,) = case["input"]
+    path = tmp_path / ref["name"]
+    path.write_bytes(_file(replay, ref))
+    stream = tmp_path / "stream.jsonl"
+    params = {**case["params"], "stream": stream}
+    for written in (2, 0):
+        result = ingest(name, path, params=params, config=DEFAULTS)
+        stage = result.to_dict()
+        assert stage["outcome"] == case["outcome"] == "ok"
+        assert result.cir is None and "cir_graph_id" not in case
+        assert result.inputs == [ref] and stage["artifacts"] == case["artifacts"]
+        assert result.data["written"] == written
+        if name == "observation.jsonl":
+            assert result.data["duplicates"] == 2 - written
+        assert stream.read_bytes() == result.artifact("observations.jsonl").data
+        loss = stage["loss"]
+        assert not schema_errors("loss-report", loss)
+        assert loss["claimed_level"] == loss["achieved_level"] == level
+        assert loss["items"] == loss["sidecars"] == case["loss_codes"] == []
+        assert content_hash(loss) == case["loss_report"]
+        assert loss == replay["models"]["loss_reports"][case["loss_report"]]
+
+    del stage["loss"]
+    with pytest.raises(ValueError, match="omitted its loss report"):
+        _stage(Models({}, False), name, stage)
+    other = "xes.log" if name == "observation.jsonl" else "observation.jsonl"
+    stage["loss"] = replay["models"]["loss_reports"][replay["examples"][other]["loss_report"]]
+    with pytest.raises(ValueError, match="inconsistent loss report"):
+        _stage(Models({}, False), name, stage)
 
 
 @pytest.mark.parametrize("name", ["mermaid.flowchart", "catlab.acset"])
@@ -369,6 +401,10 @@ def test_example_drift_fails_without_rewriting_the_gallery() -> None:
     report = json.loads(original)
     report["examples"]["mermaid.er"]["stages"][-1]["outcome"] = "unavailable"
     with pytest.raises(ValueError, match="unsuccessful stage"):
+        update(ROOT, report)
+    report = json.loads(original)
+    del report["examples"]["xes.log"]["loss_report"]
+    with pytest.raises(ValueError, match="Missing loss report"):
         update(ROOT, report)
     report = json.loads(original)
     report["examples"]["darwincore.occ"]["records"] += 1
