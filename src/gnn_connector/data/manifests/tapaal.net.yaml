@@ -32,8 +32,10 @@ fidelity:
     level: L1
     notes: places, transitions and weighted arcs of the process net (BPMN workflow net, PNML net, or a
       model's state machine net) with age intervals and invariants from declared durations; the
-      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES). Optional query
-      results concern the emitted timed net under continuous-time semantics.
+      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES). A state machine
+      keeps one factor's initial and transition support (LOSS-TAPAAL-STATE-MACHINE). The sidecar
+      retains the original workflow. Optional query results concern the emitted timed net
+      under continuous-time semantics.
 safety_class: S0
 runtime:
   mode: in_process
@@ -65,11 +67,14 @@ options:
       source:
         type: string
         enum: [auto, bpmn, model]
-        description: which net to write (default auto - the BPMN workflow net, else the PNML net, else
-          the model's state machine net)
+        description: Auto prefers a BPMN workflow, then a native PNML net, then the model's
+          state machine (including YAWL and CACAO imports). The bpmn choice requires distinct
+          flow and node IDs and an initial sequence flow from a start event. The model choice
+          always selects the state machine, which has no completion or deadline query.
       factor:
         type: string
-        description: hidden-state factor of the state machine net (default the first)
+        description: Hidden-state factor for the state machine only. Set source=model to
+          select a factor when a native BPMN or PNML net is present.
       durations:
         type: array
         items:

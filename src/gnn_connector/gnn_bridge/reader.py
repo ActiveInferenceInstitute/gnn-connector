@@ -24,9 +24,13 @@ from typing import Any
 
 from gnn_connector.core.diagnostics import Diagnostic, error, warning
 from gnn_connector.core.outcomes import Outcome
-from gnn_connector.core.reader_profile import FORMAT_PROFILE, calendar_profile, is_calendar_version
+from gnn_connector.core.reader_profile import (
+    EXPLICIT_PROFILES,
+    calendar_profile,
+    is_calendar_version,
+)
 from gnn_connector.core.schemas import retained_run_validator, schema_errors
-from gnn_connector.runtime.lease import LeaseLimits, LeaseRecord, run_lease
+from gnn_connector.runtime.lease import LeaseLimits, LeaseRecord, resolve_executable, run_lease
 
 PROBE = Path(__file__).resolve().parent / "probe.py"
 ENV_VAR = "GNN_CONNECTOR_GNN_PYTHON"
@@ -84,8 +88,12 @@ class GNNReadResult:
         }
 
 
+def _probe_command(args: list[str], interpreter: GNNInterpreter) -> list[str]:
+    return [interpreter.python, "-I", str(PROBE), *args]
+
+
 def _run_probe(args: list[str], interpreter: GNNInterpreter) -> LeaseRecord:
-    return run_lease([interpreter.python, "-I", str(PROBE), *args], limits=PARSER_LIMITS)
+    return run_lease(_probe_command(args, interpreter), limits=PARSER_LIMITS)
 
 
 @cache
@@ -157,7 +165,7 @@ def read_gnn(path: Path, *, project_root: Path | None = None, strict: bool = Tru
         if (
             reader != "gnn-model-record/v1"
             or profile is None
-            or (profile == FORMAT_PROFILE and interpreter.origin != "env")
+            or (profile in EXPLICIT_PROFILES and interpreter.origin != "env")
         ):
             result.outcome = Outcome.UNAVAILABLE
             result.reasons.append(
@@ -260,7 +268,19 @@ def run_format_probe(args: list[str], *, project_root: Path | None = None) -> GN
             lease=lease,
             interpreter=interpreter,
         )
-    payload: dict[str, Any] = json.loads(lease.stdout)
+    try:
+        payload = json.loads(lease.stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        payload = None
+    if not isinstance(payload, dict) or (
+        args[0] == "--render" and not isinstance(payload.get("gnn"), dict)
+    ):
+        return GNNReadResult(
+            Outcome.FAILED,
+            reasons=["GNN probe returned an invalid response"],
+            lease=lease,
+            interpreter=interpreter,
+        )
     result = GNNReadResult(Outcome.OK, payload, lease=lease, interpreter=interpreter)
     if args[0] in ("--export-format", "--import-format", "--render") and not _matches_reader(
         result
@@ -344,9 +364,20 @@ def run_render_probe(
     unsupported or failed, with GNN's message), the rendered artifacts' text and
     GNN's render receipt; no renderer code runs in this process.
     """
-    return run_format_probe(
-        ["--render", framework, str(Path(path).resolve())], project_root=project_root
-    )
+    args = ["--render", framework, str(path.resolve())]
+    result = run_format_probe(args, project_root=project_root)
+    if result.outcome.succeeded:
+        lease, interpreter = result.lease, result.interpreter
+        if (
+            not lease
+            or not interpreter
+            or lease.command != _probe_command(args, interpreter)
+            or not lease.executable
+            or lease.executable != resolve_executable(interpreter.python)
+        ):
+            result.outcome = Outcome.FAILED
+            result.reasons.append("GNN render lease does not match the requested command")
+    return result
 
 
 class GNNRunEvidenceError(ValueError):
