@@ -51,10 +51,10 @@ evidence:
 - source_hash
 - roundtrip_check
 - loss_report
-notes: Structure audited against the Momba toolkit's JANI writer and reader (0.6.12) and the QVBS
-  files (docs/audits/jani.model.md); the official JANI specification site was not reachable, so
-  validate_target checks a documented structural schema (data/schemas/jani-model.schema.json) and
-  the exact transition system. storm.check builds JANI models with Storm.
+notes: validate_target checks a structural schema (data/schemas/jani-model.schema.json).
+  For Connector exports it also compares the exact transition system using the embedded
+  map. Action labels map to joint control indices regardless of JSON key order. Running
+  Storm is a separate operation through storm.check.
 options:
   params:
     type: object

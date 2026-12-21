@@ -26,7 +26,8 @@ fidelity:
     level: L1
     notes: places, transitions and weighted arcs of the process net (BPMN workflow net, PNML net, or a
       model's state machine net) with age intervals and invariants from declared durations; the
-      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES)
+      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES). Net checks
+      cover structure only. Query evaluation is unavailable.
 safety_class: S0
 runtime:
   mode: in_process
@@ -43,10 +44,9 @@ outputs:
 evidence:
 - source_hash
 - loss_report
-notes: Audited against unfoldTACPN's parser and verifydtapn 3.6.1's examples (docs/audits/tapaal.net.md).
-  No TAPAAL engine is pinned (no Linux binary release; the source build needs a Boost download this
-  environment cannot reach), so validate_target checks the structure and is unavailable for the
-  queries.
+notes: validate_target checks the XML structure. A valid net has structure_valid=true
+  and outcome unavailable because this connector does not evaluate queries. A .q file alone
+  also returns unavailable. An invalid net fails the structural check.
 options:
   params:
     type: object
@@ -80,4 +80,4 @@ options:
       deadline:
         type: integer
         minimum: 0
-        description: adds a clock and the query "some run misses the deadline" (time units)
+        description: add a deadline clock and query in time units (requires a completion condition)

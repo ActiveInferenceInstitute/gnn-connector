@@ -1,7 +1,7 @@
 """Read a NodeSet's variables from a local OPC UA test server (``opcua.nodeset`` ingest).
 
-GNN-Connector runs this script in the pinned asyncua environment (``.tools/opcua``,
-``.github/opcua-pin.json``), in a lease, as
+GNN-Connector runs this script in a separate asyncua environment
+(``GNN_CONNECTOR_OPCUA`` or ``.tools/opcua``) in a lease as
 ``python -I opcua_read.py model.NodeSet2.xml request.json``. The connector has
 already read the NodeSet through ``xmlsafe`` (no DTDs or entities).
 

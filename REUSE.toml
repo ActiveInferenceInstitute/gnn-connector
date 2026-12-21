@@ -8,6 +8,49 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Repository metadata and tests omitted from the release archives.
+[[annotations]]
+path = [".aii/readiness.json", "tests/contract/test_dec15_reader.py"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Portable bundle from the revision recorded in skills/repository-selection.json.
+# Keep managed files byte-identical to the installation receipt.
+[[annotations]]
+path = [
+    "skills/.aii-skills-install.json",
+    "skills/AGENTS.md",
+    "skills/NOTICE",
+    "skills/README.md",
+    "skills/repository-selection.json",
+    "skills/aii-check-gnn-roundtrip-fidelity/SKILL.md",
+    "skills/aii-check-gnn-roundtrip-fidelity/references/dot-fidelity.md",
+    "skills/aii-reproduce-artifact/references/computeference.md",
+    "skills/aii-reproduce-artifact/references/fep-evolution.md",
+    "skills/aii-reproduce-artifact/references/step-by-step.md",
+    "skills/aii-trace-research-claim/SKILL.md",
+    "skills/aii-trace-research-claim/references/upstream-receipts.md",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Both files credit the Power adaptation described in skills/NOTICE.
+[[annotations]]
+path = [
+    "skills/aii-reproduce-artifact/SKILL.md",
+    "skills/aii-reproduce-artifact/references/power.md",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2026 Active Inference Institute", "Copyright (c) 2026 Daniel Ari Friedman"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = "skills/aii-reproduce-artifact/UPSTREAM-LICENSE"
+precedence = "aggregate"
+SPDX-License-Identifier = "MIT"
+
 [[annotations]]
 path = ["docs/api.md", "docs/connectors/README.md", "docs/manuscript/config.yaml", "docs/manuscript/variables.json"]
 precedence = "override"

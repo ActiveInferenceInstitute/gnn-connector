@@ -42,9 +42,9 @@ evidence:
 - raw_hash
 - trust_tier
 - spatial_index_hash
-notes: Local Darwin Core Archives only; the GBIF API read (S1, network) is not implemented. The issue
-  proposes S0 for local archives; the planned manifest's S1 is kept until a safety review records
-  the downgrade (GC-SAF-013).
+notes: Ingest accepts a local ZIP with one Occurrence core and a declared spatial grid.
+  Each mapped field needs a distinct nonnegative column index. The connector reads no
+  remote locations and retains safety class S1.
 options:
   params:
     type: object

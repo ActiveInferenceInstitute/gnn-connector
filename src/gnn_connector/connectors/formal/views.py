@@ -42,6 +42,22 @@ class View:
     def action_digits(self, label: str) -> tuple[int, ...]:
         return self.original.actions()[self.action_names.index(label)]
 
+    def action_map(self) -> dict[str, list[int]]:
+        """Map labels to joint control digits independently of JSON key order."""
+        return {
+            name: list(digits)
+            for name, digits in zip(self.action_names, self.original.actions(), strict=True)
+        }
+
+    def check_action_map(self, actions: object) -> None:
+        # Python would otherwise let true or 1.0 stand in for an integer index.
+        if (
+            not isinstance(actions, dict)
+            or actions != self.action_map()
+            or any(type(digit) is not int for digits in actions.values() for digit in digits)
+        ):
+            raise ValueError("the action labels or control digits do not match the model")
+
 
 def flat_view(model: ExactModel, max_states: int) -> ExactModel:
     """The flat model of :func:`cir.factor.flatten` as a one-factor exact model."""

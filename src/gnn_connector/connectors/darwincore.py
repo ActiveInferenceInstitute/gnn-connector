@@ -1,8 +1,6 @@
 """``darwincore.occ``: Darwin Core Archive occurrences as spatial observations (SPEC 23.5, #87).
 
-Audited against the Darwin Core Text Guide and term list of
-``github.com/tdwg/dwc`` (``docs/audits/darwincore.occ.md``). Input is a Darwin
-Core Archive (zip) whose ``meta.xml`` (defusedxml) declares an Occurrence core;
+Input is a Darwin Core Archive (zip) whose ``meta.xml`` declares an Occurrence core;
 the core file is read with the declared delimiter, enclosure, encoding and
 header lines. The archive is read in memory with caps on members, declared
 sizes (per member and in total) and compression ratios; symbolic links,
@@ -143,6 +141,8 @@ def read_meta(data: bytes) -> CoreFile:
         header_lines = int(core.get("ignoreHeaderLines") or "0")
     except ValueError as exc:
         raise DwcError("meta.xml: ignoreHeaderLines is an integer") from exc
+    if header_lines < 0:
+        raise DwcError("meta.xml: ignoreHeaderLines cannot be negative")
     fields: dict[int, str] = {}
     defaults: dict[str, str] = {}
     for item in xmlsafe.children(core, "field"):
@@ -150,9 +150,12 @@ def read_meta(data: bytes) -> CoreFile:
         name = term.rsplit("/", 1)[-1]
         if item.get("index") is not None:
             try:
-                fields[int(item.get("index") or "")] = name
+                index = int(item.get("index") or "")
             except ValueError as exc:
                 raise DwcError(f"meta.xml: field {term}: index is an integer") from exc
+            if index < 0 or index in fields:
+                raise DwcError(f"meta.xml: negative or repeated field index {index}")
+            fields[index] = name
         if item.get("default") is not None:
             defaults[name] = str(item.get("default"))
     if not fields:
