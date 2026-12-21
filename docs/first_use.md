@@ -99,6 +99,51 @@ uv pip install --python .tools/opcua/bin/python asyncua==2.1.0
 GNN_CONNECTOR_OPCUA="$PWD/.tools/opcua/bin/python" ./run.sh test -m opcua
 ```
 
+## Verify the OpenModelica example
+
+`gnn-connector describe modelica.linearize` reports whether it found
+`omc`. When the compiler is missing or disabled with
+`GNN_CONNECTOR_MODELICA=none`, you can still import a
+`linearized_model` dump or scan a source file with `structure_only=true`.
+The scan discards equations and cannot establish whether the source compiles.
+Importing source for dynamics requires a trusted local compiler and model.
+The driver disables automatic library loading and proceeds to linearization
+only after loading the file successfully. Use an isolated host for compilation.
+
+The optional check below uses the self-contained [Tank model](../examples/modelica/Tank.mo)
+and the [checkout pin](../.github/modelica-pin.json) for OpenModelica
+1.27.2 on Ubuntu 24.04 ARM64. The pin records the release signer, index,
+four package filenames and their SHA-256 digests. To verify their origin,
+use the key from the [vendor's Linux instructions](https://openmodelica.org/download/download-linux/)
+to check `Release.gpg` against `Release` in the
+[versioned Noble repository](https://build.openmodelica.org/omc/builds/linux/releases/1.27.2/dists/noble/).
+Compare the signing fingerprint and release digest with the pin, then verify
+the ARM64 `Packages.gz` digest in that release and the package entries in the
+index. Put the four original `.deb` files together in one directory.
+
+```sh
+./run.sh modelica --packages /path/to/packages
+GNN_CONNECTOR_MODELICA=/usr/bin/omc ./run.sh modelica --live
+```
+
+The first command checks the four local package files without running `omc`.
+The second needs the installed packages and their build dependencies.
+Neither check installs or downloads OpenModelica. In a checkout, a
+`matches_pin` tool record requires the compiler's version and executable
+digest. The live check also verifies five installed runtime files before
+invoking the compiler. The pin and checks are separate from the Python
+package and the default gallery.
+
+At time zero the state and input are zero. The
+[retained measurement](../examples/modelica/Tank.linearization.json)
+records the source and dump digests, names, operating point and matrices.
+Sampling every 0.25 seconds gives `F = exp(-0.25)`, `G = 2 * (1 - F)`
+and `H = 1`. The continuous output includes direct feedthrough `D = 0.5`.
+The sampled graph drops it, assumes noise and equilibrium, and leaves the
+validity range unmeasured. The live check compares all recorded fields and
+also requires a compiler failure (`GC-MODELICA-004`) when the input is
+renamed to the reserved word `flow`. This qualifies one model and installation.
+
 ## Using the GNN CLI
 
 Install this checkout with `python -m pip install .` in the same environment
