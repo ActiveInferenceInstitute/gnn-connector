@@ -181,16 +181,16 @@ def _stage(models: Models, name: str, stage: dict[str, Any]) -> dict[str, Any]:
     if stage["diagnostics"]:
         item["diagnostics"] = [d["code"] for d in stage["diagnostics"]]
     loss = stage.get("loss")
-    if loss is not None:
-        if (
-            loss["connector"] != name
-            or loss["direction"] != operation
-            or any(side not in stage["artifacts"] for side in loss["sidecars"])
-        ):
-            raise ValueError(f"{name} has an inconsistent loss report or sidecar")
-        item.update(models.loss(loss))
-    elif name not in {"observation.jsonl", "xes.log"}:
+    if loss is None:
         raise ValueError(f"{name} {operation} omitted its loss report")
+    if (
+        schema_errors("loss-report", loss)
+        or loss["connector"] != name
+        or loss["direction"] != operation
+        or any(side not in stage["artifacts"] for side in loss["sidecars"])
+    ):
+        raise ValueError(f"{name} has an inconsistent loss report or sidecar")
+    item.update(models.loss(loss))
     if profile := stage.get("data", {}).get("mapping_profile"):
         item["mapping_profile"] = profile
     return item
@@ -387,8 +387,10 @@ def render_examples(
     def detail(stage: dict[str, Any]) -> str:
         if not Outcome(stage["outcome"]).succeeded:
             raise ValueError("An unsuccessful stage cannot count as a local example")
+        if not stage.get("loss_report"):
+            raise ValueError("Missing loss report for a local example")
         warning = "**Warning** · " if stage["outcome"] == "ok_with_warnings" else ""
-        return warning + (losses(stage) if "loss_report" in stage else "No report")
+        return warning + losses(stage)
 
     def trips(inputs: dict[str, str], anchor: str) -> list[str]:
         rows = []
@@ -415,7 +417,8 @@ def render_examples(
         "The [replay code](../scripts/gallery_examples.py) writes temporary files and calls "
         "the public API. No external service, device, solver or generated program runs. "
         "**Warning** marks a stage that returned `ok_with_warnings`. "
-        "“No report” means the operation supplied no loss report.",
+        "“None recorded” means the report lists no losses for that input and projection. "
+        "It does not establish that the original file can be reconstructed.",
         "",
         "Use `examples` in the JSON report to find a connector by ID. With `--include-models`, "
         "look up `input[0].hash` in `models.files` for a file case. For a graph case, "
@@ -479,6 +482,11 @@ def render_examples(
         "JSONL) and the light levels (OpenMetrics, SensorThings, SOSA). Each record keeps "
         "its own provenance and trust tier. The Darwin Core ZIP contains one presence and "
         "one absence. Only the presence becomes an observation.",
+        "",
+        "The JSONL example keeps the lamp indices. The XES example keeps the packing "
+        "sequence under the supplied activity labels. Neither ingest produces a CIR. "
+        "With `--include-models`, look up `loss_report` in `models.loss_reports`. The same "
+        "example's `input` and `artifacts` hashes identify the files it describes.",
         "",
         "| Connector | Input | Records | Trust profile | Ingest losses |",
         "| --- | --- | --- | --- | --- |",

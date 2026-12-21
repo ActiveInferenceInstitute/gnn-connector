@@ -34,14 +34,17 @@ time steps are reported by declaration and hash (``data``) for attestation.
 from __future__ import annotations
 
 import json
+import re
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 from gnn_connector.connectors.base import Connector, Options, Source
 from gnn_connector.core import units
-from gnn_connector.core.diagnostics import Diagnostic, Span, error, warning
+from gnn_connector.core.diagnostics import Diagnostic, Span, error, has_errors, warning
 from gnn_connector.core.discretize import Binned, Strategy, bin_index, from_declaration
 from gnn_connector.core.hashing import canonical_json, content_hash, sha256_bytes
+from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
 from gnn_connector.core.schemas import schema_errors
@@ -79,6 +82,42 @@ def _magnitude(raw: dict[str, Any], spec: dict[str, Any]) -> tuple[float, Any]:
         conversion = units.convert(magnitude, unit, target)
         return conversion.value_out, conversion
     return magnitude, None
+
+
+def _same_value(before: Any, after: Any) -> bool:
+    """Allow equivalent JSON numbers, keeping booleans distinct even inside vectors."""
+    if before is after:
+        return True
+    if isinstance(before, list) and isinstance(after, list):
+        return len(before) == len(after) and all(
+            _same_value(a, b) for a, b in zip(before, after, strict=True)
+        )
+    return isinstance(before, bool) == isinstance(after, bool) and bool(before == after)
+
+
+def _lost_precision(stamp: str | float) -> bool:
+    """A normalized ISO stamp or simulation offset has microsecond resolution."""
+    if isinstance(stamp, str):
+        return re.search(r"[.,][0-9]{6}0*[1-9]", stamp) is not None
+    return timedelta(seconds=stamp).total_seconds() != stamp
+
+
+def _omitted_fields(raw: dict[str, Any], record: dict[str, Any]) -> bool:
+    """Compare source values after selecting a value path, allowing clock normalization."""
+    trust = record["trust"]
+    retained = {key: record[key] for key in ("time_source", "source", "factor")}
+    retained.update(signed=trust["signed"], basis=trust["basis"])
+    retained["native_trust"] = trust.get("capped_from", trust["tier"])
+    for block, keys in (
+        (record["raw"], ("magnitude", "units", "label", "position")),
+        (record["value"], ("index", "vector")),
+    ):
+        retained.update({key: block[key] for key in keys if key in block})
+    return any(
+        key not in retained or not _same_value(value, retained[key])
+        for key, value in raw.items()
+        if key != "time"
+    )
 
 
 class _Values:
@@ -181,6 +220,9 @@ class ObservationJsonlConnector(Connector):
         diagnostics: list[Diagnostic] = []
         records: list[dict[str, Any]] = []
         written = duplicates = 0
+        # A caller reusing the converter owns the fidelity of its own source format.
+        reporting = self.id == "observation.jsonl"
+        omitted = clipped = precision = 0
         last = tracker.cursor if tracker else 0
         for number, line in enumerate(lines, start=1):
             if not line.strip() or number <= last:
@@ -188,7 +230,7 @@ class ObservationJsonlConnector(Connector):
             span = Span(file=src.name, line=number)
             try:
                 raw = json.loads(line)
-                record, notes = self._record(raw, values, profile, predictive, number)
+                record, notes, was_clipped = self._record(raw, values, profile, predictive, number)
                 if tracker is not None:
                     notes.extend(tracker.observe(record, profile))
             except (
@@ -209,6 +251,10 @@ class ObservationJsonlConnector(Connector):
                 diagnostics.append(error("GC-OBS-002", "; ".join(problems), span=span))
                 continue
             records.append(record)
+            if reporting:
+                omitted += _omitted_fields(raw, record)
+                clipped += was_clipped
+                precision += clock is not None and _lost_precision(raw["time"])
             if stream is not None:
                 if stream.append(record):
                     written += 1
@@ -216,12 +262,45 @@ class ObservationJsonlConnector(Connector):
                     duplicates += 1
         body = b"".join(canonical_json(r) + b"\n" for r in records)
         conversions = [r["raw"]["conversion"] for r in records if "conversion" in r["raw"]]
+        loss = None
+        if reporting and not has_errors(diagnostics):
+            loss = LossReport(self.id, "ingest", self.claimed_level("ingest"))
+        if loss is not None and omitted:
+            loss.add(
+                LossItem(
+                    "LOSS-OBS-FIELDS",
+                    LossSeverity.INFO,
+                    "Some source values contribute to the raw hash but are absent from the record.",
+                    scope=f"{omitted}/{len(records)} readings",
+                )
+            )
+        if loss is not None and clipped:
+            # Only the magnitude path has an existing clipping warning.
+            warned = any(d.code == "GC-OBS-003" for d in diagnostics)
+            loss.add(
+                LossItem(
+                    "LOSS-OBS-CLIPPED",
+                    LossSeverity.WARN if warned else LossSeverity.INFO,
+                    "Out-of-range readings were clipped to the end bins.",
+                    scope=f"{clipped}/{len(records)} readings",
+                )
+            )
+        if loss is not None and precision:
+            loss.add(
+                LossItem(
+                    "LOSS-OBS-TIME-PRECISION",
+                    LossSeverity.INFO,
+                    "Clock normalization reduced sub-microsecond timestamp precision.",
+                    scope=f"{precision}/{len(records)} readings",
+                )
+            )
         outcome = Outcome.OK if records or not diagnostics else Outcome.FAILED
         result = OperationResult(
             "ingest",
             self.id,
             outcome,
             diagnostics=diagnostics,
+            loss=loss,
             inputs=[src.ref()],
             artifacts=[Artifact("observations.jsonl", "application/x-ndjson", body)],
             data={
@@ -245,8 +324,9 @@ class ObservationJsonlConnector(Connector):
         profile: Any,
         predictive: dict[str, list[float]],
         number: int,
-    ) -> tuple[dict[str, Any], list[Diagnostic]]:
+    ) -> tuple[dict[str, Any], list[Diagnostic], bool]:
         notes: list[Diagnostic] = []
+        clipped = False
         factor = str(raw["factor"])
         spec = values.obs_map.get(factor, {})
         raw_hash = sha256_bytes(canonical_json(raw))
@@ -258,7 +338,9 @@ class ObservationJsonlConnector(Connector):
         elif "magnitude" not in raw and ("position" in raw or "label" in raw):
             key = "position" if "position" in raw else "label"  # spatial or ordinal readings
             raw_block[key] = raw[key]
-            value = _categorical(values.strategy(factor).apply(raw[key]))
+            binned = values.strategy(factor).apply(raw[key])
+            clipped = binned.clipped
+            value = _categorical(binned)
         else:
             magnitude, conversion = _magnitude(raw, spec)
             unit = raw.get("units")
@@ -266,6 +348,7 @@ class ObservationJsonlConnector(Connector):
             if conversion is not None:
                 raw_block["conversion"] = conversion.to_dict()
             binned = values.strategy(factor).apply(magnitude, raw.get("uncertainty"))
+            clipped = binned.clipped
             if binned.clipped:
                 notes.append(warning("GC-OBS-003", f"{factor}: {magnitude} outside bins; clipped"))
             value = _categorical(binned)
@@ -321,7 +404,7 @@ class ObservationJsonlConnector(Connector):
                         "exceeds the review threshold; not silently absorbed",
                     )
                 )
-        return record, notes
+        return record, notes, clipped
 
 
 def _categorical(binned: Binned) -> dict[str, Any]:

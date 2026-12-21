@@ -95,16 +95,12 @@ def test_every_measured_file_graph_and_nested_loss_is_retrievable(saved, replay)
                 actual = json.loads((root / paths.get("cir", entry["cir"])).read_bytes())
                 assert actual == models["cir"][step["cir_graph_id"]]
                 graphs.add(step["cir_graph_id"])
-            if "loss_report" in step:
-                loss = json.loads((root / paths["loss"]).read_bytes())
-                assert loss == models["loss_reports"][step["loss_report"]]
-                assert content_hash(loss) == step["loss_report"]
-                assert loss["direction"] == paths["operation"]
-                assert all(sidecar in step["artifacts"] for sidecar in loss["sidecars"])
-                losses.add(step["loss_report"])
-            else:
-                assert name in {"examples/observation.jsonl", "examples/xes.log"}
-                assert paths["loss"] is None
+            loss = json.loads((root / paths["loss"]).read_bytes())
+            assert loss == models["loss_reports"][step["loss_report"]]
+            assert content_hash(loss) == step["loss_report"]
+            assert loss["direction"] == paths["operation"]
+            assert all(sidecar in step["artifacts"] for sidecar in loss["sidecars"])
+            losses.add(step["loss_report"])
         if "gnn_export" in case:
             projection = entry["projection"]
             assert (
@@ -254,6 +250,23 @@ def test_reject_unsafe_model_name_before_writing(tmp_path, replay):
     report["examples"]["pomdp.cassandra"]["input"][0]["name"] = "../wrong"
     with pytest.raises(ValueError, match="unsafe"):
         gallery_artifacts.write_artifacts(gallery.ROOT, tmp_path / "new", report, report["models"])
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("problem", ["missing", "swapped", "codes", "altered"])
+def test_stream_bundle_rejects_inconsistent_loss_before_writing(problem, replay, tmp_path):
+    report = deepcopy(replay)
+    case = report["examples"]["xes.log"]
+    if problem == "missing":
+        del case["loss_report"]
+    elif problem == "swapped":
+        case["loss_report"] = report["examples"]["observation.jsonl"]["loss_report"]
+    elif problem == "codes":
+        case["loss_codes"] = ["LOSS-XES-TIME"]
+    else:
+        report["models"]["loss_reports"][case["loss_report"]]["achieved_level"] = "L3"
+    with pytest.raises(ValueError, match="loss report"):
+        gallery_artifacts.write_artifacts(gallery.ROOT, tmp_path / "out", report, report["models"])
     assert not list(tmp_path.iterdir())
 
 
