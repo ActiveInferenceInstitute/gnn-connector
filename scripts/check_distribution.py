@@ -12,17 +12,37 @@ import tarfile
 import tempfile
 import tomllib
 import zipfile
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+VERSION = PROJECT["version"]
+
+
+def _provenance_files() -> tuple[dict[str, str], set[str]]:
+    """Map wheel members to their source files and identify source-only examples and records."""
+    data = "gnn_connector/data"
+    index = tomllib.loads((ROOT / "src" / data / "provenance.toml").read_text(encoding="utf-8"))
+    paths = {"provenance.toml"}
+    for entry in index["package"].values():
+        paths.update(entry["sha256"])
+        paths.update(entry.get("companion_sha256", {}))
+    wheel = {f"{data}/{path}": f"src/{data}/{path}" for path in paths}
+    for path in PROJECT["license-files"]:
+        wheel[f"gnn_connector-{VERSION}.dist-info/licenses/{path}"] = path
+    source_only = {"docs/gallery-evidence.json", *index["records"]}
+    for entry in index["examples"].values():
+        source_only.update(entry["sha256"])
+    return wheel, source_only
 
 
 def inspect_archives(wheel: Path, sdist: Path) -> int:
     schemas = {p.name: p.read_bytes() for p in (ROOT / "spec").iterdir() if p.is_file()}
+    packaged, source_only = _provenance_files()
     with zipfile.ZipFile(wheel) as archive:
-        members = archive.namelist()
+        members = Counter(archive.namelist())
         bundled = {
             name.removeprefix("gnn_connector/_schemas/"): archive.read(name)
             for name in members
@@ -30,13 +50,28 @@ def inspect_archives(wheel: Path, sdist: Path) -> int:
         }
         if bundled != schemas:
             raise ValueError("Wheel schemas differ from the repository")
-        for suffix in ("/licenses/NOTICE", "/licenses/LICENSE", "/licenses/LICENSES/CC-BY-4.0.txt"):
-            if not any(name.endswith(suffix) for name in members):
-                raise ValueError(f"Wheel lacks {suffix}")
+        for name, path in packaged.items():
+            if members[name] != 1 or archive.read(name) != (ROOT / path).read_bytes():
+                raise ValueError(f"Wheel must contain one unchanged copy of {name}")
+        source_suffixes = tuple("/" + path for path in source_only)
+        for name in members:
+            if name in source_only or name.endswith(source_suffixes):
+                raise ValueError(f"Wheel contains source-only material: {name}")
     with tarfile.open(sdist) as archive:
-        names = {
-            member.name.partition("/")[2] for member in archive.getmembers() if member.isfile()
-        }
+        files = {}
+        for member in archive.getmembers():
+            if not member.isfile():
+                continue
+            name = member.name.partition("/")[2]
+            if name in files:
+                raise ValueError(f"Duplicate source archive member: {name}")
+            files[name] = member
+        for name in sorted(source_only | set(packaged.values()) | {"REUSE.toml"}):
+            if name not in files:
+                raise ValueError(f"Source archive is missing {name}")
+            with archive.extractfile(files[name]) as stream:
+                if stream.read() != (ROOT / name).read_bytes():
+                    raise ValueError(f"Source archive differs from the repository: {name}")
         required = {
             "NOTICE",
             "REUSE.toml",
@@ -57,6 +92,7 @@ def inspect_archives(wheel: Path, sdist: Path) -> int:
             "scripts/reference_readers.py",
             "examples/models/two_armed_bandit.gnn.md",
         }
+        names = set(files)
         if not required <= names:
             raise ValueError(f"Source archive is missing {sorted(required - names)}")
         if any(name.startswith((".aii/", ".github/", ".git/", "output/")) for name in names):
