@@ -337,3 +337,32 @@ def test_reject_an_unrelated_loader_variable(monkeypatch):
     monkeypatch.setenv("LD_DEBUG", "libs")
     with pytest.raises(ValueError, match="loader"):
         arm.require_host()
+
+
+@pytest.mark.parametrize(
+    "group,prepare", [("storm", False), ("prism", False), ("modelica", True), ("tapaal", False)]
+)
+def test_pytest_console_can_import_explicit_plugins_before_collection(
+    group, prepare, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(check_linux.sys, "platform", "linux")
+    monkeypatch.setattr(check_linux, "clean_head", lambda: "a" * 40)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    observed = {}
+
+    def capture(out, name, *argv, **env):
+        if name == group:
+            assert argv[:2] == ("./run.sh", "test")
+            assert ("-p" in argv) == (group != "tapaal")
+            observed.update(env)
+            (out / "tests.xml").write_text("<testsuite/>")
+        return ""
+
+    monkeypatch.setattr(check_linux, "run", capture)
+    with pytest.raises(ValueError, match="no passing test"):
+        check_linux.verify(tmp_path / "run", group, download=prepare)
+    expected = {"PYTEST_ADDOPTS": ""}
+    if group != "tapaal":
+        expected["PYTHONPATH"] = str(ROOT)
+    assert observed == expected
+    assert "PYTHONPATH" not in os.environ

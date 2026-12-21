@@ -204,14 +204,18 @@ def verify(
     run(out, "git", "git", "--version")
     run(out, "uv", "uv", "--version")
     if native:
+        args = native_test_args(native, archives=archives, download=download)
+        # The pytest console loads -p plugins before applying pyproject's pythonpath.
+        plugin_env = {"PYTHONPATH": str(ROOT)} if "-p" in args else {}
         run(
             out,
             native,
             "./run.sh",
             "test",
-            *native_test_args(native, archives=archives, download=download),
+            *args,
             f"--junitxml={out}/tests.xml",
             PYTEST_ADDOPTS="",
+            **plugin_env,
         )
     else:
         source(out, head)
