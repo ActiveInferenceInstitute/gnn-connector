@@ -14,6 +14,8 @@ distinctions on the bundled models.
   It reports values, belief bounds and MDP strategies at L0 and retains the
   underlying export losses.
 * `eventb.machine` checks XML structure and links in one Rodin project.
+  The optional [Rodin check](#check-event-b-proof-obligations) generates and
+  replays feasibility proofs for two exported examples.
 * `tapaal.net` checks the structure of a single XML net. Export with
   [`evaluate_queries=true`](../first_use.md#evaluate-tapaal-deadlines)
   to check the generated queries with the pinned continuous-time VerifyTAPN.
@@ -68,6 +70,53 @@ the reported value is their midpoint. A single bound supplies no point
 estimate. JANI POMDPs and artifacts
 without properties are unsupported. Missing executables report `unavailable`.
 Failed or incomplete property checks produce no annotations.
+
+## Check Event-B proof obligations
+
+`eventb.machine` exports the support of the transition matrix and initial
+distribution at L1. Its normal validation checks XML and project links. It
+rejects overlapping assignments, incomplete explicit initialisation and
+cyclic refinements. An assignment to the empty set can pass these checks
+while leaving a feasibility obligation open.
+
+To run the [separate proof check](../../scripts/check_eventb.py), use a
+checkout, a 64-bit JDK 21 or later and a clean installation of
+[Rodin 3.10](https://wiki.event-b.org/index.php/Rodin_Platform_3.10_Release_Notes)
+from the [platform release](https://sourceforge.net/projects/rodin-b-sharp/files/Core_Rodin_Platform/3.10/).
+The check targets build `3.10.0.202607010932-881664d81` with Event-B core
+`3.8.0.202607010932-881664d81`. Rodin (EPL-1.0) and its dependencies retain
+their own licenses. Connector downloads and bundles none of them.
+
+Set `GNN_CONNECTOR_RODIN` to the directory containing `plugins` and
+`configuration` (on macOS, `rodin.app/Contents/Eclipse`). Set `JAVA_HOME`
+to the JDK or put `javac` and `java` on `PATH`. Run from the checkout root.
+
+```sh
+uv run --frozen python scripts/check_eventb.py --case toggle
+uv run --frozen python scripts/check_eventb.py --case vehicle
+./run.sh test tests/contract/test_eventb.py -m live
+```
+
+Each run creates a new project and a temporary workspace. The script compiles
+the [headless application](../../scripts/rodin/RodinCheck.java) locally. It
+reads Rodin's build markers and proof statuses, then tries
+[finite support tactics](../../scripts/rodin/SupportTactics.java) on open
+goals. The tactics unfold the transition relations, split on the parent
+state and try witnesses for identity or constant maps. Rodin must close the
+proof and rebuild it on a fresh tree for the same obligation.
+
+| Example | Generated | Discharged by default | Additional discharges | Open after tactics | Failed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Two-state toggle with both initial states possible | 2 | 1 | 1 | 0 | 0 |
+| [Vehicle](../../examples/sysml/vehicle.sysml), seven events at each of two levels | 14 | 0 | 14 | 0 | 0 |
+
+Add `--auto-only` to either Python command to reproduce the default prover's
+open goals. These runs exit 1. The JSON records project and tool hashes,
+obligation names, counts and confidence before and after replay. Exit 0
+requires every expected obligation to be present and discharged. Missing
+evidence, static errors and incomplete proofs fail the check. These results
+cover feasibility of the exported assignments only. They establish no
+probability, liveness or safety guarantee for the source model.
 
 ## Implemented (124)
 

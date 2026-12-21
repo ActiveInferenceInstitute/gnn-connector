@@ -46,8 +46,10 @@ evidence:
 - source_hash
 - loss_report
 notes: validate_target checks a Rodin component or one project ZIP. It checks XML
-  structure, identifiers, INITIALISATION and assignments. Only an archive checks SEES and
-  REFINES links across files. No proof obligations are discharged.
+  structure, identifiers, INITIALISATION and disjoint assignments. Only an archive checks
+  SEES and REFINES links and refinement cycles. Validation does not run a prover. The
+  separate checkout script scripts/check_eventb.py uses a local Rodin 3.10 installation
+  to build and replay feasibility proofs on freshly exported examples.
 options:
   params:
     type: object
