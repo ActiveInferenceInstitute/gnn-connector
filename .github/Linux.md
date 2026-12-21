@@ -166,6 +166,97 @@ To fetch the pinned archive with curl, replace `--archive /path/to/tapaal-4.0.4-
 with `--download`. Keep both printed hashes with the evidence. The live test
 checks the executable again and compares actual query results with replay.
 
+### Prepare an ARM64 group from pinned packages
+
+Use a clean Ubuntu 24.04 ARM64 checkout as an ordinary user. Install Git,
+Bash, GNU coreutils, awk, dpkg-deb and uv 0.13.15 first. Use curl for
+downloads. OpenModelica also needs a working C/C++ toolchain, Clang, Make,
+CMake, zip and unzip. These checks use the host system libraries. Record
+the OS and compiler versions when comparing machines.
+
+Select one group. The [preparation helper](../scripts/prepare_arm64.py)
+checks the length and SHA-256 of every selected archive before unpacking
+anything in a private temporary directory. It never runs a package
+installation script or writes to system directories.
+
+| Group | Verified inputs | What runs |
+| --- | --- | --- |
+| `modelica` | Four [OpenModelica packages](modelica-pin.json) and five Noble runtime packages | The compiler and five installed files must match the pin before the Tank and Offset controls run. |
+| `storm` | [Storm 2.0.0](../scripts/check_storm.py) and ten Noble runtime packages | Both Storm programs get the two staged library directories on their own calls. Their executable hashes and version probes remain mandatory. |
+| `prism` | The Storm group plus [PRISM 4.12](https://github.com/prismmodelchecker/prism/releases/tag/v4.12) and [Temurin 21.0.13.1+2](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2) | The launcher may change only its installation directory. Java and PRISM must report their expected versions before the comparisons. |
+
+Start in a fresh shell with no engine or dynamic loader overrides. Use an
+empty output path for each run. The following example selects Storm.
+
+```bash
+set -euo pipefail
+export UV_PYTHON=3.14.11 UV_MANAGED_PYTHON=1 GNN_CONNECTOR_GNN_PYTHON=none
+export UV_CONCURRENT_BUILDS=1 UV_CONCURRENT_INSTALLS=1 UV_CONCURRENT_DOWNLOADS=1
+export RAYON_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+uv python install "$UV_PYTHON"
+./run.sh setup
+group=storm
+work=$(mktemp -d)
+UV_OFFLINE=1 uv run --frozen python scripts/check_linux.py --native "$group" --download "$work/results"
+(cd "$work/results" && sha256sum --strict --check SHA256SUMS)
+```
+
+Here `UV_OFFLINE=1` keeps uv offline after setup. The explicit `--download`
+still uses curl for the selected native inputs. To prepare for a disconnected
+machine, first save those inputs on a connected machine with the same checkout
+and project environment. Keep each file under its original name.
+
+```bash
+uv run --frozen python - "$group" "$work/archives" > "$work/archives.sha256" <<'PY'
+import sys
+from pathlib import Path
+from scripts.prepare_arm64 import acquire, packages
+
+folder = Path(sys.argv[2])
+folder.mkdir(mode=0o700)
+for item in packages(sys.argv[1]).values():
+    acquire(item, folder / item.filename, None)
+    print(item.sha256, item.filename, sep="  ")
+PY
+(cd "$work/archives" && sha256sum --strict --check ../archives.sha256)
+```
+
+Copy the directory to the offline machine. Retain the checksum list
+separately. Provision the checkout and Python environment there in advance.
+Set `group` as above and `archives` to the copied directory. This form checks
+the packages against the checkout pins without fetching anything. For
+OpenModelica it also calls the package check used by
+`./run.sh modelica --packages DIR`.
+
+```bash
+work=$(mktemp -d)
+export UV_OFFLINE=1 UV_PYTHON=3.14.11 GNN_CONNECTOR_GNN_PYTHON=none
+uv run --frozen python scripts/check_linux.py --native "$group" --archives "$archives" "$work/results"
+(cd "$work/results" && sha256sum --strict --check SHA256SUMS)
+```
+
+Inspect `tests.xml` and `native.json`. These prepared groups fail on any
+skipped case. The report includes input origins and hashes, observed program
+identities and a digest of the temporary installation. PRISM embeds its
+temporary directory in the launcher, so installed hashes can vary by run.
+Keep the original archive checksums for comparison.
+
+To audit the [additional package pins](../scripts/linux_arm64.json), verify
+the Noble and Noble Updates `InRelease` signatures with the Ubuntu archive
+keyring. Match the ARM64 `Packages.xz` hashes for main and universe and the
+filename, size and SHA-256 entries for the chosen packages in the
+[Ubuntu ports archive](https://ports.ubuntu.com/ubuntu-ports/). Follow the
+[OpenModelica provenance check](../docs/first_use.md#verify-the-openmodelica-example)
+and compare the two model checker archives with their upstream release
+digests. Check the [Temurin signature](https://adoptium.net/installation/gpg-verification/)
+before accepting a new Java archive. Stop if a pinned file is unavailable or
+differs. Use a previously verified copy of the same bytes for offline replay.
+
+The native groups exercise specific adapters. To verify the measurements and
+illustrations in the [manuscript](../docs/manuscript/README.md) independently,
+run `./run.sh paper-evidence` from the provisioned checkout. This is already
+part of `./run.sh all`. It checks retained evidence without rewriting it.
+
 ## Optional manual mirror
 
 The [Linux workflow](workflows/linux.yml) accepts only a manual dispatch on
@@ -178,5 +269,10 @@ or replace the local gate. Record hosted results only for jobs that ran.
 The separate [VerifyTAPN workflow](workflows/linux-native.yml) runs only on a
 manual dispatch on `main` with `run_tapaal` explicitly enabled. It uses the
 x86-64 procedure above with `--download`, reads repository contents and
-prints the checksums. It uploads no binaries or evidence. Other native tools
-remain local checks.
+prints the checksums. It uploads no binaries or evidence.
+
+The [ARM64 workflow](workflows/linux-arm64.yml) also requires a manual
+dispatch on `main`. Choose `modelica`, `storm` or `prism`. The default
+`none` starts no job. Each selection runs the corresponding prepared check
+with `--download`, reads repository contents and prints the identities and
+checksums. It uploads no artifacts and leaves the local gate unchanged.
