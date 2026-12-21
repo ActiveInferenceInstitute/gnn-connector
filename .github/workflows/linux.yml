@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+name: Verify Linux checkout and packages
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        python: ["3.12.16", "3.13.18", "3.14.11"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      UV_MANAGED_PYTHON: "1"
+      UV_CONCURRENT_BUILDS: "1"
+      UV_CONCURRENT_INSTALLS: "1"
+      UV_CONCURRENT_DOWNLOADS: "1"
+      RAYON_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.15"
+          checksum: "9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767"
+          require-checksums: true
+          enable-cache: false
+          github-token: ""
+      - name: Provision Connector and the separate Python 3.14 reader
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          uv python install "$UV_PYTHON" 3.14.11
+          ./run.sh setup
+          ./run.sh gnn-env
+      - name: Run the local checks and verify their checksums
+        run: |
+          uv run --frozen python scripts/check_linux.py "$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/evidence"
+          sha256sum --strict --check SHA256SUMS
+          cat SHA256SUMS

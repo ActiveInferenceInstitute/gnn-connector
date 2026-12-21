@@ -36,6 +36,11 @@ test suite includes the manifest test. On a provisioned checkout, recheck
 the pinned reader with `./run.sh gnn` before running `./run.sh all`.
 Follow the development setup above when the lock or reader pin changes.
 
+For [Linux verification](.github/Linux.md), use a clean checkout to check
+each supported Python, install the wheel and sdist separately, and retain
+checksums. Optional live tool checks have their own selectors. Local
+qualification works without GitHub Actions.
+
 | Command | What to check |
 | --- | --- |
 | `./run.sh lint` | Ruff diagnostics and formatting in `src`, `tests` and `scripts`. |
