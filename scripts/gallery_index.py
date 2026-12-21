@@ -9,7 +9,7 @@ import tomllib
 from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gnn_connector.connectors import tapaal_queries
 from gnn_connector.core.hashing import file_hash, sha256_bytes
@@ -22,6 +22,11 @@ from gnn_connector.core.reader_profile import (
 )
 from gnn_connector.registry.manifest import ConnectorManifest, load_manifest
 from gnn_connector.runtime.tools import RunStore
+
+if TYPE_CHECKING or __package__:
+    from .gallery_examples import render_examples
+else:
+    from gallery_examples import render_examples
 
 BANDIT = "examples/models/two_armed_bandit.gnn.md"
 TAPAAL_RUNS = "tests/fixtures/tapaal/runs.json"
@@ -374,7 +379,7 @@ def _controls(root: Path, report: dict[str, Any]) -> list[str]:
         "Live observation requires separate S1 permission and a loopback allowlist entry.",
         "- `tests/contract/test_darwincore.py` compares a local occurrence archive with "
         "synthetic GBIF responses in memory. A live GBIF request requires separate permission. "
-        "The gallery reads no observations and makes no network requests.",
+        "The gallery ingests a local archive of fictional occurrences and makes no requests.",
         "",
     ]
 
@@ -424,6 +429,9 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
     native = sorted(set(cases) - {"jani.model"})
     experimental = sum(m.status == "experimental" for m in manifests)
     evidence = _evidence(report, native, calendar_exports)
+    examples, links = render_examples(root, report, _losses)
+    for name, link in links.items():
+        evidence[name].append(link)
     if unknown := set(evidence) - {m.id for m in manifests}:
         raise ValueError(f"Missing gallery manifests for {sorted(unknown)}")
 
@@ -438,14 +446,16 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
         "",
         f"Connector `{report['connector_version']}` has {len(manifests)} manifests. "
         f"{'All' if experimental == len(manifests) else experimental} are marked experimental. "
-        f"The gallery compares {len(native)} native round trips and tests the bandit "
+        f"The gallery compares {len(native)} native round trips and projects their inputs "
+        f"to GNN. It measures {len(links)} more local examples and tests the bandit "
         "in JANI, JSON and Lean with a pinned GNN reader. "
         "Other checks cover individual exports, declarations and admission decisions. "
         f"The [index](#connector-index) links {len(evidence)} entries to cases or controls "
         f"and marks **{len(manifests) - len(evidence)} unmeasured**. "
         "Each result applies only to the named operation and input.",
         "",
-        "[Native round trips](#native-round-trips) · [One-way exports](#one-way-exports) · "
+        "[Native round trips](#native-round-trips) · [Local examples](#local-examples) · "
+        "[One-way exports](#one-way-exports) · "
         "[Timed queries](#recorded-timed-queries) · [Controls](#control-cases) · "
         "[Pinned reader](#pinned-reader) · "
         "[Reference readers](#reference-readers)",
@@ -473,7 +483,7 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
         "- Look up inputs, exports and sidecars in `models.files` by file hash. "
         "Each file gives its `encoding` (`utf-8` or `base64`) and `data`.",
         "- Look up `models.cir` by the input graph ID or a stage's `cir_graph_id`. "
-        "The gallery reimports each primary export and checks the final graph ID. "
+        "For round trips the gallery reimports each primary export and checks the final graph ID. "
         "The CIR includes hashed content and omits run provenance.",
         "- Look up `models.loss_reports` by `loss_report` to see each loss's severity, "
         "detail and any recovery information.",
@@ -501,6 +511,8 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
         lines.extend(["", *_case(name, cases[name])])
     comparison = targets["jani.model"]["comparison"]
     lines += [
+        "",
+        *examples,
         "",
         *_one_way(report),
         *_recorded_queries(root, report),
