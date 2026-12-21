@@ -88,6 +88,46 @@ and export return UTF-8 data in `artifacts_text` and other bytes in
 `artifacts_base64`, keyed by artifact name. Decode the latter before
 comparing with the SHA-256 digest in `artifacts`.
 
+### Save the gallery files for inspection
+
+After setup, choose a **new directory outside the checkout**. Its parent
+must exist. The following offline replay checks the [gallery index](gallery-index.md)
+and [recorded measurements](gallery-evidence.json) before writing any files.
+It refuses existing destinations. Use this option on its own.
+
+```sh
+work=$(mktemp -d)
+UV_OFFLINE=1 ./run.sh gallery --artifacts "$work/gallery"
+door="$work/gallery/examples/pomdp.cassandra"
+cat "$door/input/entrance.pomdp"
+cat "$door/source.cir.json"
+cat "$door/1-import/loss.json"
+cat "$door/gnn/export.json"
+cat "$door/gnn/model.gnn.md"
+```
+
+The command writes `manifest.json` last. Its `sha256` table lists relative
+paths and file digests for every other file. The `gallery_evidence`,
+`example_inputs` and `retained_records` paths refer to the source tree.
+Each entry in `cases` links to its
+original `case.json`, staged input, source graph when present and ordered
+stages. For example, `examples/catlab.acset` points back to the door input
+and graph in `examples/pomdp.cassandra`. Its own export and reimport have
+separate directories. A `null` loss path means the operation supplied no
+report. An empty `items` list means a report recorded no losses. Keep sidecars
+with their exports. Treat generated programs as files for inspection only.
+
+The four native round trips retain their measured GNN Markdown. For local
+examples with an input graph, `supplemental` marks a separate Markdown
+export from that graph. A case that reuses a graph also shares its source
+projection. The GNN reader stays disabled. Check `gnn/export.json` for
+warnings, losses, unspecified values and completion requirements. An
+`empty_state_space` projection has no state declarations. A `partial`
+projection has recorded gaps or losses. Even `unvalidated` output may be
+incomplete. None establishes that a reader accepts the model or that it
+runs. Cases without a graph have no applicable projection. The manifest
+lists unmeasured connectors and reader-only cases separately.
+
 ## Observe a local OPC UA simulation
 
 `opcua.nodeset` imports local XML at S0. Its optional ingest replays declared

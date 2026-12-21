@@ -25,9 +25,11 @@ from gnn_connector.gnn_bridge.reader import ENV_VAR, gnn_identity, locate_interp
 from gnn_connector.runtime.tools import check_name
 
 if TYPE_CHECKING or __package__:
+    from .gallery_artifacts import write_artifacts
     from .gallery_examples import measure_examples
     from .gallery_index import BANDIT, retained_records, update
 else:
+    from gallery_artifacts import write_artifacts
     from gallery_examples import measure_examples
     from gallery_index import BANDIT, retained_records, update
 
@@ -470,6 +472,12 @@ def main() -> None:
         action="store_true",
         help="include file bytes, CIR content and loss reports",
     )
+    mode.add_argument(
+        "--artifacts",
+        type=Path,
+        metavar="DIR",
+        help="save offline gallery files in a new directory outside the source tree",
+    )
     mode.add_argument("--check", action="store_true", help="verify the gallery index and evidence")
     mode.add_argument(
         "--write", action="store_true", help="refresh the gallery index and evidence with --gnn"
@@ -477,15 +485,24 @@ def main() -> None:
     args = parser.parse_args()
     if args.write and not args.gnn:
         parser.error("--write requires --gnn to refresh the pinned reader evidence")
+    if args.artifacts and args.gnn:
+        parser.error("--artifacts is offline and cannot be combined with --gnn")
     try:
-        report = measure(gnn=args.gnn, include_models=args.include_models)
-        if args.write or args.check:
+        report = measure(gnn=args.gnn, include_models=args.include_models or bool(args.artifacts))
+        if args.artifacts:
+            models = report.pop("models")
+            update(ROOT, report)
+            write_artifacts(ROOT, args.artifacts, report, models)
+            print("Saved native gallery artifacts. See manifest.json for sources and checksums.")
+        elif args.write or args.check:
             update(ROOT, report, write=args.write)
             reader = "pinned reader replay" if args.gnn else "retained reader evidence only"
             print(f"Gallery {'updated' if args.write else 'verified'} ({reader}).")
         else:
             print(json.dumps(report, indent=2, sort_keys=True))
     except (KeyError, OSError, ValueError) as exc:
+        if args.artifacts and isinstance(exc, OSError) and exc.strerror:
+            parser.exit(1, f"Gallery file error ({exc.strerror})\n")
         parser.exit(1, f"{exc}\n")
 
 

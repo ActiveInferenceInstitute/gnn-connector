@@ -89,6 +89,7 @@ only-include = [
     "docs/gallery-index.md",
     "docs/gallery-evidence.json",
     "scripts/connector_gallery.py",
+    "scripts/gallery_artifacts.py",
     "scripts/gallery_examples.py",
     "scripts/gallery_index.py",
     "examples/bpmn/order_to_cash.bpmn",
