@@ -114,6 +114,9 @@
 /tests/contract/test_tapaal.py -export-ignore
 /tests/corpus/tools/parcel.pnml -export-ignore
 /tests/fixtures -export-ignore
+/tests/fixtures/modelica -export-ignore
+/tests/fixtures/modelica/runs.json -export-ignore
+/tests/fixtures/modelica/Offset.linearized.mo -export-ignore
 /tests/fixtures/storm -export-ignore
 /tests/fixtures/storm/runs.json -export-ignore
 /tests/fixtures/storm_pomdp -export-ignore
