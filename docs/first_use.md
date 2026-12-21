@@ -68,9 +68,9 @@ round-trip summaries omit that list. In Python use `roundtrip(...).data["stages"
 The other `targets` are one-way exports. The vehicle becomes an Event-B
 project with `M1` refining `M0`. The BPMN case assigns `Timer_restock` an
 interval of 1 to 3 time units and a deadline of 48 to the process. A valid
-TAPAAL net has `structure_valid: true` and `outcome: unavailable` because
-the connector does not evaluate the queries. These checks establish neither
-an Event-B proof nor a deadline result.
+TAPAAL net has `structure_valid: true` and `outcome: unavailable` in the
+gallery. The gallery validates the XML alone. It establishes neither an
+Event-B proof nor a [deadline result](#evaluate-tapaal-deadlines).
 
 To inspect the files, give `--out` a directory or select the ZIP by name or
 unique extension. This export returns `ok_with_warnings` (exit 2). The
@@ -98,6 +98,56 @@ uv venv --python 3.14 .tools/opcua
 uv pip install --python .tools/opcua/bin/python asyncua==2.1.0
 GNN_CONNECTOR_OPCUA="$PWD/.tools/opcua/bin/python" ./run.sh test -m opcua
 ```
+
+## Evaluate TAPAAL deadlines
+
+The [parcel net](../tests/corpus/tools/parcel.pnml) starts with one pending
+delivery. Give its only transition the interval `[2,2]`. The clock can pass
+time 1 while the delivery is pending. At time 2 the place invariant prevents
+further delay until delivery. The deadline query asks whether **some run
+can still be busy strictly after the deadline**. It is true at deadline 1
+and false at deadline 2. Completion is reachable in both cases.
+
+Run the [recorded cases](../tests/fixtures/tapaal/runs.json) without an
+engine using `./run.sh test tests/contract/test_tapaal.py -m 'not live'`.
+Replay checks arguments and input hashes against a capture. To run a new
+verification, obtain the [official TAPAAL 4.0.4 bundle](https://www.tapaal.net/download/)
+for Linux x86-64 or macOS arm64. Compare the download's SHA-256 with
+`archive_sha256` in the [packaged pin](../src/gnn_connector/data/tools/tapaal-pin.json).
+Extract the named member from the ZIP or open the disk image and locate
+the member inside the app. Check its SHA-256 against `sha256` and keep
+the executable outside the Python environment and repository.
+
+Set `GNN_CONNECTOR_TAPAAL` to the absolute path of `verifytapn64`, the
+[GPLv2 continuous-time engine](https://github.com/TAPAAL/verifytapn/blob/main/LICENSE).
+The discrete engine `verifydtapn64` differs in its treatment of time.
+Connector checks the executable digest and VerifyTAPN 1.3.3 banner and runs
+each query in a separate leased process. It downloads and bundles no tools.
+
+```sh
+export GNN_CONNECTOR_TAPAAL=/absolute/path/to/verifytapn64
+./run.sh test tests/contract/test_tapaal.py -m live
+uv run --frozen gnn-connector export tapaal.net tests/corpus/tools/parcel.pnml \
+  --model-from pnml.petri --param 'durations=[{"transition":"deliver","min":2,"max":2}]' \
+  --param deadline=2 --param evaluate_queries=true --out out/parcel/
+```
+
+Inspect `data.query_results.deadline.satisfied` and
+`data.query_results.completion.satisfied`. Each result includes the net
+and query digests. Both true and false can accompany a successful exit.
+The BPMN gallery model with just `Timer_restock` bounded allows both
+completion and a miss at 48 because other steps can wait indefinitely.
+These are reachability results for the exported net. Scheduling probabilities
+are lost in translation.
+
+Verification needs a process with a completion condition, at least one
+initially busy place and unit-weight arcs. VerifyTAPN 1.3.3 can exit
+abnormally on an initially true query. The `k_bound` option limits total
+tokens, including the monitor token (default 8, range 1–256). A search
+that exceeds the bound is `refused`. Missing or mismatched engines are
+`unavailable`. Failed processes and incomplete reports produce no verdicts.
+Plain export remains independent of the engine. `validate-target` takes
+one file and never reads an adjacent net or query.
 
 ## Verify the OpenModelica example
 

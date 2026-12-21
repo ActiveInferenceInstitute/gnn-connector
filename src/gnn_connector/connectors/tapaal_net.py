@@ -1,4 +1,4 @@
-"""``tapaal.net``: timed-arc Petri nets for TAPAAL (issue #117).
+"""``tapaal.net``: timed-arc Petri nets for TAPAAL.
 
 The net comes from the process CIR, through the Petri-net service:
 
@@ -21,13 +21,13 @@ transition ``deadline_late`` enabled when its age exceeds the deadline,
 place ``deadline_missed``) and the query ``EF (deadline_missed=1 and <the
 process has not completed>)``: satisfied when some run misses the deadline.
 
-The format is the one TAPAAL's engines read (``unfoldTACPN``'s PNML parser,
-used by verifydtapn 3.6.1): ``<pnml><net
+The format is the one TAPAAL's engines read (``unfoldTACPN``'s PNML parser):
+``<pnml><net
 type="P/T net">`` with ``<place id name invariant initialMarking>``,
 ``<transition id name urgent>``, ``<inputArc inscription="[a,b]" weight>``
 and ``<outputArc inscription="1" weight>``; queries in TAPAAL's text syntax
-(``EF (P=1 and Q>=1)``). ``validate_target`` checks net structure only.
-Query evaluation is ``unavailable``.
+(``EF (P=1 and Q>=1)``). ``validate_target`` checks a single artifact.
+Export with ``evaluate_queries=True`` to check the emitted pairs in VerifyTAPN.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ from defusedxml.ElementTree import fromstring
 from gnn_connector.cir import sidecar
 from gnn_connector.cir.graph import CIRGraph, EdgeKind
 from gnn_connector.cir.views import SelectionError
+from gnn_connector.connectors import tapaal_queries
 from gnn_connector.connectors.base import Connector, Options
 from gnn_connector.connectors.bpmn.parse import flow_nodes
 from gnn_connector.connectors.bpmn.semantics import workflow_net
@@ -66,7 +67,7 @@ RESERVED = frozenset(
 INTERVAL = re.compile(r"^\s*([\[(])\s*(\d+)\s*,\s*(\d+|inf)\s*([\])])\s*$")
 INVARIANT = re.compile(r"^\s*(<=?)\s*(\d+|inf)\s*$")
 MAX_TIME = 1_000_000
-ENGINE = "this connector has no TAPAAL query engine"
+EVALUATION_HINT = "use evaluate_queries=true on export to check the net and queries together"
 
 
 class TapaalError(ValueError):
@@ -268,30 +269,38 @@ def write(net: TimedNet, header: Mapping[str, Any], net_id: str) -> str:
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
 
+def _busy_places(net: TimedNet) -> list[Place]:
+    """Places whose tokens count against completion, excluding the deadline monitor."""
+    if net.final is None:
+        return []
+    final = set(net.final)
+    return [
+        p for i, p in enumerate(net.places) if i not in final and p.ident not in (CLOCK, MISSED)
+    ]
+
+
 def queries(net: TimedNet) -> list[dict[str, str]]:
     """Completion (when the source defines it) and the deadline query."""
-    process = [i for i, p in enumerate(net.places) if p.ident not in (CLOCK, MISSED)]
-    out = []
-    if net.final is not None:
-        busy = [net.places[i].ident for i in process if i not in net.final]
-        if busy:
-            done = " and ".join(f"{p}=0" for p in busy)
-            out.append(
-                {
-                    "name": "completion",
-                    "formula": f"EF ({done})",
-                    "comment": "the process can complete",
-                }
-            )
-            if any(p.ident == MISSED for p in net.places):
-                running = " or ".join(f"{p}>=1" for p in busy)
-                out.append(
-                    {
-                        "name": "deadline",
-                        "formula": f"EF ({MISSED}=1 and ({running}))",
-                        "comment": "satisfied when some run misses the deadline",
-                    }
-                )
+    busy = _busy_places(net)
+    if not busy:
+        return []
+    done = " and ".join(f"{p.ident}=0" for p in busy)
+    out = [
+        {
+            "name": "completion",
+            "formula": f"EF ({done})",
+            "comment": "the process can complete",
+        }
+    ]
+    if any(p.ident == MISSED for p in net.places):
+        running = " or ".join(f"{p.ident}>=1" for p in busy)
+        out.append(
+            {
+                "name": "deadline",
+                "formula": f"EF ({MISSED}=1 and ({running}))",
+                "comment": "satisfied when some run misses the deadline",
+            }
+        )
     return out
 
 
@@ -383,10 +392,23 @@ def check_structure(data: bytes) -> tuple[list[Diagnostic], dict[str, Any]]:
 
 # ------------------------------------------------------------------ connector
 class TapaalNetConnector(Connector):
-    """Export: TAPAAL timed-arc Petri nets with queries; validate_target: structure only."""
+    """Export and optionally check timed nets with queries. Validate single files structurally."""
+
+    def tool_status(self) -> list[dict[str, Any]]:
+        engine = tapaal_queries.locate()
+        return [
+            {
+                "name": tapaal_queries.ENGINE.label,
+                "found": engine is not None,
+                "path": engine[0].path if engine else None,
+            }
+        ]
 
     def admit(self, request: AdmissionRequest) -> AdmissionResult:
-        return evaluate(self.manifest, request, missing_tools=[])
+        missing = []
+        if request.params.get("evaluate_queries") and tapaal_queries.locate() is None:
+            missing.append(tapaal_queries.MISSING)
+        return evaluate(self.manifest, request, missing_tools=missing)
 
     def export(self, cir: CIRGraph, opts: Options | None = None) -> OperationResult:
         params = dict(opts.params) if opts else {}
@@ -408,6 +430,28 @@ class TapaalNetConnector(Connector):
             return OperationResult.unsupported(
                 "export", self.id, "a deadline query needs a process with a completion condition"
             )
+        check = params.get("evaluate_queries")
+        bound = int(params.get("k_bound") or tapaal_queries.DEFAULT_BOUND)
+        if check:
+            if not found:
+                return OperationResult.unsupported(
+                    "export",
+                    self.id,
+                    "query evaluation needs a process with a completion condition",
+                )
+            # VerifyTAPN 1.3.3 can crash after printing a verdict for an initially true EF.
+            if not any(p.initial for p in _busy_places(net)):
+                return OperationResult.unsupported(
+                    "export", self.id, "VerifyTAPN cannot check an initially complete process"
+                )
+            if any(a.weight != 1 for a in (*net.inputs, *net.outputs)):
+                return OperationResult.unsupported(
+                    "export", self.id, "VerifyTAPN supports only unit-weight arcs"
+                )
+            if sum(p.initial for p in net.places) > bound:
+                return OperationResult.refused(
+                    "export", self.id, [f"the initial marking exceeds k_bound={bound}"]
+                )
         loss = LossReport(self.id, "export", self.claimed_level("export"))
         loss.add(
             LossItem(
@@ -457,7 +501,7 @@ class TapaalNetConnector(Connector):
         artifacts += [
             Artifact(f"{q['name']}.q", QUERY_MEDIA_TYPE, q["formula"] + "\n") for q in found
         ]
-        return OperationResult(
+        result = OperationResult(
             "export",
             self.id,
             Outcome.OK,
@@ -475,9 +519,12 @@ class TapaalNetConnector(Connector):
                 "identifiers": {"places": header["places"], "transitions": header["transitions"]},
             },
         ).settle()
+        if check and result.outcome.succeeded:
+            tapaal_queries.evaluate_queries(result, artifacts[0], artifacts[1:], bound)
+        return result
 
     def validate_target(self, artifact: Artifact) -> OperationResult:
-        """The structure TAPAAL's parser needs; no engine is pinned (``unavailable``)."""
+        """A single file lacks the other half of the model/query pair. Never read siblings."""
         if len(artifact.data) > MAX_ARTIFACT_BYTES:
             return OperationResult.refused(
                 "validate_target", self.id, [f"{artifact.name} is above {MAX_ARTIFACT_BYTES} bytes"]
@@ -485,7 +532,7 @@ class TapaalNetConnector(Connector):
         result = OperationResult("validate_target", self.id, Outcome.OK, inputs=[artifact.ref()])
         if artifact.media_type == QUERY_MEDIA_TYPE or artifact.name.endswith(".q"):
             result.outcome = Outcome.UNAVAILABLE
-            result.reasons.append(f"the query was not evaluated: {ENGINE}")
+            result.reasons.append(f"the query needs its net: {EVALUATION_HINT}")
             return result
         problems, summary = check_structure(artifact.data)
         result.diagnostics.extend(problems)
@@ -496,5 +543,5 @@ class TapaalNetConnector(Connector):
             result.reasons.append("the XML does not follow TAPAAL's net format")
             return result
         result.outcome = Outcome.UNAVAILABLE
-        result.reasons.append(f"the structure is valid; the queries are not answered: {ENGINE}")
+        result.reasons.append(f"the net structure is valid. To evaluate queries, {EVALUATION_HINT}")
         return result
