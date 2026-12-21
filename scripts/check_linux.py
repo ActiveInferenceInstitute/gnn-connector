@@ -27,6 +27,12 @@ NATIVE_MARKERS = {
 }
 
 
+def native_test_args(native: str) -> tuple[str, ...]:
+    """Both Storm controls and PRISM comparisons run the selected Storm programs."""
+    plugin = ("-p", "scripts.check_storm") if native in {"storm", "prism"} else ()
+    return (*plugin, "-m", NATIVE_MARKERS[native])
+
+
 def results(report: Path) -> dict[str, int]:
     """A successful pytest exit alone can mean every selected test was skipped."""
     cases = list(ElementTree.parse(report).iter("testcase"))
@@ -158,8 +164,7 @@ def verify(out: Path, native: str | None) -> None:
             native,
             "./run.sh",
             "test",
-            "-m",
-            NATIVE_MARKERS[native],
+            *native_test_args(native),
             f"--junitxml={out}/tests.xml",
             PYTEST_ADDOPTS="",
         )

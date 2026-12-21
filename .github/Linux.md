@@ -68,8 +68,9 @@ First check replay without a reader, compiler or model checker. The
 [Modelica control](../tests/contract/test_local_inputs.py) passes a handwritten
 dump through output collection and the importer. [TAPAAL](../tests/contract/test_tapaal.py)
 replays the recorded calls and checks the input hashes. The
-[Storm control](../tests/contract/test_storm.py) binds closed-form results
-to the exact three-state model and queries sent to the engine.
+[Storm controls](../tests/contract/test_storm.py) replay the measured
+Storm and Storm-POMDP calls against exact model and query bytes. A separate
+closed-form control checks the three-state example.
 
 ```bash
 GNN_CONNECTOR_GNN_PYTHON=none ./run.sh test -m 'not live' -k 'modelica or tapaal or storm' \
@@ -106,6 +107,15 @@ GNN_CONNECTOR_PRISM=/absolute/path/to/prism/bin/prism \
   additionally needs `GNN_CONNECTOR_STORM_POMDP`. Use `--native prism` with
   both Storm variables and `GNN_CONNECTOR_PRISM` pointing to PRISM 4.12 for
   the cross-engine comparisons.
+
+Both `--native storm` and `--native prism` load the
+[Storm release checks](../scripts/check_storm.py). On Linux these check the
+Debian 12 ARM64 executables from the archive below. Use absolute paths.
+Each selected Storm executable must match its own SHA-256 and version probe
+before the tests run. The program identities appear in `tests.xml`.
+Omitting or disabling `GNN_CONNECTOR_STORM_POMDP` skips the belief cases.
+Verify PRISM separately. For other Storm builds, use the ordinary
+[live controls](../docs/connectors/README.md#check-a-model-with-storm).
 
 For the ARM64 [Storm](https://github.com/stormchecker/storm/releases/tag/2.0.0)
 and [PRISM](https://github.com/prismmodelchecker/prism/releases/tag/v4.12)
