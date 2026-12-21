@@ -15,7 +15,27 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_live_selection_excludes_replay_and_includes_both_native_checks():
+@pytest.mark.parametrize(
+    "native,expected",
+    [
+        ("modelica", {"test_live_tank_linearization"}),
+        ("tapaal", {"test_live_verification_matches_replay"}),
+        (
+            "storm",
+            {
+                "test_live_storm_reachability_and_policy",
+                "test_live_storm_belief_exploration",
+                "test_live_storm_multi_factor_actions",
+                "test_live_storm_checks_both_belief_properties",
+                "test_live_storm_rejects_a_broken_model",
+            },
+        ),
+        ("prism", {"test_live_storm_agrees_with_prism_on_the_same_bytes"}),
+    ],
+)
+def test_live_selection_excludes_replay_and_separates_engines(native, expected):
+    from scripts.check_linux import NATIVE_MARKERS
+
     selected = subprocess.run(
         [
             sys.executable,
@@ -24,9 +44,10 @@ def test_live_selection_excludes_replay_and_includes_both_native_checks():
             "--collect-only",
             "-q",
             "-m",
-            "live and (tapaal or modelica)",
+            NATIVE_MARKERS[native],
             "tests/contract/test_tapaal.py",
             "tests/contract/test_modelica.py",
+            "tests/contract/test_storm.py",
         ],
         cwd=ROOT,
         env={k: v for k, v in os.environ.items() if k != "PYTEST_ADDOPTS"},
@@ -35,10 +56,8 @@ def test_live_selection_excludes_replay_and_includes_both_native_checks():
         check=True,
         timeout=60,
     )
-    assert {line.split("::")[-1] for line in selected.stdout.splitlines() if "::" in line} == {
-        "test_live_verification_matches_replay",
-        "test_live_tank_linearization",
-    }
+    ids = [line.split("::")[-1] for line in selected.stdout.splitlines() if "::" in line]
+    assert {case.partition("[")[0] for case in ids} == expected
 
 
 @pytest.mark.parametrize(
