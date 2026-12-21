@@ -47,10 +47,10 @@ The [distribution check](../scripts/check_distribution.py) compares schemas
 with `spec/`, checks required files, and runs both installations outside the
 checkout with GNN disabled. Each must report the expected version, achieve L1
 on a DOT round trip and reproduce a recorded workflow. The verifier exports
-runtime constraints for these installs from `uv.lock`. The reader's validation
-dependencies and isolated build requirements resolve separately. Keep the
-actual interpreter and tool versions with the results. Both builds use
-the commit timestamp for `SOURCE_DATE_EPOCH`.
+runtime constraints for these installs from `uv.lock`. The reader installs
+its own locked `gnn-reader` group with hash checks. Isolated build requirements
+resolve separately. Keep the actual interpreter and tool versions with the
+results. Both builds use the commit timestamp for `SOURCE_DATE_EPOCH`.
 
 Each run requires a new output directory outside the checkout. Keep
 `context.json`, `commands.jsonl`, `tests.xml`, `results.json`, the logs and
@@ -66,10 +66,14 @@ do not establish who produced a build.
 The gallery runs native file conversions and checks exported structures.
 First check replay without a reader, compiler or model checker. The
 [Modelica control](../tests/contract/test_local_inputs.py) passes a handwritten
-dump through output collection and the importer. [TAPAAL](../tests/contract/test_tapaal.py)
+dump through output collection and the importer. Run `./run.sh modelica --replay`
+to repeat the Tank import with the [recorded compiler output](../tests/fixtures/modelica/runs.json).
+The replay checks the generated script, source, sampled dynamics and losses.
+[TAPAAL](../tests/contract/test_tapaal.py)
 replays the recorded calls and checks the input hashes. The
-[Storm control](../tests/contract/test_storm.py) binds closed-form results
-to the exact three-state model and queries sent to the engine.
+[Storm controls](../tests/contract/test_storm.py) replay the measured
+Storm and Storm-POMDP calls against exact model and query bytes. A separate
+closed-form control checks the three-state example.
 
 ```bash
 GNN_CONNECTOR_GNN_PYTHON=none ./run.sh test -m 'not live' -k 'modelica or tapaal or storm' \
@@ -95,8 +99,10 @@ GNN_CONNECTOR_PRISM=/absolute/path/to/prism/bin/prism \
 
 - [OpenModelica](../docs/first_use.md#verify-the-openmodelica-example) uses
   the Ubuntu 24.04 ARM64 pin. Check the four original packages with
-  `./run.sh modelica --packages DIR` first. The live test runs the same Tank
-  linearization and invalid-source control as `./run.sh modelica --live`.
+  `./run.sh modelica --packages DIR` first. The live tests run the same Tank
+  linearization and invalid-source control as `./run.sh modelica --live`,
+  compare the new Tank capture with the recorded call and check that two
+  models with different output offsets give the same linearization.
 - [VerifyTAPN](../docs/first_use.md#evaluate-tapaal-deadlines) uses the pinned
   Linux x86-64 binary. The live test compares a fresh capture with the recorded
   queries. Run `./run.sh test tests/contract/test_tapaal.py -m 'not live'`
@@ -106,6 +112,15 @@ GNN_CONNECTOR_PRISM=/absolute/path/to/prism/bin/prism \
   additionally needs `GNN_CONNECTOR_STORM_POMDP`. Use `--native prism` with
   both Storm variables and `GNN_CONNECTOR_PRISM` pointing to PRISM 4.12 for
   the cross-engine comparisons.
+
+Both `--native storm` and `--native prism` load the
+[Storm release checks](../scripts/check_storm.py). On Linux these check the
+Debian 12 ARM64 executables from the archive below. Use absolute paths.
+Each selected Storm executable must match its own SHA-256 and version probe
+before the tests run. The program identities appear in `tests.xml`.
+Omitting or disabling `GNN_CONNECTOR_STORM_POMDP` skips the belief cases.
+Verify PRISM separately. For other Storm builds, use the ordinary
+[live controls](../docs/connectors/README.md#check-a-model-with-storm).
 
 For the ARM64 [Storm](https://github.com/stormchecker/storm/releases/tag/2.0.0)
 and [PRISM](https://github.com/prismmodelchecker/prism/releases/tag/v4.12)
@@ -126,6 +141,31 @@ Inspect each skipped case in `tests.xml` before describing coverage. A missing
 tool can produce a normal skip in the full suite. An all-skipped native run
 fails verification.
 
+### Prepare VerifyTAPN on Linux x86-64
+
+Start from a clean checkout on Ubuntu 24.04 x86-64 with uv 0.13.15 and
+Python 3.14.11. The [preparation script](../scripts/prepare_verifytapn.py)
+checks the [pinned TAPAAL 4.0.4 ZIP](../src/gnn_connector/data/tools/tapaal-pin.json)
+before opening it. It reads only the named VerifyTAPN 1.3.3 member, verifies
+its SHA-256 before writing it and refuses to replace an existing file.
+Use a private temporary directory outside the checkout. No GNN setup is required.
+
+```bash
+set -euo pipefail
+work=$(mktemp -d)
+export UV_PYTHON=3.14.11 GNN_CONNECTOR_GNN_PYTHON=none
+./run.sh setup
+uv run --frozen python scripts/prepare_verifytapn.py --archive /path/to/tapaal-4.0.4-linux64.zip \
+  "$work/verifytapn64"
+GNN_CONNECTOR_TAPAAL="$work/verifytapn64" \
+  uv run --frozen python scripts/check_linux.py --native tapaal "$work/evidence"
+(cd "$work/evidence" && sha256sum --strict --check SHA256SUMS)
+```
+
+To fetch the pinned archive with curl, replace `--archive /path/to/tapaal-4.0.4-linux64.zip`
+with `--download`. Keep both printed hashes with the evidence. The live test
+checks the executable again and compares actual query results with replay.
+
 ## Optional manual mirror
 
 The [Linux workflow](workflows/linux.yml) accepts only a manual dispatch on
@@ -134,3 +174,9 @@ at a time, using the same commands. It reads repository contents, disables
 credential persistence and dependency caching, and prints the checksums to
 the run log. It does not install optional native engines, publish artifacts
 or replace the local gate. Record hosted results only for jobs that ran.
+
+The separate [VerifyTAPN workflow](workflows/linux-native.yml) runs only on a
+manual dispatch on `main` with `run_tapaal` explicitly enabled. It uses the
+x86-64 procedure above with `--download`, reads repository contents and
+prints the checksums. It uploads no binaries or evidence. Other native tools
+remain local checks.

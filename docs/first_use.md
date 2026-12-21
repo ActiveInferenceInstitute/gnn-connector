@@ -210,9 +210,23 @@ Importing source for dynamics requires a trusted local compiler and model.
 The driver disables automatic library loading and proceeds to linearization
 only after loading the file successfully. Use an isolated host for compilation.
 
-The optional check below uses the self-contained [Tank model](../examples/modelica/Tank.mo)
-and the [checkout pin](../.github/modelica-pin.json) for OpenModelica
-1.27.2 on Ubuntu 24.04 ARM64. The pin records the release signer, index,
+To replay the [Tank model](../examples/modelica/Tank.mo) without a compiler,
+run this command from a checkout.
+
+```sh
+./run.sh modelica --replay
+```
+
+The [recorded call](../tests/fixtures/modelica/runs.json) contains the
+unmodified dump from OpenModelica 1.27.2 on Ubuntu 24.04 ARM64. Replay
+checks the recorded compiler identity against the [checkout pin](../.github/modelica-pin.json)
+and matches the source and generated script by SHA-256. It substitutes the
+recorded process result, then collects and imports the dump as usual.
+`replayed_linearization` describes that import. It gives no evidence about
+a local compiler installation.
+
+To repeat the measurement with the pinned compiler, verify its packages
+first. The pin records the release signer, index,
 four package filenames and their SHA-256 digests. To verify their origin,
 use the key from the [vendor's Linux instructions](https://openmodelica.org/download/download-linux/)
 to check `Release.gpg` against `Release` in the
@@ -234,15 +248,27 @@ digest. The live check also verifies five installed runtime files before
 invoking the compiler. The pin and checks are separate from the Python
 package and the default gallery.
 
-At time zero the state and input are zero. The
+At time zero the Tank state and input are zero. The
 [retained measurement](../examples/modelica/Tank.linearization.json)
 records the source and dump digests, names, operating point and matrices.
 Sampling every 0.25 seconds gives `F = exp(-0.25)`, `G = 2 * (1 - F)`
 and `H = 1`. The continuous output includes direct feedthrough `D = 0.5`.
 The sampled graph drops it, assumes noise and equilibrium, and leaves the
-validity range unmeasured. The live check compares all recorded fields and
-also requires a compiler failure (`GC-MODELICA-004`) when the input is
-renamed to the reserved word `flow`. This qualifies one model and installation.
+validity range unmeasured. Both checks compare every field of the original
+measurement, including its four losses. The live check also requires a
+compiler failure (`GC-MODELICA-004`) when the input is renamed to the
+reserved word `flow`.
+
+**Read the output as a deviation.** The dump supplies `x0` and `u0` but
+omits the absolute output `y0`. For example, the two
+[Offset models](../tests/contract/test_modelica.py) with `y = x + 3` and
+`y = x - 3` start at different outputs and produce the
+[same dump](../tests/fixtures/modelica/Offset.linearized.mo). Connector keeps
+the numeric zero reference for compatibility. For declared outputs it
+marks `operating_point_provenance.y0` as `assumed-zero` in the graph and
+the emitted GNN Linearization section. Both checks require that provenance
+and the additional warning `LOSS-MODELICA-OUTPUT-OFFSET-ASSUMED`. An
+absolute level requires an independent output reference.
 
 ## Using the GNN CLI
 

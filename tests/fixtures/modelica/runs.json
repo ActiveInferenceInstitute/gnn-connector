@@ -1,0 +1,36 @@
+{
+ "distribution": "Ubuntu 24.04 (Noble) ARM64",
+ "executable_sha256": "sha256:9bb4a722b6bc3bcf5d99a840f95f33cfddcf230f98a9bdd756599e92ac0e2196",
+ "identity": {
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": "OpenModelica 1.27.2\n"
+ },
+ "runs": [
+  {
+   "argv": [
+    "{tool}",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "linearized_model.mo": "model linearized_model \"Tank\"\n  parameter Integer n = 1 \"number of states\";\n  parameter Integer m = 1 \"number of inputs\";\n  parameter Integer p = 1 \"number of outputs\";\n\n  parameter Real x0[n] = {0};\n  parameter Real u0[m] = {0};\n\n  parameter Real A[n, n] =\n\t[-1];\n\n  parameter Real B[n, m] =\n\t[2];\n\n  parameter Real C[p, n] =\n\t[1];\n\n  parameter Real D[p, m] =\n\t[0.5];\n\n\n  Real x[n](start=x0);\n  input Real u[m](start=u0);\n  output Real y[p];\n\n  Real 'x_depth' = x[1];\n  Real 'u_inflow' = u[1];\n  Real 'y_level' = y[1];\nequation\n  der(x) = A * x + B * u;\n  y = C * x + D * u;\nend linearized_model;\n"
+   },
+   "inputs": [
+    {
+     "name": "model.mo",
+     "sha256": "sha256:772ff47baddc1c68d7680f0ce150a8af69d2c02d326890df79b6a0540b59937c"
+    },
+    {
+     "name": "linearize.mos",
+     "sha256": "sha256:54198170c97aba321930a67bef33b939e5a6b3eb7ec25a2ba331719b12eb178c"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "\n\"\"\n"
+  }
+ ],
+ "schema": "gnn-connector/tool-runs/v1",
+ "tool": "modelica"
+}

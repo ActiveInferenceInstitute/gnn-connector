@@ -18,7 +18,13 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.mark.parametrize(
     "native,expected",
     [
-        ("modelica", {"test_live_tank_linearization"}),
+        (
+            "modelica",
+            {
+                "test_live_tank_linearization",
+                "test_live_offset_models_have_identical_linearizations",
+            },
+        ),
         ("tapaal", {"test_live_verification_matches_replay"}),
         (
             "storm",
@@ -34,7 +40,11 @@ ROOT = Path(__file__).resolve().parents[2]
     ],
 )
 def test_live_selection_excludes_replay_and_separates_engines(native, expected):
-    from scripts.check_linux import NATIVE_MARKERS
+    from scripts.check_linux import native_test_args
+
+    args = native_test_args(native)
+    plugin = ("-p", "scripts.check_storm") if native in {"storm", "prism"} else ()
+    assert args[:-2] == plugin
 
     selected = subprocess.run(
         [
@@ -43,8 +53,7 @@ def test_live_selection_excludes_replay_and_separates_engines(native, expected):
             "pytest",
             "--collect-only",
             "-q",
-            "-m",
-            NATIVE_MARKERS[native],
+            *args,
             "tests/contract/test_tapaal.py",
             "tests/contract/test_modelica.py",
             "tests/contract/test_storm.py",

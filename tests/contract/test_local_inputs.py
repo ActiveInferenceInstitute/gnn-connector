@@ -64,6 +64,7 @@ def test_modelica_structure_and_sampled_dynamics_are_distinct(tmp_path, monkeypa
         "LOSS-LIN-NOISE-ASSUMED",
         "LOSS-LIN-VALIDITY-UNMEASURED",
         "LOSS-MODELICA-DRIFT",
+        "LOSS-MODELICA-OUTPUT-OFFSET-ASSUMED",
     }
 
 
