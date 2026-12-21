@@ -22,6 +22,15 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"
 
+# OpenModelica 1.27.2 output from examples/modelica/Tank.mo and the two
+# original Offset models in tests/contract/test_modelica.py. See section 1.5 of
+# https://openmodelica.org/images/docs/OpenSourceModelicaConsortium-bylaws-260610-v29.pdf
+[[annotations]]
+path = ["tests/fixtures/modelica/runs.json", "tests/fixtures/modelica/Offset.linearized.mo"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Measurements of the original Storm trials in the Git source archive.
 [[annotations]]
 path = ["tests/fixtures/storm/runs.json", "tests/fixtures/storm_pomdp/runs.json"]

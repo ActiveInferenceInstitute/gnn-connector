@@ -66,7 +66,10 @@ do not establish who produced a build.
 The gallery runs native file conversions and checks exported structures.
 First check replay without a reader, compiler or model checker. The
 [Modelica control](../tests/contract/test_local_inputs.py) passes a handwritten
-dump through output collection and the importer. [TAPAAL](../tests/contract/test_tapaal.py)
+dump through output collection and the importer. Run `./run.sh modelica --replay`
+to repeat the Tank import with the [recorded compiler output](../tests/fixtures/modelica/runs.json).
+The replay checks the generated script, source, sampled dynamics and losses.
+[TAPAAL](../tests/contract/test_tapaal.py)
 replays the recorded calls and checks the input hashes. The
 [Storm controls](../tests/contract/test_storm.py) replay the measured
 Storm and Storm-POMDP calls against exact model and query bytes. A separate
@@ -96,8 +99,10 @@ GNN_CONNECTOR_PRISM=/absolute/path/to/prism/bin/prism \
 
 - [OpenModelica](../docs/first_use.md#verify-the-openmodelica-example) uses
   the Ubuntu 24.04 ARM64 pin. Check the four original packages with
-  `./run.sh modelica --packages DIR` first. The live test runs the same Tank
-  linearization and invalid-source control as `./run.sh modelica --live`.
+  `./run.sh modelica --packages DIR` first. The live tests run the same Tank
+  linearization and invalid-source control as `./run.sh modelica --live`,
+  compare the new Tank capture with the recorded call and check that two
+  models with different output offsets give the same linearization.
 - [VerifyTAPN](../docs/first_use.md#evaluate-tapaal-deadlines) uses the pinned
   Linux x86-64 binary. The live test compares a fresh capture with the recorded
   queries. Run `./run.sh test tests/contract/test_tapaal.py -m 'not live'`
