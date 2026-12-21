@@ -8,12 +8,13 @@ re-exports every name for existing imports.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from gnn_connector.core.hashing import sha256_bytes
-from gnn_connector.core.results import Artifact
+from gnn_connector.core.results import Artifact, OperationResult
 
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024  # GC-PRF-001 input cap
 
@@ -65,8 +66,12 @@ class Source:
 class Options:
     """``profile`` selects a mapping profile; ``params`` are declared per connector
     in its manifest's ``options`` block and validated at the API boundary.
-    Only the ingest gate supplies ``leased_hosts``, after drawing the network budget."""
+    Only the ingest gate supplies ``leased_hosts`` and a way to draw the next page's
+    lease, after drawing the initial network budget."""
 
     profile: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
     leased_hosts: tuple[str, ...] = field(default=(), init=False)
+    lease_next: Callable[[], OperationResult | None] | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
