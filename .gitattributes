@@ -99,6 +99,7 @@
 /README.md -export-ignore
 /.github/GNN.md -export-ignore
 /tests/contract/test_public_examples.py -export-ignore
+/tests/contract/test_local_inputs.py -export-ignore
 /scripts/check_gnn_reader.py -export-ignore
 /scripts/bandit_check.py -export-ignore
 
