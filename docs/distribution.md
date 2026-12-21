@@ -2,7 +2,7 @@
 
 ## Version 2026.12.16
 
-The [calendar reader checks](../.github/GNN.md) qualify six exports against each of the December 15, sensing and matrix revisions of Core. The connector version identifies the wheel. Preserve the reader commit with each exported record because several reader revisions report the same package version.
+The [calendar reader checks](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/main/.github/GNN.md) qualify six exports against each of the December 15, sensing and matrix revisions of Core. The connector version identifies the wheel. Preserve the reader commit with each exported record because several reader revisions report the same package version.
 
 GNN Connector translates between Generalized Notation Notation and external formats. It reports what each conversion preserves, which information was lost, and which artifacts it produced. Connectors declare a fidelity level for each supported operation.
 
@@ -38,6 +38,12 @@ The distribution and CLI are named `gnn-connector`, the Python import is `gnn_co
 The default reader is GNN 6.0.0 at commit `574a43ed25670d52e1e6c0a8418ab25cb2f47041`. Six manifests also accept the GNN `2026.12.12` model-record contract under the `core-2026-12-12` profile. The accepted core main at `2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5` and the earlier candidate at `52872d0d083730a2497264a4e739cd2d80c783ee` each have their own qualification. Install the chosen Git revision into a separate Python environment and set `GNN_CONNECTOR_GNN_PYTHON` to that interpreter. [Accepted main exports](manuscript/calendar-reader-main.json) · [Earlier candidate exports](manuscript/calendar-reader.json)
 
 The source distribution includes separate measurements for [revision 65363ced](manuscript/calendar-reader-dec15.json), [revision 7a50479c](manuscript/calendar-reader-sensing.json) and [revision 736e7449](manuscript/calendar-reader-matrix.json). For each revision use the exact commit from its receipt, install the project, then run `python scripts/check_calendar_reader.py` from the extracted distribution with the chosen reader. Full retained-run verification requires the repository checkout.
+
+The wheel and source distribution include `gnn.render` and its response schema.
+For the optional `core-2026-12-16-render` profile, set `GNN_CONNECTOR_GNN_PYTHON`
+to a separate GNN `2026.12.16` interpreter installed from GitHub at commit
+`ae1b3f5279896616e54c1963496c3c57d9bdee7e`. The `./run.sh gnn` render check
+and its tests require a Git checkout or a GitHub source download.
 
 The [reader qualification procedure](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/main/.github/GNN.md) lists the verified exports and how to reproduce them.
 

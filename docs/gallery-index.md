@@ -14,7 +14,7 @@ After `./run.sh setup` in a checkout, use `./run.sh gallery --check` for native 
 
 With the package installed, run the [replay script](../scripts/connector_gallery.py) and [index generator](../scripts/gallery_index.py) from the extracted source distribution with `python scripts/connector_gallery.py --check`. In a wheel installation, `gnn-connector describe ID` shows the installed declaration.
 
-The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:4b7a8fbb66aa5b429e34e9648b159aa519b5e895f8be9ac802dd840879f4ba4c`.
+The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:1e514b5ca75f2771692bef424a33e8f8b9458a6c06d43e722eebf6ceda85f9e0`.
 
 Run `./run.sh gallery --include-models` to inspect the actual models. Add `--gnn` to include JANI, the format comparisons and Stan files.
 

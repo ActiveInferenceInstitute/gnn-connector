@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aii:gnn-connector:schema:gnn-render.schema.json",
+  "title": "Successful single-model Step 11 response from the Connector probe",
+  "description": "The schema ID belongs to the probe response. The embedded receipt is Core's summary with volatile fields removed and scratch roots replaced.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "gnn", "framework", "returned", "status", "unsupported",
+    "message", "warnings", "artifacts", "receipt"
+  ],
+  "properties": {
+    "schema": {"const": "gnn-connector/gnn-render/v1"},
+    "gnn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "commit"],
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"}
+      }
+    },
+    "framework": {"type": "string", "minLength": 1},
+    "returned": {"enum": [true, 0]},
+    "status": {"const": "success"},
+    "unsupported": {"const": false},
+    "message": {"type": ["string", "null"]},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "text", "sha256"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "text": {"type": "string"},
+          "sha256": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "processing_type", "target_directory", "receipt_identity", "configuration",
+        "file_results", "total_files", "successful_files", "failed_files", "unsupported_files",
+        "total_framework_attempts", "successful_framework_renderings", "total_framework_renderings",
+        "unsupported_framework_count", "framework_success_rate", "framework_coverage_rate",
+        "failed_framework_renderings", "unsupported_framework_renderings"
+      ],
+      "properties": {
+        "processing_type": {"enum": ["POMDP-aware rendering", "Basic rendering"]},
+        "target_directory": {"const": "<input>"},
+        "receipt_identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["config_sha256"],
+          "properties": {"config_sha256": {"$ref": "#/$defs/digest"}}
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "frameworks", "strict_validation", "strict_framework_success",
+            "verbose", "pomdp_processing_available", "options"
+          ],
+          "properties": {
+            "frameworks": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "string"}},
+            "strict_validation": {"const": true},
+            "strict_framework_success": {"const": true},
+            "verbose": {"const": false},
+            "pomdp_processing_available": {"type": "boolean"},
+            "options": {"const": {}}
+          }
+        },
+        "file_results": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": {"$ref": "#/$defs/file"}
+        },
+        "total_files": {"const": 1},
+        "successful_files": {"const": 1},
+        "failed_files": {"const": 0},
+        "unsupported_files": {"const": 0},
+        "total_framework_attempts": {"const": 1},
+        "successful_framework_renderings": {"const": 1},
+        "total_framework_renderings": {"const": 1},
+        "unsupported_framework_count": {"const": 0},
+        "framework_success_rate": {"const": 100},
+        "framework_coverage_rate": {"const": 100},
+        "failed_framework_renderings": {"const": []},
+        "unsupported_framework_renderings": {"const": []}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall_success", "source_identity", "framework_results"],
+      "properties": {
+        "overall_success": {"const": true},
+        "success": {"const": true},
+        "status": {"enum": ["success", "rendered"]},
+        "unsupported": {"const": false},
+        "base_output_dir": {"type": "string"},
+        "output_directory": {"type": "string"},
+        "summary_file": {"type": "string"},
+        "source_identity": {"$ref": "#/$defs/identity"},
+        "framework_results": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": {"$ref": "#/$defs/verdict"}
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "output_files", "artifact_identities"],
+      "properties": {
+        "success": {"const": true},
+        "status": {"enum": ["success", "rendered"]},
+        "unsupported": {"const": false},
+        "message": {"type": ["string", "null"]},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "output_directory": {"type": "string"},
+        "code_metrics": {"type": "object"},
+        "output_files": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "artifact_identities": {
+          "type": "array", "minItems": 1,
+          "items": {"$ref": "#/$defs/identity"}
+        }
+      }
+    }
+  }
+}

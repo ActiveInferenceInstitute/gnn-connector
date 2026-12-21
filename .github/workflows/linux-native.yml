@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Active Inference Institute
+# SPDX-License-Identifier: Apache-2.0
+name: Verify TAPAAL on Linux x86-64
+
+"on":
+  workflow_dispatch:
+    inputs:
+      run_tapaal:
+        description: Download the pinned TAPAAL ZIP and run VerifyTAPN
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tapaal:
+    if: github.ref == 'refs/heads/main' && inputs.run_tapaal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GNN_CONNECTOR_GNN_PYTHON: none
+      UV_PYTHON: "3.14.11"
+      UV_MANAGED_PYTHON: "1"
+      UV_CONCURRENT_BUILDS: "1"
+      UV_CONCURRENT_INSTALLS: "1"
+      UV_CONCURRENT_DOWNLOADS: "1"
+      RAYON_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.15"
+          checksum: "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
+          require-checksums: true
+          enable-cache: false
+          github-token: ""
+      - name: Prepare Connector and verify both TAPAAL checksums
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          uv python install "$UV_PYTHON"
+          ./run.sh setup
+          work=$(mktemp -d "$RUNNER_TEMP/tapaal.XXXXXXXX")
+          uv run --frozen python scripts/prepare_verifytapn.py --download "$work/verifytapn64"
+          GNN_CONNECTOR_TAPAAL="$work/verifytapn64" \
+            uv run --frozen python scripts/check_linux.py --native tapaal "$work/evidence"
+          cd "$work/evidence"
+          sha256sum --strict --check SHA256SUMS
+          cat SHA256SUMS

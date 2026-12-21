@@ -38,6 +38,7 @@ from pathlib import Path
 from gnn_connector.cir.graph import CIRGraph
 from gnn_connector.connectors.base import Options
 from gnn_connector.connectors.gnn_reader import GnnReaderConnector
+from gnn_connector.connectors.gnn_render_receipt import RECEIPT_NAME, verify_render
 from gnn_connector.core.admission import AdmissionRequest, AdmissionResult
 from gnn_connector.core.diagnostics import warning
 from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
@@ -126,7 +127,8 @@ class GnnRenderConnector(GnnReaderConnector):
         framework = _framework(opts)
         if framework not in FRAMEWORKS:
             return OperationResult.failed("export", self.id, f"unknown framework {framework!r}")
-        if locate_interpreter() is None:
+        interpreter = locate_interpreter()
+        if interpreter is None:
             return OperationResult(
                 "export",
                 self.id,
@@ -134,13 +136,12 @@ class GnnRenderConnector(GnnReaderConnector):
                 reasons=["no GNN interpreter: GNN's renderers run only in the leased child"],
             )
         try:
-            text = emit_gnn(cir)
+            markdown = emit_gnn(cir).encode("utf-8")
         except ValueError as exc:
             return OperationResult.failed("export", self.id, f"cannot emit GNN: {exc}")
-        stem = "model"
         with tempfile.TemporaryDirectory(prefix="gnn-connector-render-") as work:
-            source = Path(work) / f"{stem}.gnn.md"
-            source.write_text(text, encoding="utf-8")
+            source = Path(work) / "model.gnn.md"
+            source.write_bytes(markdown)
             run = run_render_probe(framework, source)
         result = OperationResult("export", self.id, run.outcome, reasons=list(run.reasons))
         if run.lease is not None:
@@ -165,10 +166,24 @@ class GnnRenderConnector(GnnReaderConnector):
             result.outcome = Outcome.UNSUPPORTED
             result.reasons = [message or f"GNN refuses to render this model for {framework}"]
             return result
-        if status != "success" or not payload.get("artifacts"):
+        if status != "success":
             result.outcome = Outcome.FAILED
             result.reasons = [message or f"GNN's {framework} renderer produced nothing"]
             return result
+        try:
+            if run.interpreter != interpreter:
+                raise ValueError("GNN render used a different interpreter")
+            verify_render(payload, framework, source.name, markdown)
+        except ValueError as exc:
+            result.outcome = Outcome.FAILED
+            result.reasons = [str(exc)]
+            result.data["receipt_matches_artifacts"] = False
+            return result
+        result.data["response_schema"] = payload["schema"]
+        result.data["receipt_matches_artifacts"] = True
+        # The leased reader already matched both identity fields. A wheel
+        # without VCS metadata can only establish the package version.
+        result.data["producer_commit_verified"] = payload["gnn"]["commit"] is not None
         loss = LossReport(self.id, "export", self.claimed_level("export"))
         dropped = sorted(set(cir.nodes) - representable(cir))
         if dropped:
@@ -193,28 +208,10 @@ class GnnRenderConnector(GnnReaderConnector):
         result.data["artifact_paths"] = [str(item["path"]) for item in payload["artifacts"]]
         result.artifacts.append(
             Artifact(
-                "render_receipt.json",
+                RECEIPT_NAME,
                 "application/json",
                 json.dumps(receipt, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
             )
-        )
-        # The probe reads one source and framework. A missing file can leave a
-        # proper subset of the receipt's outputs, even if every basename matches.
-        files = list((receipt.get("file_results") or {}).values())
-        frameworks = (files[0].get("framework_results") or {}) if len(files) == 1 else {}
-        verdict = frameworks.get(framework) or {}
-        outputs = verdict.get("output_files") or []
-        identities = verdict.get("artifact_identities") or []
-        actual = {
-            f"<output>/{path}": artifact.hash.removeprefix("sha256:")
-            for path, artifact in zip(
-                result.data["artifact_paths"], result.artifacts[:-1], strict=True
-            )
-        }
-        result.data["receipt_matches_artifacts"] = (
-            len(outputs) == len(identities) == len(actual) == len(payload["artifacts"])
-            and set(outputs) == actual.keys()
-            and {item.get("path"): item.get("sha256") for item in identities} == actual
         )
         result.loss = loss
         result.timing_ms = int((time.monotonic() - started) * 1000)

@@ -54,6 +54,8 @@ connect = "gnn_connector.interfaces.cli:main"
 [project.entry-points."gnn_connector.connectors"]
 
 [dependency-groups]
+# Install only in the separate Python 3.14 reader with ./run.sh gnn-env.
+gnn-reader = ["defusedxml", "jsonschema", "numpy", "psutil", "pydantic", "pyyaml"]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
