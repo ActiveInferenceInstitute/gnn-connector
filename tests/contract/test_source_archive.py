@@ -30,6 +30,7 @@ def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
             "tests/fixtures/tapaal/runs.json",
             "tests/contract/test_local_inputs.py",
             "tests/contract/test_opcua_observe.py",
+            "tests/contract/test_darwincore.py",
             "tests/contract/test_modelica.py",
             "scripts/connector_gallery.py",
             "scripts/check_gnn_reader.py",

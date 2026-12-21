@@ -1,0 +1,76 @@
+# Connector manifest (schema: spec/connector-manifest.schema.json)
+manifest_version: '0.1'
+id: gbif.occ
+factory: gnn_connector.connectors.gbif:GbifOccConnector
+family: ecology
+display_name: GBIF occurrence search
+version: 0.1.0
+status: experimental
+license: Apache-2.0
+upstream:
+  name: GBIF Occurrence API v1, searchOccurrence
+  spec_url: https://techdocs.gbif.org/openapi/occurrence.json
+  verified: false
+gnn:
+  range: '>=5.4,<7'
+patterns: [P2]
+directions: [ingest]
+model_kinds: [flat, factored, structural]
+fidelity:
+  ingest:
+    level: L1
+    notes: >
+      Mapped occurrences use the Darwin Core spatial and time projection.
+      Partial dates, omissions, non-detections and capped results are reported as loss.
+safety_class: S1
+runtime:
+  mode: network
+  python: '>=3.12,<3.15'
+  network: read
+  network_allow: [api.gbif.org]
+  rate_limit:
+    requests: 3
+    window_seconds: 60
+    scope: host
+    basis: Conservative local budget. GBIF documents variable throttling and HTTP 429 at https://techdocs.gbif.org/en/openapi/.
+inputs:
+- media_type: application/json
+  extensions: [.json]
+observation_schema: spec/observation.schema.json
+evidence: [raw_hash, trust_tier, spatial_index_hash, page_hash]
+notes: >
+  Opt in with allow_gbif and the run allowlist. Supply a JSON file with one
+  datasetKey (UUID), optional limit (1 to 50, default 20) and maxPages (1 to 3,
+  default 1). Only the fixed HTTPS search endpoint is read. Each page needs
+  a lease. Responses are unsigned and licenses remain with their records.
+options:
+  params:
+    type: object
+    additionalProperties: false
+    properties:
+      allow_gbif:
+        type: boolean
+        description: explicitly request a read from api.gbif.org (default false)
+      spatial:
+        type: object
+        description: required latlon_grid declaration with cell_deg and bbox [S, W, N, E]
+      taxa:
+        type: object
+        description: scientificName to factor map, excluding names outside the map
+        additionalProperties:
+          type: string
+      factor:
+        type: string
+        description: default factor when no taxa map is given (occurrence)
+      clock:
+        type: object
+        description: clock for eventDate without an offset (default UTC)
+      trust_profile:
+        x-python-type: str | Path
+        description: trust profile name or YAML path (default biodiversity)
+      trust_mapping:
+        type: string
+        description: identificationVerificationStatus mapping (default dwc_verification)
+      stream:
+        x-python-type: str | Path
+        description: idempotent local observation stream, appended after the batch succeeds

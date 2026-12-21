@@ -7,16 +7,16 @@ first, on the path :func:`admit` uses (``_admission``, SPEC 5.3): the safety cla
 for that direction against the run policy, the tools, the hosts the request would
 contact and the model. Checks the request alone decides run before any input is
 read; the model's checks run once it is loaded and before the connector runs. A
-refusal is a structured result (``data["admission"]``) that touched no input file,
+preflight refusal is a structured result (``data["admission"]``) that touched no input file,
 tool or host. An admitted operation that contacts hosts is then leased from the
 connector's rate-limit budgets (``runtime.lease.lease_network``, SPEC 13.1); an
-exhausted budget refuses it the same way.
+exhausted budget refuses it. A paged ingest renews the lease before each further request.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cache
@@ -287,6 +287,9 @@ class _LeasedIngestOptions(Options):
     """The hosts drawn by this gate, separate from caller-supplied parameters."""
 
     leased_hosts: tuple[str, ...] = ()
+    lease_next: Callable[[], OperationResult | None] | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 @dataclass
@@ -354,8 +357,7 @@ class _Gate:
         return self._lease_network(admission)
 
     def draw(self) -> OperationResult | None:
-        """Lease an approval-bound operation's hosts, called right before its connector
-        runs and after its approval verified; ``None`` lets it run."""
+        """Draw after a verified approval or before the next admitted page request."""
         return self._lease_network(self.admission_or_raise())
 
     def _lease_network(self, admission: AdmissionResult) -> OperationResult | None:
@@ -375,7 +377,9 @@ class _Gate:
         reasons = lease.lease_network(self.connector.id, hosts, budgets)
         if not reasons:
             if self.operation == "ingest" and self.opts is not None:
-                self.opts = _LeasedIngestOptions(self.opts.profile, self.opts.params, tuple(hosts))
+                self.opts = _LeasedIngestOptions(
+                    self.opts.profile, self.opts.params, tuple(hosts), lease_next=self.draw
+                )
             return None
         admission.outcome = Outcome.REFUSED
         admission.reasons.extend(reasons)
