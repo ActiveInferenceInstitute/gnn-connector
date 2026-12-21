@@ -8,6 +8,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Original measurements for the public connector gallery.
+[[annotations]]
+path = "docs/gallery-evidence.json"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Original Modelica example and its compiler qualification metadata.
 [[annotations]]
 path = [".github/modelica-pin.json", "examples/modelica/Tank.mo", "examples/modelica/Tank.linearization.json"]
@@ -78,6 +85,7 @@ path = [
     "docs/first_use.md",
     "docs/bandit.md",
     "docs/gallery.md",
+    "docs/gallery-index.md",
     "docs/reference-readers.md",
     "docs/decisions/0003-fidelity-projections.md",
     "docs/manuscript/00_abstract.md",
