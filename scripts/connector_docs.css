@@ -1,0 +1,113 @@
+/* SPDX-FileCopyrightText: 2026 Active Inference Institute */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:root {
+  color-scheme: light;
+  --ink: #142a3d;
+  --muted: #415f70;
+  --link: #075f69;
+  --rule: #c9d8e0;
+  --paper: #fff;
+  --tint: #f0f5f7;
+  --active: #ffedaf;
+  --focus: #a13312;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink: #f1f5f7;
+    --muted: #b9ccd6;
+    --link: #80e4d7;
+    --rule: #49616d;
+    --paper: #101d26;
+    --tint: #1d313f;
+    --active: #5a400f;
+    --focus: #ffca84;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: auto;
+  max-width: 86rem;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.05rem/1.65 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+a { color: var(--link); text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: .15em; }
+a[href^="http"]::after { content: " ↗"; }
+:focus-visible { outline: .2rem solid var(--focus); outline-offset: .2rem; }
+:target:not(main) { background: var(--active); scroll-margin-top: 1rem; }
+.skip {
+  position: absolute;
+  transform: translateY(-150%);
+  padding: .5rem;
+  background: var(--paper);
+}
+.skip:focus { transform: translateY(.5rem); }
+header { padding-top: 1.5rem; border-bottom: 1px solid var(--rule); }
+header strong { font-size: 1.4rem; letter-spacing: -.03em; }
+header span, footer, .toc { color: var(--muted); font-size: .95rem; }
+header nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin: .8rem 0; }
+header a { font-weight: 600; }
+[aria-current] { text-decoration: none; border-bottom: .2rem solid; color: var(--ink); }
+.layout { display: flex; flex-direction: row-reverse; gap: 2.5rem; padding-block: 2rem; }
+main { flex: 1; min-width: 0; }
+.toc {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  flex: 0 0 15rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  border-left: 1px solid var(--rule);
+  padding: .5rem 0 0 1.25rem;
+}
+.toc details { display: none; }
+.toc ul { list-style: none; padding: 0; margin: .7rem 0; }
+.toc li { margin-bottom: .55rem; }
+h1, h2, h3 { line-height: 1.23; letter-spacing: -.025em; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); margin-top: 0; }
+h2 { font-size: 1.55rem; border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 2rem; }
+h3 { margin-top: 1.5rem; }
+p, ul, ol { max-width: 76ch; }
+li + li { margin-top: .35rem; }
+.files { columns: 21rem 2; column-gap: 3rem; max-width: none; padding-left: 1.2rem; }
+.files li { margin: 0 0 1rem; break-inside: avoid; }
+.files code { font-size: .83em; color: var(--muted); }
+code { font: .92em/1.6 ui-monospace, "SFMono-Regular", Consolas, monospace; }
+pre { padding: 1rem; overflow: auto; border-left: .25rem solid var(--link); background: var(--tint); }
+.source { white-space: pre-wrap; }
+.table { overflow: auto; margin: 1.25rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; overflow-wrap: normal; }
+th, td {
+  padding: .65rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+th { white-space: nowrap; }
+td:has([id^="connector-"]) { min-width: 13rem; }
+td code { overflow-wrap: break-word; }
+th, tbody tr:nth-child(even) { background: var(--tint); }
+tr:has(:target) { background: var(--active); }
+img { max-width: 100%; height: auto; background: #fff; }
+footer { border-top: 1px solid var(--rule); padding: 1.25rem 0 2rem; }
+@media (max-width: 56rem) {
+  .layout { display: block; padding-block: 1rem; }
+  .toc { position: static; margin: 0 0 1rem; padding: .5rem .75rem; background: var(--tint); border: 0; }
+  .toc > ul, .toc > b { display: none; }
+  .toc details { display: block; }
+  .toc summary { cursor: pointer; font-weight: bold; }
+}
+@media print {
+  :root { --ink: #000; --link: #000; --muted: #333; --paper: #fff; --tint: #eee; }
+  header, .toc, .skip { display: none; }
+  .layout { display: block; }
+  pre { white-space: pre-wrap; }
+  .table { overflow: visible; }
+  table { overflow-wrap: anywhere; }
+  th, td, td:has([id^="connector-"]) { min-width: 0; padding: .2rem; font-size: 9pt; white-space: normal; }
+}
