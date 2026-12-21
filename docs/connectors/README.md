@@ -15,8 +15,10 @@ distinctions on the bundled models.
   underlying export losses and makes an L0 claim. Simulated output tests
   exercise parsing and annotation handling only.
 * `eventb.machine` checks XML structure and links in one Rodin project.
-  `tapaal.net` checks XML nets and reports query evaluation as unavailable.
-  A deadline query requires a completion condition.
+* `tapaal.net` checks the structure of a single XML net. Export with
+  [`evaluate_queries=true`](../first_use.md#evaluate-tapaal-deadlines)
+  to check the generated queries with the pinned continuous-time VerifyTAPN.
+  A satisfied deadline query means some run can miss the deadline.
 * `modelica.linearize` reads a linearized dump as data. Deriving dynamics
   from model source requires OpenModelica. With `structure_only=true` the
   source scan returns declarations and reports equation loss. The optional

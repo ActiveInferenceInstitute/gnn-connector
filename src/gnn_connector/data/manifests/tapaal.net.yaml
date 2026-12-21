@@ -8,10 +8,16 @@ version: 0.1.0
 status: experimental
 license: Apache-2.0
 upstream:
-  name: TAPAAL timed-arc Petri net format as unfoldTACPN's PNML parser reads it (verifydtapn 3.6.1)
-  spec_url: https://github.com/TAPAAL/unfoldTACPN
-  license: GPL-3.0 (unfoldTACPN, verifydtapn; read for the format, not vendored)
+  name: TAPAAL 4.0.4 timed-arc Petri nets and VerifyTAPN 1.3.3 (continuous time)
+  spec_url: https://www.tapaal.net/download/
+  license: GPL-2.0 (external VerifyTAPN), GPL-3.0 (unfoldTACPN format reference)
   verified: true
+  tool_requirements:
+  - name: VerifyTAPN
+    executables: [verifytapn64]
+    version_probe: [verifytapn64, --version]
+    version_pattern: VerifyTAPN ([0-9.]+)
+    min_version: 1.3.3
 gnn:
   range: '>=5.4,<7'
 patterns:
@@ -26,8 +32,8 @@ fidelity:
     level: L1
     notes: places, transitions and weighted arcs of the process net (BPMN workflow net, PNML net, or a
       model's state machine net) with age intervals and invariants from declared durations; the
-      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES). Net checks
-      cover structure only. Query evaluation is unavailable.
+      scheduler and B probabilities are dropped (LOSS-TAPAAL-PROBABILITIES). Optional query
+      results concern the emitted timed net under continuous-time semantics.
 safety_class: S0
 runtime:
   mode: in_process
@@ -43,10 +49,14 @@ outputs:
   - .q
 evidence:
 - source_hash
+- tool_version
 - loss_report
-notes: validate_target checks the XML structure. A valid net has structure_valid=true
-  and outcome unavailable because this connector does not evaluate queries. A .q file alone
-  also returns unavailable. An invalid net fails the structural check.
+notes: Export needs no tools by default. With evaluate_queries=true, set GNN_CONNECTOR_TAPAAL
+  to the pinned continuous-time verifytapn64 (data/tools/tapaal-pin.json). Checks require
+  unit-weight arcs, a completion condition and an initially busy process. A satisfied deadline
+  query means a possible miss. validate_target checks one file. A valid net has
+  structure_valid=true and outcome unavailable. A query alone is unavailable.
+  An invalid net fails.
 options:
   params:
     type: object
@@ -81,3 +91,11 @@ options:
         type: integer
         minimum: 0
         description: add a deadline clock and query in time units (requires a completion condition)
+      evaluate_queries:
+        type: boolean
+        description: run the pinned VerifyTAPN on the emitted net and each query (default false)
+      k_bound:
+        type: integer
+        minimum: 1
+        maximum: 256
+        description: maximum total tokens during verification, including the deadline clock (default 8)

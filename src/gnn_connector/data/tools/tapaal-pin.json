@@ -1,0 +1,23 @@
+{
+  "release": "TAPAAL 4.0.4",
+  "source": "https://www.tapaal.net/download/",
+  "engine": "VerifyTAPN",
+  "version": "1.3.3",
+  "semantics": "continuous time",
+  "license": "GPL-2.0",
+  "license_url": "https://github.com/TAPAAL/verifytapn/blob/main/LICENSE",
+  "platforms": {
+    "Linux-x86_64": {
+      "url": "https://download.tapaal.net/tapaal/tapaal-4.0/tapaal-4.0.4-linux64.zip",
+      "archive_sha256": "815aabb97a1f095c97c2792dc44a5697024b5076d5a26b83a91a3e914741d8f3",
+      "member": "tapaal-4.0.4-linux64/bin/verifytapn64",
+      "sha256": "393ae27335a7f239017fa80218daf9cc9af8bc6819f4977d52e91c52fa93fd50"
+    },
+    "Darwin-arm64": {
+      "url": "https://download.tapaal.net/tapaal/tapaal-4.0/tapaal-4.0.4-mac-arm64.dmg",
+      "archive_sha256": "a71009e1c54717095e0954a66032822063f4ef464ba5eb27689e7e3b25cf6058",
+      "member": "tapaal-4.0.4-mac-arm64/Tapaal.app/Contents/Resources/bin/verifytapn64",
+      "sha256": "e2f43ccf5258d41f0f446968ce0eb6a35544eb6ec5172fbe972abb5b90320215"
+    }
+  }
+}

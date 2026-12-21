@@ -15,6 +15,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Active Inference Institute"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Original delivery net and measured VerifyTAPN runs.
+[[annotations]]
+path = ["tests/corpus/tools/parcel.pnml", "tests/fixtures/tapaal/runs.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Active Inference Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Repository metadata and tests omitted from the release archives.
 [[annotations]]
 path = [".aii/readiness.json", "tests/contract/test_dec15_reader.py"]
