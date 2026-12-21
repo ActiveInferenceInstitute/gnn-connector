@@ -316,6 +316,8 @@ def pytest_sessionstart(session):
     archives = cfg.getoption("arm64_archives")
     if (
         not group
+        or cfg.rootpath != ROOT
+        or cfg.inipath != ROOT / "pyproject.toml"
         or cfg.option.collectonly
         or cfg.option.markexpr != NATIVE_MARKERS[group]
         or cfg.getoption("arm64_download") == (archives is not None)

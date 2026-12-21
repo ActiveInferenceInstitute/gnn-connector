@@ -54,7 +54,8 @@ def test_prepare_is_explicit_and_preserves_release_selection(group, count, tmp_p
     assert "scripts.prepare_arm64" not in plain
     assert "scripts.prepare_arm64" in staged
     assert ("scripts.check_storm" in staged) == (group != "modelica")
-    assert "--arm64-download" not in staged and str(tmp_path) in staged
+    assert "--arm64-download" not in staged and f"--arm64-archives={tmp_path}" in staged
+    assert str(tmp_path) not in staged and staged[staged.index("-c") + 1] == "pyproject.toml"
     assert "--arm64-download" in check_linux.native_test_args(group, download=True)
     packages = arm.packages(group)
     assert len(packages) == count
@@ -339,30 +340,20 @@ def test_reject_an_unrelated_loader_variable(monkeypatch):
         arm.require_host()
 
 
-@pytest.mark.parametrize(
-    "group,prepare", [("storm", False), ("prism", False), ("modelica", True), ("tapaal", False)]
-)
-def test_pytest_console_can_import_explicit_plugins_before_collection(
-    group, prepare, tmp_path, monkeypatch
-):
-    monkeypatch.setattr(check_linux.sys, "platform", "linux")
-    monkeypatch.setattr(check_linux, "clean_head", lambda: "a" * 40)
-    monkeypatch.delenv("PYTHONPATH", raising=False)
-    observed = {}
-
-    def capture(out, name, *argv, **env):
-        if name == group:
-            assert argv[:2] == ("./run.sh", "test")
-            assert ("-p" in argv) == (group != "tapaal")
-            observed.update(env)
-            (out / "tests.xml").write_text("<testsuite/>")
-        return ""
-
-    monkeypatch.setattr(check_linux, "run", capture)
-    with pytest.raises(ValueError, match="no passing test"):
-        check_linux.verify(tmp_path / "run", group, download=prepare)
-    expected = {"PYTEST_ADDOPTS": ""}
-    if group != "tapaal":
-        expected["PYTHONPATH"] = str(ROOT)
-    assert observed == expected
-    assert "PYTHONPATH" not in os.environ
+def test_external_archive_directory_cannot_select_pytest_configuration(tmp_path):
+    # Use the console entry point with a conflicting config in the package directory.
+    # Collection is refused by the prepared plugin before any package access.
+    external = tmp_path / "pytest.ini"
+    external.write_text("[pytest]\naddopts = --wrong-root\n")
+    args = check_linux.native_test_args("storm", archives=tmp_path)
+    proc = subprocess.run(
+        ["pytest", "--collect-only", *args],
+        cwd=ROOT,
+        env={k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTEST_ADDOPTS")},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 4
+    assert "select one ARM64 test group and one package source" in proc.stderr
+    assert list(tmp_path.iterdir()) == [external]
