@@ -16,6 +16,7 @@ normalized to UTC (SPEC 24.4).
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -44,13 +45,21 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def _attrs(element: Element) -> dict[str, str]:
-    return {
-        str(child.get("key")): str(child.get("value"))
-        for child in element
-        if _local(child.tag) in ("string", "date", "int", "float", "boolean", "id")
-        and child.get("key") is not None
-    }
+def _attrs(element: Element) -> tuple[dict[str, str], bool]:
+    """Keep the last direct scalar for each key and flag what flattening drops."""
+    fields: dict[str, str] = {}
+    discarded = False
+    for child in element:
+        key = child.get("key")
+        if key is None:
+            continue
+        if _local(child.tag) not in ("string", "date", "int", "float", "boolean", "id"):
+            discarded = True
+            continue
+        if len(child) or key in fields:
+            discarded = True
+        fields[key] = str(child.get("value"))
+    return fields, discarded
 
 
 def utc(text: str) -> str:
@@ -63,11 +72,13 @@ def utc(text: str) -> str:
 
 def parse_xes(data: bytes) -> list[tuple[str, list[dict[str, str]]]]:
     """[(case id, [event attributes...])]; raises ValueError on unsafe or malformed XML."""
-    return _parse_xes(data)[0]
+    return _parse_xes(data)
 
 
-def _parse_xes(data: bytes) -> tuple[list[tuple[str, list[dict[str, str]]]], int, int]:
-    """Return traces, the pre-filter event count and the count of traces with extra fields."""
+def _parse_xes(
+    data: bytes, loss: LossReport | None = None
+) -> list[tuple[str, list[dict[str, str]]]]:
+    """Record omissions before the flat trace and event dictionaries lose that information."""
     try:
         root = fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     except DefusedXmlException as exc:
@@ -77,29 +88,61 @@ def _parse_xes(data: bytes) -> tuple[list[tuple[str, list[dict[str, str]]]], int
     if _local(root.tag) != "log":
         raise ValueError("root element is not an XES <log>")
     traces = []
-    count = extra_traces = 0
+    count = extra_traces = unmapped = excluded = 0
     for index, trace in enumerate(t for t in root if _local(t.tag) == "trace"):
-        fields = _attrs(trace)
+        fields, discarded = _attrs(trace)
         case = fields.get("concept:name", f"trace_{index}")
-        extra_traces += bool(fields.keys() - {"concept:name"})
+        extra_traces += discarded or bool(fields.keys() - {"concept:name"})
         events = []
         for event in (e for e in trace if _local(e.tag) == "event"):
             count += 1
             if count > MAX_EVENTS:
                 raise ValueError(f"more than {MAX_EVENTS} events (GC-PRF-001)")
-            attrs = _attrs(event)
+            attrs, discarded = _attrs(event)
+            unmapped += discarded
             if attrs.get("lifecycle:transition", "complete").lower() == "complete":
                 events.append(attrs)
+            else:
+                excluded += 1
         traces.append((case, events))
-    return traces, count, extra_traces
+    if loss is not None and extra_traces:
+        loss.add(
+            LossItem(
+                "LOSS-XES-TRACE-ATTRIBUTES",
+                LossSeverity.INFO,
+                "Additional, nested or overwritten trace attributes were omitted.",
+                scope=f"{extra_traces}/{len(traces)} traces",
+            )
+        )
+    if loss is not None and unmapped:
+        loss.add(
+            LossItem(
+                "LOSS-XES-UNMAPPED",
+                LossSeverity.INFO,
+                "Structured, unsupported or overwritten event attributes were omitted "
+                "before hashing.",
+                scope=f"{unmapped}/{count} events",
+            )
+        )
+    if loss is not None and excluded:
+        loss.add(
+            LossItem(
+                "LOSS-XES-LIFECYCLE",
+                LossSeverity.INFO,
+                "Events with a non-complete lifecycle transition were excluded.",
+                scope=f"{excluded}/{count} events",
+            )
+        )
+    return traces
 
 
 class XesLogConnector(Connector):
     def ingest(self, src: Source, opts: Options | None = None) -> OperationResult:
         params = dict(opts.params) if opts else {}
+        loss = LossReport(self.id, "ingest", self.claimed_level("ingest"))
         try:
             profile = load_profile(params.get("trust_profile", "event_log"))
-            traces, total, extra_traces = _parse_xes(src.data)
+            traces = _parse_xes(src.data, loss)
         except (TrustError, OSError, ValueError) as exc:
             return OperationResult.failed("ingest", self.id, str(exc))
         model_cir: CIRGraph | None = params.get("model_cir")
@@ -122,7 +165,7 @@ class XesLogConnector(Connector):
         records: list[dict[str, Any]] = []
         summaries: list[dict[str, Any]] = []
         written = 0
-        complete = attributes = fallback = unknown = 0
+        complete = attributes = fallback = unknown = unnamed = precision = 0
         for case, events in traces:
             complete += len(events)
             filt = CategoricalFilter(model, profile.surprise_threshold_nats) if model else None
@@ -197,7 +240,10 @@ class XesLogConnector(Connector):
                     continue
                 records.append(record)
                 attributes += bool(attrs.keys() - {"concept:name", "time:timestamp"})
+                unnamed += "concept:name" not in attrs
                 fallback += not stamp
+                if stamp and re.search(r"[.,][0-9]{6}0*[1-9]", stamp):
+                    precision += 1
                 if stream is not None and stream.append(record):
                     written += 1
             if filt is not None:
@@ -207,23 +253,24 @@ class XesLogConnector(Connector):
             if not summary["conforming"]:
                 diagnostics.append(warning("GC-XES-010", f"trace {case} deviates from the model"))
         body = b"".join(canonical_json(r) + b"\n" for r in records)
-        loss = LossReport(self.id, "ingest", self.claimed_level("ingest"))
-        if extra_traces:
+        if unnamed:
+            # A missing name can match the literal label "None" through str(None).
+            loss.achieved_level = Level.L0
             loss.add(
                 LossItem(
-                    "LOSS-XES-TRACE-ATTRIBUTES",
+                    "LOSS-XES-NAME",
                     LossSeverity.INFO,
-                    "Trace attributes other than the case name were omitted.",
-                    scope=f"{extra_traces}/{len(traces)} traces",
+                    "Missing activity names were indexed as the literal label 'None'.",
+                    scope=f"{unnamed}/{len(records)} observations",
                 )
             )
-        if total > complete:
+        if precision:
             loss.add(
                 LossItem(
-                    "LOSS-XES-LIFECYCLE",
+                    "LOSS-XES-TIME-PRECISION",
                     LossSeverity.INFO,
-                    "Events with a non-complete lifecycle transition were excluded.",
-                    scope=f"{total - complete}/{total} events",
+                    "UTC normalization reduced sub-microsecond timestamp precision.",
+                    scope=f"{precision}/{len(records)} observations",
                 )
             )
         if attributes:
