@@ -395,7 +395,10 @@ class CatlabAcsetConnector(Connector):
             return OperationResult.failed("export", self.id, "; ".join(problems))
         loss = LossReport(self.id, "export", self.claimed_level("export"), items)
         name = str(params.get("name") or "model.acset.json")
-        text = json.dumps(data, indent=1, ensure_ascii=False, allow_nan=False) + "\n"
+        # Nested box attributes can arrive in a different key order after a CIR reload.
+        text = (
+            json.dumps(data, indent=1, ensure_ascii=False, allow_nan=False, sort_keys=True) + "\n"
+        )
         schema = json.dumps(acset_schema_json(), indent=1) + "\n"
         return OperationResult(
             "export",

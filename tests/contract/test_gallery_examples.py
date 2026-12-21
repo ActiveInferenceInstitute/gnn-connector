@@ -8,6 +8,7 @@ import json
 import socket
 import subprocess
 from collections import Counter
+from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile
 
 import pytest
@@ -16,7 +17,9 @@ from scripts.connector_gallery import ROOT, measure
 from scripts.gallery_examples import INPUTS
 from scripts.gallery_index import update
 
+from gnn_connector import export, import_, load_any, roundtrip
 from gnn_connector.cir.graph import CIRGraph
+from gnn_connector.core.config import DEFAULTS
 from gnn_connector.core.hashing import content_hash, sha256_bytes
 from gnn_connector.registry.manifest import MANIFEST_DIR, load_manifest
 from gnn_connector.runtime import tools
@@ -170,6 +173,80 @@ def test_each_stage_resolves_to_measured_models_and_losses(replay) -> None:
             assert loss["connector"] == name and loss["direction"] == step["operation"]
             assert [i["code"] for i in loss["items"]] == step["loss_codes"]
             assert all(side in step["artifacts"] for side in loss["sidecars"])
+
+
+@pytest.mark.parametrize("name", ["mermaid.flowchart", "catlab.acset"])
+def test_door_exports_survive_cir_reload(name: str, replay, tmp_path: Path) -> None:
+    case = replay["examples"][name]
+    ref = replay["examples"]["pomdp.cassandra"]["input"][0]
+    path = tmp_path / ref["name"]
+    path.write_bytes(_file(replay, ref))
+    original = import_("pomdp.cassandra", path, config=DEFAULTS).cir
+    assert original is not None
+    saved = tmp_path / "door.cir.json"
+    saved.write_text(json.dumps(original.to_dict(), sort_keys=True), encoding="utf-8")
+    included = replay["models"]["cir"][case["cir_graph_id"]]
+    for graph in (
+        original,
+        original.copy(),
+        load_any(saved, config=DEFAULTS),
+        CIRGraph.from_dict(json.loads(json.dumps(included, sort_keys=True))),
+    ):
+        assert graph.graph_id == case["cir_graph_id"]
+        trip = roundtrip(name, graph, config=DEFAULTS)
+        assert trip.outcome.succeeded and trip.data["pass"]
+        assert [a.ref() for a in trip.artifacts] == case["stages"][0]["artifacts"]
+        assert trip.data["stages"][-1]["cir_graph_id"] == case["stages"][-1]["cir_graph_id"]
+
+
+def test_flowchart_preserves_numbered_links_and_reports_style_loss(tmp_path: Path) -> None:
+    path = tmp_path / "styled.mmd"
+    path.write_text(
+        'flowchart LR\n  z["z[2]"] --> b["b[2]"]\n  a["a[2]"] --- z\n  b --> a\n'
+        "  linkStyle 1 stroke:#cc3300,stroke-width:3px\n",
+        encoding="utf-8",
+    )
+    loaded = import_("mermaid.flowchart", path, config=DEFAULTS)
+    assert loaded.cir is not None and loaded.loss is not None
+    assert [item.code for item in loaded.loss.items] == ["LOSS-MMD-STYLE"]
+    assert "linkStyle" in loaded.loss.items[0].detail
+    # The indexed style refers to the second link. Preserve the order even when style is lost.
+    for graph in (loaded.cir, loaded.cir.copy()):
+        result = export("mermaid.flowchart", graph, config=DEFAULTS)
+        text = result.artifact("model.mmd").data.decode()
+        assert "linkStyle" not in text
+        assert text.splitlines()[-3:] == ["  z --> b", "  a --- z", "  b --> a"]
+
+
+def test_flowchart_orders_grouped_links_before_unnumbered_links(tmp_path: Path) -> None:
+    path = tmp_path / "group.mmd"
+    path.write_text("flowchart LR\nz & a --> y & b\ny --> a\nb --> z\n", encoding="utf-8")
+    graph = import_("mermaid.flowchart", path, config=DEFAULTS).cir
+    assert graph is not None
+    # A grouped CIR connection records the source position and the ordered targets.
+    for edge in graph.edges[:4]:
+        edge.attrs.update(
+            connection=0,
+            position=["v:z", "v:a"].index(edge.source),
+            group_sources=["z", "a"],
+            group_targets=("y", "b"),
+        )
+    for edge in graph.edges[4:]:
+        edge.attrs.clear()
+        edge.attrs["directed"] = True
+    # JSON turns the ordered tuple into a list without changing the graph's identity.
+    reloaded = CIRGraph.from_dict(json.loads(json.dumps(graph.to_dict())))
+    for source in (graph, graph.copy(), reloaded):
+        result = export("mermaid.flowchart", source, config=DEFAULTS)
+        lines = result.artifact("model.mmd").data.decode().splitlines()
+        assert [line.strip() for line in lines[-6:]] == [
+            "z --> y",
+            "z --> b",
+            "a --> y",
+            "a --> b",
+            "b --> z",
+            "y --> a",
+        ]
 
 
 def test_door_dynamics_and_indicator(replay) -> None:
