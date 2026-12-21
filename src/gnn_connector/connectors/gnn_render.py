@@ -34,11 +34,11 @@ import json
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
 
 from gnn_connector.cir.graph import CIRGraph
-from gnn_connector.connectors.base import Connector, Options
-from gnn_connector.core.admission import AdmissionRequest, AdmissionResult, evaluate
+from gnn_connector.connectors.base import Options
+from gnn_connector.connectors.gnn_reader import GnnReaderConnector
+from gnn_connector.core.admission import AdmissionRequest, AdmissionResult
 from gnn_connector.core.diagnostics import warning
 from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
 from gnn_connector.core.outcomes import Outcome
@@ -81,18 +81,7 @@ def _framework(opts: Options | None) -> str:
     return str((opts.params if opts else {}).get("framework") or DEFAULT_FRAMEWORK)
 
 
-class GnnRenderConnector(Connector):
-    def tool_status(self) -> list[dict[str, Any]]:
-        interpreter = locate_interpreter()
-        return [
-            {
-                "name": "gnn",
-                "found": interpreter is not None,
-                "path": interpreter.python if interpreter else None,
-                "origin": interpreter.origin if interpreter else None,
-            }
-        ]
-
+class GnnRenderConnector(GnnReaderConnector):
     def admit(self, request: AdmissionRequest) -> AdmissionResult:
         """The generic admission, then GNN's own kind-level answer for the framework.
 
@@ -100,7 +89,7 @@ class GnnRenderConnector(Connector):
         A model GNN refuses for the framework is ``unsupported`` with GNN's reason;
         without model kinds, or on a GNN build without a capability document, the
         check is recorded as not answered and the render decides."""
-        result = evaluate(self.manifest, request, missing_tools=self.missing_tools())
+        result = super().admit(request)
         if result.outcome is not Outcome.OK:
             return result
         framework = str(request.params.get("framework") or DEFAULT_FRAMEWORK)
@@ -209,16 +198,23 @@ class GnnRenderConnector(Connector):
                 json.dumps(receipt, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
             )
         )
-        identities = {
-            Path(str(i.get("path"))).name: i.get("sha256")
-            for r in (receipt.get("file_results") or {}).values()
-            for i in ((r.get("framework_results") or {}).get(framework) or {}).get(
-                "artifact_identities"
+        # The probe reads one source and framework. A missing file can leave a
+        # proper subset of the receipt's outputs, even if every basename matches.
+        files = list((receipt.get("file_results") or {}).values())
+        frameworks = (files[0].get("framework_results") or {}) if len(files) == 1 else {}
+        verdict = frameworks.get(framework) or {}
+        outputs = verdict.get("output_files") or []
+        identities = verdict.get("artifact_identities") or []
+        actual = {
+            f"<output>/{path}": artifact.hash.removeprefix("sha256:")
+            for path, artifact in zip(
+                result.data["artifact_paths"], result.artifacts[:-1], strict=True
             )
-            or []
         }
-        result.data["receipt_matches_artifacts"] = all(
-            identities.get(a.name) == a.hash.removeprefix("sha256:") for a in result.artifacts[:-1]
+        result.data["receipt_matches_artifacts"] = (
+            len(outputs) == len(identities) == len(actual) == len(payload["artifacts"])
+            and set(outputs) == actual.keys()
+            and {item.get("path"): item.get("sha256") for item in identities} == actual
         )
         result.loss = loss
         result.timing_ms = int((time.monotonic() - started) * 1000)

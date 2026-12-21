@@ -24,7 +24,11 @@ def typecheck() -> None:
 
 
 def check() -> None:
-    from gnn_connector.core.reader_profile import qualified_calendar_reader
+    from gnn_connector.core.reader_profile import (
+        CALENDAR_PROFILE,
+        FORMAT_PROFILE,
+        calendar_profile,
+    )
     from gnn_connector.gnn_bridge.reader import gnn_identity, locate_interpreter
 
     interpreter = locate_interpreter(ROOT)
@@ -34,7 +38,13 @@ def check() -> None:
     actual = gnn_identity(reader)
     if not actual:
         raise SystemExit("Cannot identify the selected GNN interpreter")
-    if qualified_calendar_reader(actual["version"], actual.get("commit")):
+    profile = calendar_profile(actual["version"], actual.get("commit"))
+    if profile == FORMAT_PROFILE:
+        from check_gnn_formats import check_formats
+
+        check_formats()
+        return
+    if profile == CALENDAR_PROFILE:
         os.environ["GNN_CONNECTOR_GNN_PYTHON"] = reader
         subprocess.run([sys.executable, "scripts/check_calendar_reader.py"], cwd=ROOT, check=True)
         return
