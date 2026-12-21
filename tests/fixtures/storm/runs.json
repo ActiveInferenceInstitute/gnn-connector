@@ -1,0 +1,446 @@
+{
+ "archive_sha256": "6ce5ce98f19dbb67e2f2c50c2a67a2611d08bb317d414b7fd9c6ef4faec75ca6",
+ "archive_url": "https://github.com/stormchecker/homebrew-stormchecker/releases/download/stormchecker-2.0.0_1/stormchecker-2.0.0_1.arm64_golden_gate.bottle.tar.gz",
+ "executable_sha256": "118c07ffb6414f78252a93ec7d8659a47983daf7352db166d770e6e46a7fa74b",
+ "identity": {
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": "Storm 2.0.0\n"
+ },
+ "member": "stormchecker/2.0.0_1/bin/storm-2.0.0",
+ "platform": "Darwin-arm64",
+ "runs": [
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty",
+    "pref_flag",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 1,\n                \"labels\": [\n                    \"attempt_direct__flip_set\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 0,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 5,\n                \"labels\": [\n                    \"attempt_direct__flip_set\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 1,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 9,\n                \"labels\": [\n                    \"attempt_direct__flip_set\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 2,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 12,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 1,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 16,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 2,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 20,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 0,\n            \"toggle\": 1\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:785dc9eaf02a53f5ecb63d88e7c0df5bafedbef94c14e2507fb386ecce765d44"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_flag\": Pmax=? [F (toggle = 1)] ...\nExporting scheduler ... Result (for initial states): 1. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty",
+    "pref_obs",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 0,\n                \"labels\": [\n                    \"start\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_model\": 0,\n            \"start\": 0,\n            \"state\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 2,\n                \"labels\": [\n                    \"attempt_retry\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_model\": 0,\n            \"start\": 1,\n            \"state\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 3,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_model\": 0,\n            \"start\": 1,\n            \"state\": 2\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 5,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_model\": 0,\n            \"start\": 1,\n            \"state\": 1\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:f597f181f68fe989331a784ac48cc9e74bb97e0aa7a493eea748db985b1c3c54"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_obs\": Pmax=? [F ((start = 1) & (state = 1))] ...\nExporting scheduler ... Result (for initial states): 0.375. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty",
+    "pref_signal",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 2,\n                \"labels\": [\n                    \"attempt_retry__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 0,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 4,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 1,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 8,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 2,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 12,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 1,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 16,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 2,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 22,\n                \"labels\": [\n                    \"attempt_retry__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"_loc_m_toggle\": 0,\n            \"stage\": 0,\n            \"toggle\": 1\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:785dc9eaf02a53f5ecb63d88e7c0df5bafedbef94c14e2507fb386ecce765d44"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_signal\": Pmax=? [F (stage = 1)] ...\nExporting scheduler ... Result (for initial states): 0.75. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty",
+    "pref_signal",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 1,\n                \"labels\": [\n                    \"attempt_retry\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"stage\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 2,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"stage\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 4,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"_loc_m_stage\": 0,\n            \"stage\": 2\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:8f4a91c0d628e2760182725a8103b70d20b75e110bc6b5d8dc1d335f48621819"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_signal\": Pmax=? [F (stage = 1)] ...\nExporting scheduler ... Result (for initial states): 0.75. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:785dc9eaf02a53f5ecb63d88e7c0df5bafedbef94c14e2507fb386ecce765d44"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_signal\": Pmax=? [F (stage = 1)] ...\nResult (for initial states): 0.75. Exact solution.\nModel checking property \"pref_flag\": Pmax=? [F (toggle = 1)] ...\nResult (for initial states): 1. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:8f4a91c0d628e2760182725a8103b70d20b75e110bc6b5d8dc1d335f48621819"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_signal\": Pmax=? [F (stage = 1)] ...\nResult (for initial states): 0.75. Exact solution.\nModel checking property \"pref_signal_bounded\": Pmax=? [true Usteps<=2 (stage = 1)] ...\nResult (for initial states): 0.625. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:a4d4dedad2e9aabdd31276072a2d1de8065691d820133f714e8a9ee32a6983d5"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_signal\": Pmax=? [F (stage = 1)] ...\nResult (for initial states): 0.75. Exact solution.\nModel checking property \"pref_signal_bounded\": Pmax=? [true Usteps<=2 (stage = 1)] ...\nResult (for initial states): 0.5625. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--jani",
+    "{input0}",
+    "--janiproperty"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.jani",
+     "sha256": "sha256:f597f181f68fe989331a784ac48cc9e74bb97e0aa7a493eea748db985b1c3c54"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"pref_obs\": Pmax=? [F ((start = 1) & (state = 1))] ...\nResult (for initial states): 0.375. Exact solution.\nModel checking property \"pref_obs_bounded\": Pmax=? [true Usteps<=3 ((start = 1) & (state = 1))] ...\nResult (for initial states): 0.3125. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 0,\n                \"labels\": [\n                    \"start\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"start\": 0,\n            \"state\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 2,\n                \"labels\": [\n                    \"attempt_retry\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"start\": 1,\n            \"state\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 3,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"start\": 1,\n            \"state\": 2\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 5,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"start\": 1,\n            \"state\": 1\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:76fd2e310f674573f255fd7373c7e20b1861ff3266bc014cd9b81e8d00d68583"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:36926c51faea2a456437f51f464221f3e7fcce083cb47f60ad40c2c51f49805c"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_obs\"] ...\nExporting scheduler ... Result (for initial states): 0.375. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 1,\n                \"labels\": [\n                    \"attempt_retry\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 2,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 4,\n                \"labels\": [\n                    \"attempt_direct\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 2\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:b6e2fae2a718abf422cef5a0449d51086570bf163ab0707aaebd84fbdd30d1de"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:f03d77669e845431474500ca2d83dc30f2c7e6611bb8e600435c63bf51394654"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_signal\"] ...\nExporting scheduler ... Result (for initial states): 0.75. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 1,\n                \"labels\": [\n                    \"attempt_direct__flip_set\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 0,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 5,\n                \"labels\": [\n                    \"attempt_direct__flip_set\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 1,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 9,\n                \"labels\": [\n                    \"attempt_direct__flip_set\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 2,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 12,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 1,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 16,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 2,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 20,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 0,\n            \"toggle\": 1\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:e39891ab83777de176a8d9ab3126736ad4cc283d169014dcc46532c50598ed15"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:60751b77ad9560b332e134117c69825255ef9e2fccb33658d131bc4c3d4982b8"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_flag\"] ...\nExporting scheduler ... Result (for initial states): 1. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}",
+    "--buildfull",
+    "--buildstateval",
+    "--buildchoicelab",
+    "--exportscheduler",
+    "{output0}"
+   ],
+   "exit_code": 0,
+   "files": {
+    "scheduler.json": "[\n    {\n        \"c\": [\n            {\n                \"index\": 2,\n                \"labels\": [\n                    \"attempt_retry__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 0,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 4,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 1,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 8,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 2,\n            \"toggle\": 0\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 12,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 1,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 16,\n                \"labels\": [\n                    \"attempt_direct__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 2,\n            \"toggle\": 1\n        }\n    },\n    {\n        \"c\": [\n            {\n                \"index\": 22,\n                \"labels\": [\n                    \"attempt_retry__flip_hold\"\n                ],\n                \"prob\": 1.0\n            }\n        ],\n        \"s\": {\n            \"stage\": 0,\n            \"toggle\": 1\n        }\n    }\n]"
+   },
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:e39891ab83777de176a8d9ab3126736ad4cc283d169014dcc46532c50598ed15"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:f03d77669e845431474500ca2d83dc30f2c7e6611bb8e600435c63bf51394654"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_signal\"] ...\nExporting scheduler ... Result (for initial states): 0.75. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}"
+   ],
+   "exit_code": 1,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:06be0c61a59b343790f2d85c94757c1062497924c6ef843401c7931a46b83949"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:583c18e33ed2752c6eb2468b4124214d9814c8cadcee510fea9788e58d3669ac"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "ERROR"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:76fd2e310f674573f255fd7373c7e20b1861ff3266bc014cd9b81e8d00d68583"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:3add6444389da90676c9ada135b7ad0cc63b7adce8c28e60c30ee63f164d6bca"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_obs\"] ...\nResult (for initial states): 0.375. Exact solution.\nModel checking property \"2\": Pmax=? [true U<=3 \"pref_obs\"] ...\nResult (for initial states): 0.3125. Exact solution.\nModel checking property \"3\": R{\"preference\"}max=? [C<=3] ...\nResult (for initial states): 0.25. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:b6e2fae2a718abf422cef5a0449d51086570bf163ab0707aaebd84fbdd30d1de"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:583c18e33ed2752c6eb2468b4124214d9814c8cadcee510fea9788e58d3669ac"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_signal\"] ...\nResult (for initial states): 0.75. Exact solution.\nModel checking property \"2\": Pmax=? [true U<=2 \"pref_signal\"] ...\nResult (for initial states): 0.625. Exact solution.\nModel checking property \"3\": R{\"preference\"}max=? [C<=2] ...\nResult (for initial states): 0.5. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:ca05f7d5c2f13a88b578b4cd90fd1806f8d5bcbd5fcdb7d0c571d471f9c60156"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:f48beab1210c002ddb39d7edc6287bddd9700d088f4c9e7d1b11e18944324621"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": P=? [F \"pref_signal\"] ...\nResult (for initial states): 0.75. Exact solution.\nModel checking property \"2\": P=? [true U<=2 \"pref_signal\"] ...\nResult (for initial states): 0.5625. Exact solution.\nModel checking property \"3\": R{\"preference\"}=? [C<=2] ...\nResult (for initial states): 0.375. Exact solution.\n"
+  },
+  {
+   "argv": [
+    "{tool}",
+    "--prism",
+    "{input0}",
+    "--prop",
+    "{input1}"
+   ],
+   "exit_code": 0,
+   "files": {},
+   "inputs": [
+    {
+     "name": "model.prism",
+     "sha256": "sha256:e39891ab83777de176a8d9ab3126736ad4cc283d169014dcc46532c50598ed15"
+    },
+    {
+     "name": "model.props",
+     "sha256": "sha256:c1f9f0a876a7bccc1a528728dbf4bdd23160b9a6844b5e601aeb17dc4c3ef0ab"
+    }
+   ],
+   "stderr": "",
+   "stdin": null,
+   "stdout": "Model checking property \"1\": Pmax=? [F \"pref_signal\"] ...\nResult (for initial states): 0.75. Exact solution.\nModel checking property \"2\": Pmax=? [F \"pref_flag\"] ...\nResult (for initial states): 1. Exact solution.\n"
+  }
+ ],
+ "schema": "gnn-connector/tool-runs/v1",
+ "tool": "storm",
+ "tool_license": "GPL-3.0-only",
+ "version": "2.0.0"
+}
