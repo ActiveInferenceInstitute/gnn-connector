@@ -18,7 +18,13 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.mark.parametrize(
     "native,expected",
     [
-        ("modelica", {"test_live_tank_linearization"}),
+        (
+            "modelica",
+            {
+                "test_live_tank_linearization",
+                "test_live_offset_models_have_identical_linearizations",
+            },
+        ),
         ("tapaal", {"test_live_verification_matches_replay"}),
         (
             "storm",
