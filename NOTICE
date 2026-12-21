@@ -54,6 +54,19 @@ project fixtures. One was formatted by Graphviz 2.43.0.
 
 Paths beginning with data/ are relative to the installed gnn_connector package.
 
+File origins and example records
+
+See data/provenance.toml for individual schema and catalog files, their
+companion notices, and the sources of Connector's structural subsets and
+calibration tables. In a source checkout the index is at
+src/gnn_connector/data/provenance.toml.
+
+The index distinguishes Institute examples from Graphviz formatting,
+OpenModelica measurements, captured VerifyTAPN output and reader results.
+The Git and Python source archives include these examples and records.
+The wheel includes the index and package data. The external programs
+are distributed separately by their providers.
+
 Embedded PDF fonts
 
 The PDF embeds subsets of DejaVu Serif and DejaVu Sans Mono 2.37. These fonts
