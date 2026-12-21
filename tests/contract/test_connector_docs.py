@@ -14,6 +14,15 @@ from scripts import connector_docs as docs
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_guide_reports_only_the_coverage_declared_by_the_gallery():
+    gallery = (ROOT / "docs/gallery-index.md").read_text(encoding="utf-8")
+    entries = [line for line in gallery.splitlines() if line.startswith("| [`")]
+    unknown = sum(row.split("|")[-2].strip().startswith("Unmeasured") for row in entries)
+    guide = " ".join((ROOT / "docs/README.md").read_text(encoding="utf-8").split())
+    assert f"links {len(entries) - unknown} of {len(entries)} entries to cases or controls" in guide
+    assert f"marks {unknown} unmeasured" in guide
+
+
 def test_documentation_inputs_cover_the_public_views():
     sources = docs.Sources(ROOT)
     assert {
@@ -147,6 +156,8 @@ def test_build_an_offline_reader_twice(tmp_path):
     assert b'aria-current="page"' in pages["gallery-index.html"]
     assert b"LOSS-DOT-ATTRIBUTES" in pages["gallery.html"]
     assert b"Unmeasured" in pages["gallery-index.html"] and b"&lt;L1" in pages["gallery-index.html"]
+    assert b'id="local-examples"' in pages["gallery-index.html"]
+    assert b"files/examples/gallery/inputs.yaml.html" in pages["gallery-index.html"]
     assert b'id="native-round-trip-1"' in pages["gallery.html"]
     assert b"{{" not in pages["manuscript/02_results.html"]
     assert b"LOSS-DOT-ATTRIBUTES" in pages["manuscript/02_results.html"]

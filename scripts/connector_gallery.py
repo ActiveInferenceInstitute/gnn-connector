@@ -25,8 +25,10 @@ from gnn_connector.gnn_bridge.reader import ENV_VAR, gnn_identity, locate_interp
 from gnn_connector.runtime.tools import check_name
 
 if TYPE_CHECKING or __package__:
+    from .gallery_examples import measure_examples
     from .gallery_index import BANDIT, retained_records, update
 else:
+    from gallery_examples import measure_examples
     from gallery_index import BANDIT, retained_records, update
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -453,6 +455,7 @@ def measure(*, gnn: bool = False, include_models: bool = False) -> dict[str, Any
         _targets(report, models, graphs)
         report["parcel"] = _parcel(models)
         _controls(report, models, graphs["graphml.graph"])
+        report.update(measure_examples(ROOT, models, graphs["bpmn.process"]))
     return report
 
 
