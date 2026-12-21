@@ -55,7 +55,9 @@ evidence:
 - loss_report
 notes: Export and validation use a local Storm executable (GNN_CONNECTOR_STORM or PATH).
   PRISM POMDP export also needs storm-pomdp (GNN_CONNECTOR_STORM_POMDP or PATH).
-  JANI POMDP export is unsupported. Parser tests use simulated output. They do not run Storm.
+  JANI POMDP export and checks without properties are unsupported. The optional live
+  controls check probabilities, rewards, scheduler mappings and belief bounds with Storm 2.0.0.
+  A failed scheduler check leaves the property values and a diagnostic, without that strategy.
 options:
   params:
     type: object

@@ -1827,9 +1827,8 @@ LEAN = register(
     )
 )
 
-# Storm has no binary release for Linux (only source, Docker images and Homebrew), so
-# its pins name a version but no download: a storm found on PATH (or through
-# GNN_CONNECTOR_STORM) is used, and its identity says whether it is the pinned one.
+# Storm is a separately installed executable. Record its probed version without
+# treating a version string as a pinned binary.
 STORM_FLAGS = ("--prism", "--jani", "--prop", "--janiproperty", "--version")
 STORM = register(
     ToolSpec(
@@ -1840,7 +1839,14 @@ STORM = register(
         env_var="GNN_CONNECTOR_STORM",
         version_pattern=r"Storm(?:-pomdp)? (?P<version>[0-9][0-9.]*)",
         pin_keys=("version",),
-        flags=(*STORM_FLAGS, "--exact", "--exportscheduler", "--buildstateval", "--buildchoicelab"),
+        flags=(
+            *STORM_FLAGS,
+            "--exact",
+            "--exportscheduler",
+            "--buildstateval",
+            "--buildchoicelab",
+            "--buildfull",
+        ),
         profile=LeaseProfile(cpu_seconds=300, memory_mb=4096, wall_seconds=300),
         license="GPL-3.0-only",
     )
@@ -1854,7 +1860,7 @@ STORM_POMDP = register(
         executable="storm-pomdp",
         env_var="GNN_CONNECTOR_STORM_POMDP",
         marker="storm",
-        version_pattern=r"Storm(?:-pomdp)? (?P<version>[0-9][0-9.]*)",
+        version_pattern=r"Storm-(?:POMDP|pomdp) (?P<version>[0-9][0-9.]*)",
         pin_keys=("version",),
         flags=(*STORM_FLAGS, "--belief-exploration"),
         profile=LeaseProfile(cpu_seconds=300, memory_mb=4096, wall_seconds=300),
