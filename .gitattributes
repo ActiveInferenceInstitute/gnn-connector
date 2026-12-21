@@ -114,6 +114,10 @@
 /tests/contract/test_tapaal.py -export-ignore
 /tests/corpus/tools/parcel.pnml -export-ignore
 /tests/fixtures -export-ignore
+/tests/fixtures/storm -export-ignore
+/tests/fixtures/storm/runs.json -export-ignore
+/tests/fixtures/storm_pomdp -export-ignore
+/tests/fixtures/storm_pomdp/runs.json -export-ignore
 /tests/fixtures/tapaal -export-ignore
 /tests/fixtures/tapaal/runs.json -export-ignore
 /tests/contract/test_local_inputs.py -export-ignore
@@ -125,6 +129,7 @@
 /scripts/check_gnn_formats.py -export-ignore
 /scripts/check_gnn_render.py -export-ignore
 /scripts/check_modelica.py -export-ignore
+/scripts/check_storm.py -export-ignore
 /scripts/check_eventb.py -export-ignore
 /scripts/rodin -export-ignore
 /scripts/rodin/RodinCheck.java -export-ignore
