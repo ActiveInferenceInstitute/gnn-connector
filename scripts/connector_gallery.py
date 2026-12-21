@@ -25,10 +25,12 @@ from gnn_connector.gnn_bridge.reader import ENV_VAR, gnn_identity, locate_interp
 from gnn_connector.runtime.tools import check_name
 
 if TYPE_CHECKING or __package__:
+    from . import gallery_optional
     from .gallery_artifacts import write_artifacts
     from .gallery_examples import measure_examples
     from .gallery_index import BANDIT, retained_records, update
 else:
+    import gallery_optional
     from gallery_artifacts import write_artifacts
     from gallery_examples import measure_examples
     from gallery_index import BANDIT, retained_records, update
@@ -463,8 +465,14 @@ def measure(*, gnn: bool = False, include_models: bool = False) -> dict[str, Any
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument(
         "--gnn", action="store_true", help="include pinned JANI, format and Stan export checks"
+    )
+    selection.add_argument(
+        "--optional",
+        choices=[*gallery_optional.SCRIPTS, "all"],
+        help="run only the selected example with a separately provisioned Python tool",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -485,9 +493,24 @@ def main() -> None:
     args = parser.parse_args()
     if args.write and not args.gnn:
         parser.error("--write requires --gnn to refresh the pinned reader evidence")
-    if args.artifacts and args.gnn:
-        parser.error("--artifacts is offline and cannot be combined with --gnn")
+    if args.artifacts and (args.gnn or args.optional):
+        parser.error("--artifacts is for the native gallery only")
     try:
+        if args.optional:
+            report = {"connector_version": __version__}
+            models = Models(report, args.include_models)
+            cases = gallery_optional.measure(args.optional, models)
+            if args.check:
+                retained = gallery_optional.read_record(ROOT)
+                expected = (
+                    retained if args.optional == "all" else {args.optional: retained[args.optional]}
+                )
+                if content_hash(cases) != content_hash(expected):
+                    raise ValueError("Optional measurements differ from the retained record")
+                print(f"Verified optional gallery measurements for {', '.join(cases)}.")
+            else:
+                print(json.dumps({**report, "cases": cases}, indent=2, sort_keys=True))
+            return
         report = measure(gnn=args.gnn, include_models=args.include_models or bool(args.artifacts))
         if args.artifacts:
             models = report.pop("models")

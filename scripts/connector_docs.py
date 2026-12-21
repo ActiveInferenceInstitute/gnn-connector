@@ -40,6 +40,7 @@ NAV = {
 CHECKOUT_ONLY = {"AGENTS.md#qualify-a-change-locally", "skills/README.md"}
 RECORD_LABELS = {
     REPORT: "Connector gallery and stage losses",
+    "tests/fixtures/gallery/optional.json": "Coin model, posterior and simulation steps",
     "docs/manuscript/evidence.json": "Native round trips and resource refusal",
     "docs/manuscript/reference-readers.json": "Independent SysML and Cypher checks",
     "examples/modelica/Tank.linearization.json": "Tank linearization with OpenModelica",

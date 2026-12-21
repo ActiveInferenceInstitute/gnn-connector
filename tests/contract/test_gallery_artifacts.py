@@ -191,6 +191,12 @@ def test_export_offline_twice(monkeypatch, tmp_path, capsys):
         gallery.ROOT / "docs/gallery-evidence.json"
     )
     assert manifest["reader_only"] == ["gnn.format", "gnn.render", "jani.model"]
+    assert manifest["optional_only"] == [
+        "arviz.posterior",
+        "gymnasium.env",
+        "pettingzoo.env",
+        "spm.mdp",
+    ]
     assert "gbif.occ" in manifest["unmeasured"]
     assert "examples/pomdp.cassandra" in manifest["cases"]
     assert "roundtrips/jani.model" not in manifest["cases"]
