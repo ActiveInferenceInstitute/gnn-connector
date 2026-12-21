@@ -4,8 +4,11 @@
 
 import json
 import os
+import re
 import subprocess
 import tomllib
+from copy import deepcopy
+from html import escape
 from pathlib import Path
 
 import pytest
@@ -27,6 +30,7 @@ def test_documentation_inputs_cover_the_public_views():
     sources = docs.Sources(ROOT)
     assert {
         "docs/README.md",
+        "docs/schema-guide.md",
         "docs/first_use.md",
         "docs/api.md",
         "docs/gallery.md",
@@ -48,6 +52,69 @@ def test_documentation_inputs_cover_the_public_views():
     assert sources.manifests and len(sources.manifests) == len(
         list((ROOT / "src/gnn_connector/data/manifests").glob("*.yaml"))
     )
+
+
+def test_schema_guide_tracks_the_definitions_and_checks():
+    sources = docs.Sources(ROOT)
+    assert b"](schema-guide.md)" in sources.read("docs/README.md")
+    guide = sources.read("docs/schema-guide.md").decode()
+    rows = re.findall(r"^\| \[`([^`]+)`\]\(\.\./(spec/[^)]+)\) \| (.+) \|$", guide, re.M)
+    assert sorted(path for _, path, _ in rows) == sorted(sources.schemas)
+    for label, path, detail in rows:
+        assert label == Path(path).name.removesuffix(".schema.json")
+        assert "](../src/gnn_connector/" in detail, label
+    links = re.findall(r"\]\(([^)]+)\)", guide)
+    assert {
+        "api.md#capability_catalog",
+        "api.md#roundtrip",
+        "api.md#validate_target",
+        "decisions/0003-fidelity-projections.md#decision",
+        "gallery-index.md#control-cases",
+        "gallery-evidence.json",
+        "manuscript/evidence.json",
+        "manuscript/reference-readers.json",
+        "reference-readers.md#what-the-external-engines-establish",
+    } <= set(links)
+    for link in links:
+        target, _ = docs.resolve("docs/schema-guide.md", link)
+        sources.read(target)
+    for symbol, module in re.findall(r"\[`([\w.]+)`\]\(\.\./(src/[^)]+\.py)\)", guide):
+        owner, _, name = symbol.rpartition(".")
+        source = sources.read(module).decode()
+        if owner:
+            assert f"class {owner}" in source, (module, symbol)
+        assert f"def {name}(" in source, (module, symbol)
+
+
+def test_explicit_output_schema_checks():
+    """Check actual outputs and copies missing a required field, independently of emission."""
+    from gnn_connector.core.schemas import SCHEMA_NAMES, schema_errors, validator
+    from gnn_connector.interfaces import api
+
+    for name in SCHEMA_NAMES:
+        assert validator(name).schema == json.loads(
+            (ROOT / f"spec/{name}.schema.json").read_bytes()
+        )
+
+    catalog = api.capability_catalog()
+    assert not schema_errors("capability-catalog", catalog)
+    incomplete = deepcopy(catalog)
+    del incomplete["connectors"][0]["manifest"]["id"]
+    errors = schema_errors("capability-catalog", incomplete)
+    assert any(message.startswith("connectors/0/manifest:") for message in errors)
+
+    for connector, file in (
+        ("dot.graph", "graphviz_appendix_e.dot"),
+        ("graphml.graph", "networkx_style_lab.graphml"),
+    ):
+        result = api.roundtrip(connector, ROOT / "tests/corpus/tools" / file)
+        assert result.data["pass"] and result.data["level_achieved"] == "L1"
+        stages = result.data["stages"]
+        assert [stage["operation"] for stage in stages] == ["import", "export", "import"]
+        for stage in stages:
+            loss = stage["loss"]
+            assert not schema_errors("loss-report", loss)
+            assert schema_errors("loss-report", {k: v for k, v in loss.items() if k != "items"})
 
 
 def test_schema_index_rejects_an_omitted_view(monkeypatch):
@@ -190,8 +257,23 @@ def test_build_an_offline_reader_twice(tmp_path):
         assert docs.guide_page(name) in pages
     for name in sources.records:
         assert name.encode() in pages["records.html"]
+    guide = pages["schema-guide.html"]
+    assert b'href="schema-guide.html"' in pages["index.html"]
+    assert b'href="../schema-guide.html"' in pages["spec/index.html"]
+    assert b'href="schema-guide.html#replay-the-checks"' in pages["records.html"]
+    for name in re.findall(r'href="files/(src/[^"]+\.py)\.html"', guide.decode()):
+        original = (ROOT / name).read_bytes()
+        assert pages[f"raw/{name}"] == original
+        assert escape(original.decode()).encode() in pages[f"files/{name}.html"]
     for name in sources.schemas:
         assert name.encode() in pages["spec/index.html"]
+        key = f"schema-{Path(name).name}"
+        assert f'id="{key}"'.encode() in guide
+        assert f'href="files/{name}.html"'.encode() in guide
+        assert f'href="../../schema-guide.html#{key}"'.encode() in pages[f"files/{name}.html"]
+    incomplete = guide.replace(b'id="schema-cir.schema.json"', b"")
+    with pytest.raises(ValueError, match=r"schema-cir\.schema\.json"):
+        docs.check_links(pages | {"schema-guide.html": incomplete})
     inventory = "src/gnn_connector/data/provenance.toml"
     origins = tomllib.loads(pages[f"raw/{inventory}"].decode())
     for name in origins["records"]:

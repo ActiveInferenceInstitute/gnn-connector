@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = "src/gnn_connector/data/manifests"
 GALLERY = "docs/gallery-index.md"
 CATALOG = "docs/connectors/README.md"
+SCHEMA_GUIDE = "docs/schema-guide.md"
 REPORT = "docs/gallery-evidence.json"
 PROVENANCE = "src/gnn_connector/data/provenance.toml"
 NAV = {
@@ -70,8 +71,24 @@ class Sources:
         self.allowed.update(self.manifests | self.schemas)
         self.allowed.update(
             {
+                "src/gnn_connector/cir/annotations.py",
+                "src/gnn_connector/connectors/gnn_render_receipt.py",
+                "src/gnn_connector/connectors/jsonld/connector.py",
+                "src/gnn_connector/connectors/jspsych.py",
+                "src/gnn_connector/connectors/observation.py",
+                "src/gnn_connector/connectors/rdf/turtle.py",
+                "src/gnn_connector/core/loss.py",
+                "src/gnn_connector/data/tools/rdf_tool.py",
+                "src/gnn_connector/gnn_bridge/reader.py",
                 "src/gnn_connector/interfaces/api.py",
+                "src/gnn_connector/mapping/engine.py",
+                "src/gnn_connector/prov/attestation.py",
+                "src/gnn_connector/registry/catalog.py",
+                "src/gnn_connector/registry/manifest.py",
+                "src/gnn_connector/registry/roadmap.py",
                 "src/gnn_connector/runtime/lease.py",
+                "src/gnn_connector/safety/approvals.py",
+                "src/gnn_connector/trust/tiers.py",
                 "src/gnn_connector/data/tools/tapaal-pin.json",
                 PROVENANCE,
             }
@@ -298,6 +315,8 @@ class Reader:
             dest = f"files/{target}.html"
             if source in (CATALOG, GALLERY) and target in self.sources.manifests:
                 token.attrSet("id", f"connector-{Path(target).stem}")
+            if source == SCHEMA_GUIDE and target in self.sources.schemas:
+                token.attrSet("id", f"schema-{Path(target).name}")
         token.attrSet(attr, relative(self.pages[source], dest) + suffix)
 
     def guide(self, name: str, markdown) -> None:
@@ -371,6 +390,9 @@ class Reader:
                 anchor(page, self.pages[source] + "#connector-" + Path(name).stem, label)
                 for source, label in ((CATALOG, "Catalog entry"), (GALLERY, "Gallery entry"))
             )
+        elif name in self.sources.schemas:
+            target = self.pages[SCHEMA_GUIDE] + "#schema-" + Path(name).name
+            links = anchor(page, target, "Where Connector uses this definition")
         elif name in self.sources.origins:
             origin = anchor(page, f"files/{PROVENANCE}.html", "File origins")
             links = f"<p>{escape(self.sources.origins[name])} {origin}</p>"
@@ -390,7 +412,7 @@ class Reader:
         self.index(
             "spec/index.html",
             "Schemas and shapes",
-            "These files define the structures shipped with Connector. "
+            'See <a href="../schema-guide.html">where each definition is used</a>. '
             'The <a href="../decisions/0003-fidelity-projections.html">fidelity decision</a> '
             "explains which model properties a round trip compares.",
             self.sources.schemas,
@@ -398,8 +420,9 @@ class Reader:
         self.index(
             "records.html",
             "Recorded measurements",
-            'Read the <a href="gallery-index.html">gallery</a> for the inputs, tools and limits '
-            "of each result. The builder checks the recorded file hashes. It runs no conversions "
+            'Inspect the <a href="gallery-index.html">gallery</a> or '
+            '<a href="schema-guide.html#replay-the-checks">replay the checks</a>. '
+            "The builder checks the recorded file hashes. It runs no conversions "
             "or external readers.",
             self.sources.records,
         )
