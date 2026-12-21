@@ -37,8 +37,67 @@ gnn-connector import dot.graph sample.dot --cir out/model.cir.json --loss out/lo
 gnn-connector roundtrip dot.graph sample.dot
 ```
 
-Every CLI command emits one JSON object on stdout and uses GNN exit codes:
+Conversion commands emit one JSON object on stdout and use GNN exit codes
 `0` (`ok`), `1` (`failed` / `refused`), `2` (`ok_with_warnings` / `unsupported` / `unavailable`).
+Read `outcome` before using any returned artifacts.
+
+## Replay the Connector gallery
+
+From a source checkout after `./run.sh setup`, run the native cases or add the
+[pinned reader](../.github/GNN.md) after `./run.sh gnn-env` and `./run.sh gnn`.
+
+```sh
+./run.sh gallery
+./run.sh gallery --gnn
+```
+
+Both commands print JSON. Each entry under `roundtrips` gives the fixture,
+input digest, comparison level and differences. Its `stages` list shows
+loss codes and the hashes of files produced at each step. The CLI and MCP
+round-trip summaries omit that list. In Python use `roundtrip(...).data["stages"]`.
+
+* DOT and GraphML both reach L1. DOT drops attributes on import. GraphML
+  reports no stage losses for this fixture.
+* The order process in BPMN loses guard details and serializes parallel work.
+  The SysML vehicle loses executable behavior and constraints. Both preserve
+  their L1 projections.
+* With `--gnn`, the bandit reaches L2 in JANI. Under `targets`, the exact
+  comparison checks 13 rows across seven states. Inspect the export and
+  import losses separately, including observations and properties.
+
+The other `targets` are one-way exports. The vehicle becomes an Event-B
+project with `M1` refining `M0`. The BPMN case assigns `Timer_restock` an
+interval of 1 to 3 time units and a deadline of 48 to the process. A valid
+TAPAAL net has `structure_valid: true` and `outcome: unavailable` because
+the connector does not evaluate the queries. These checks establish neither
+an Event-B proof nor a deadline result.
+
+To inspect the files, give `--out` a directory or select the ZIP by name or
+unique extension. This export returns `ok_with_warnings` (exit 2). The
+archive check returns `ok` (exit 0).
+
+```sh
+gnn-connector export eventb.machine examples/sysml/vehicle.sysml --model-from sysml.v2.text --out out/vehicle.zip
+gnn-connector validate-target eventb.machine out/vehicle.zip
+```
+
+The CLI writes the remaining artifacts beside the selected file. Use
+`M0.bum` or `M1.bum` to select a specific machine. An unmatched extension
+keeps the primary output, and sidecars require an exact name. MCP import
+and export return UTF-8 data in `artifacts_text` and other bytes in
+`artifacts_base64`, keyed by artifact name. Decode the latter before
+comparing with the SHA-256 digest in `artifacts`.
+
+For the optional OPC UA check, use a separate Python environment with
+`asyncua==2.1.0`. Set `GNN_CONNECTOR_OPCUA` to its Python executable for
+this test only. The fixture runs a client and a test server on loopback,
+reads two Boolean samples and checks their source timestamps.
+
+```sh
+uv venv --python 3.14 .tools/opcua
+uv pip install --python .tools/opcua/bin/python asyncua==2.1.0
+GNN_CONNECTOR_OPCUA="$PWD/.tools/opcua/bin/python" ./run.sh test -m opcua
+```
 
 ## Using the GNN CLI
 

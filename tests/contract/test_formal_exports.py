@@ -220,6 +220,33 @@ def test_eventb_vehicle_refinement(rodin):
     assert validate_target("eventb.machine", mislabeled).outcome is Outcome.FAILED
 
 
+@pytest.mark.gnn
+def test_bandit_gallery_measures_transitions_and_loss_separately(bandit):
+    from scripts.connector_gallery import measure
+
+    gallery = measure(gnn=True)
+    assert (
+        gallery["reader"]["commit"]
+        == json.loads((ROOT / ".github/gnn-pin.json").read_text())["commit"]
+    )
+    case = gallery["roundtrips"]["jani.model"]
+    assert case["level"] == "L2" and case["pass"] and case["differences"] == []
+    emitted, imported = case["stages"]
+    assert emitted["operation"] == "export" and "LOSS-JANI-OBSERVATION" in emitted["loss_codes"]
+    assert imported["operation"] == "import" and imported["loss_codes"] == [
+        "LOSS-JANI-NOT-IMPORTED"
+    ]
+    check = gallery["targets"]["jani.model"]
+    assert check["input"] == emitted["artifacts"]
+    assert check["comparison"] == {
+        "equal": True,
+        "exact": True,
+        "mismatches": [],
+        "rows": 13,
+        "states": 7,
+    }
+
+
 @pytest.mark.parametrize(
     "members",
     [

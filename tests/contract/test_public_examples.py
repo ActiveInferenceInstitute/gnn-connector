@@ -46,6 +46,72 @@ def test_graphml_preserves_structure_without_loss() -> None:
     assert all(not stage["loss"]["items"] for stage in result.data["stages"])
 
 
+def test_native_gallery_agrees_with_cli_and_mcp_summaries(monkeypatch, capsys):
+    from scripts.connector_gallery import measure
+
+    from gnn_connector.interfaces.cli import main
+    from gnn_connector.interfaces.mcp_server import gc_roundtrip
+
+    monkeypatch.setenv("GNN_CONNECTOR_GNN_PYTHON", "none")
+    report = measure()
+    assert measure() == report
+    assert "reader" not in report and str(ROOT) not in json.dumps(report)
+    assert set(report["roundtrips"]) == {
+        "dot.graph",
+        "graphml.graph",
+        "sysml.v2.text",
+        "bpmn.process",
+    }
+    for connector, case in report["roundtrips"].items():
+        path = ROOT / case["fixture"]
+        assert case["input"][0]["hash"] == "sha256:" + sha256(path.read_bytes()).hexdigest()
+        assert [s["operation"] for s in case["stages"]] == ["import", "export", "import"]
+        assert main(["roundtrip", connector, str(path)]) == 0
+        for summary in (json.loads(capsys.readouterr().out), gc_roundtrip(connector, str(path))):
+            data = summary["data"]
+            assert "stages" not in data
+            assert summary["outcome"] == case["outcome"] == "ok"
+            assert data["pass"] and case["pass"]
+            assert data["level_achieved"] == case["level"] == "L1"
+            assert data["differences"] == case["differences"] == []
+    process = report["roundtrips"]["bpmn.process"]["stages"]
+    assert "LOSS-BPMN-GUARD-NOT-IN-GNN" in process[0]["loss_codes"]
+    assert "LOSS-BPMN-PARALLEL-SERIALIZED" in process[0]["loss_codes"]
+    assert process[1]["loss_codes"] == ["LOSS-LAYOUT"]
+    vehicle = report["roundtrips"]["sysml.v2.text"]["stages"]
+    assert {"LOSS-SC-EXECUTABLE", "LOSS-SYSML-CONSTRAINT"} <= set(vehicle[0]["loss_codes"])
+    assert "LOSS-PROBABILITIES-DROPPED" in vehicle[1]["loss_codes"]
+    for target in report["targets"].values():
+        assert target["input"][0] in target["artifacts"]
+    assert report["targets"]["eventb.machine"]["outcome"] == "ok"
+    timed = report["targets"]["tapaal.net"]
+    assert timed["outcome"] == "unavailable" and timed["structure_valid"]
+    assert timed["structure"]["timed_arcs"] == 2
+    with pytest.raises(ValueError, match="pinned reader"):
+        measure(gnn=True)
+
+
+def test_dot_controls_compare_directed_edges_separately_from_style(tmp_path, capsys):
+    from gnn_connector.interfaces.cli import main
+    from gnn_connector.interfaces.mcp_server import gc_roundtrip
+
+    path = tmp_path / "sample.dot"
+    for style in ("", "sensor [color=red]; "):
+        path.write_text(f"digraph {{ {style}sensor -> estimate; }}\n")
+        graph = import_("dot.graph", path).cir
+        assert set(graph.nodes) == {"v:sensor", "v:estimate"}
+        assert [(e.source, e.target) for e in graph.edges] == [("v:sensor", "v:estimate")]
+        result = roundtrip("dot.graph", path)
+        assert result.data["pass"] and result.data["level_achieved"] == "L1"
+        items = result.data["stages"][0]["loss"]["items"]
+        assert [i["code"] for i in items] == (["LOSS-DOT-ATTRIBUTES"] if style else [])
+    path.write_text("digraph { sensor -> }\n")
+    assert main(["roundtrip", "dot.graph", str(path)]) == 1
+    for report in (json.loads(capsys.readouterr().out), gc_roundtrip("dot.graph", str(path))):
+        assert report["outcome"] == "failed" and not report["artifacts"]
+        assert report["diagnostics"][0]["code"] == "GC-DOT-001"
+
+
 def test_bpmn_to_dot() -> None:
     model = import_("bpmn.process", ROOT / "examples/bpmn/order_to_cash.bpmn")
     assert model.outcome.succeeded and model.cir is not None
