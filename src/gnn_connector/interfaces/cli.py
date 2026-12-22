@@ -37,6 +37,13 @@ def _emit(payload: dict[str, Any], outcome: Outcome) -> int:
     return exit_code(outcome)
 
 
+def _artifact_filename(name: str) -> str:
+    """Return a plain filename, refusing one that could leave the output directory."""
+    if not name or name in {".", ".."} or "/" in name or "\\" in name:
+        raise ValueError(f"unsafe artifact name {name!r}: expected a plain filename")
+    return name
+
+
 def _write(result: OperationResult, out: str | None) -> None:
     """Select a named or unambiguous output file, preserving the other artifacts beside it."""
     if not out or not result.artifacts:
@@ -45,7 +52,7 @@ def _write(result: OperationResult, out: str | None) -> None:
     if out.endswith("/") or target.is_dir() or not target.suffix:
         target.mkdir(parents=True, exist_ok=True)
         for artifact in result.artifacts:
-            (target / artifact.name).write_bytes(artifact.data)
+            (target / _artifact_filename(artifact.name)).write_bytes(artifact.data)
     else:
         primary = next((a for a in result.artifacts if a.name == target.name), None)
         if primary is None:
@@ -65,7 +72,7 @@ def _write(result: OperationResult, out: str | None) -> None:
         target.write_bytes(primary.data)
         for extra in result.artifacts:
             if extra is not primary:
-                (target.parent / extra.name).write_bytes(extra.data)
+                (target.parent / _artifact_filename(extra.name)).write_bytes(extra.data)
 
 
 def _save(path: str, data: bytes | str) -> None:
