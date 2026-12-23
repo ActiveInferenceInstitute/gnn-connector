@@ -161,7 +161,14 @@ def _spawn(
     chunks: dict[str, bytes] = {}
 
     def drain(name: str, stream: Any) -> None:
-        chunks[name] = stream.read()
+        # Keep draining so a verbose child never blocks on a full pipe, but retain
+        # only one byte past the cap: ``truncated`` is decided from that byte.
+        kept = bytearray()
+        limit = limits.output_bytes + 1
+        while chunk := stream.read1(65536):
+            if len(kept) < limit:
+                kept.extend(chunk[: limit - len(kept)])
+        chunks[name] = bytes(kept)
 
     readers = [
         threading.Thread(target=drain, args=(n, s), daemon=True)
