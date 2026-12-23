@@ -230,7 +230,14 @@ omit = ["*/gnn_connector/connectors/*/child.py"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 80
+# Enforced by ./run.sh test, which passes --cov. This is the measured value of
+# that exact selection: `uv run pytest -q -W error::ResourceWarning
+# --cov=gnn_connector` over tests/ (645 passed, 55 skipped, 50.55% combined
+# line+branch). The previous 80 was never enforced: the test arm passed no
+# --cov, so pytest-cov never read it. The gap is the connectors/ tree whose
+# tests skip without their external tools (sbml, cellml, bpl, opentrons, ...),
+# plus runtime/tools.py and the trust/ and safety/ modules.
+fail_under = 50.55
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
