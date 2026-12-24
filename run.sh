@@ -38,7 +38,9 @@ case "$command" in
     ;;
   types) run_uv mypy ;;
   manifests) run_uv pytest -q tests/contract/test_public_examples.py -k manifest ;;
-  test) run_uv pytest -q -W error::ResourceWarning "$@" ;;
+  # --cov makes the [tool.coverage.report] fail_under floor in pyproject.toml
+  # actually apply to this selection; without it the floor was never read.
+  test) run_uv pytest -q -W error::ResourceWarning --cov=gnn_connector --cov-report=term-missing "$@" ;;
   api-docs) run_uv python scripts/api_reference.py "$@" ;;
   gallery) run_uv python scripts/connector_gallery.py "$@" ;;
   modelica) run_uv python scripts/check_modelica.py "$@" ;;
