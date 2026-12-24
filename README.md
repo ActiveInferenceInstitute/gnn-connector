@@ -39,7 +39,7 @@ To work with GNN input, use a [separate reader environment](.github/GNN.md). For
 
 ## Reproduce the measurements
 
-With [uv](https://docs.astral.sh/uv/) 0.13.6 or later in the 0.13 series, run these commands from the repository root.
+With [uv](https://docs.astral.sh/uv/) 0.13.15 (the exact release the gate tests), run these commands from the repository root.
 
 ```sh
 ./run.sh setup
