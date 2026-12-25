@@ -3,6 +3,9 @@
 CALENDAR_VERSION = "2026.12.12"
 CALENDAR_COMMIT = "52872d0d083730a2497264a4e739cd2d80c783ee"
 ACCEPTED_CALENDAR_COMMIT = "2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5"
+# The v2026.12.12 tag since the history rewrite of 24 December 2026, with the same
+# tree as ACCEPTED_CALENDAR_COMMIT.
+REWRITTEN_CALENDAR_COMMIT = "20989d4af4b57e8afcce95bf1106c8ccf980c253"
 DEC15_CALENDAR_COMMIT = "65363ceda82a1ee5e048e307bef96078de625829"
 SENSING_CALENDAR_COMMIT = "7a50479c0f899f95022b224432092f01a789c354"
 MATRIX_CALENDAR_COMMIT = "736e74491ccecaa41101e4b117582be36122f09c"
@@ -22,10 +25,11 @@ def is_calendar_version(version: str) -> bool:
 
 
 def qualified_calendar_reader(version: str, commit: str | None) -> bool:
-    """The five revisions with six retained calendar export receipts each."""
+    """The five trees with six retained calendar export receipts each."""
     return version == CALENDAR_VERSION and commit in (
         CALENDAR_COMMIT,
         ACCEPTED_CALENDAR_COMMIT,
+        REWRITTEN_CALENDAR_COMMIT,
         DEC15_CALENDAR_COMMIT,
         SENSING_CALENDAR_COMMIT,
         MATRIX_CALENDAR_COMMIT,

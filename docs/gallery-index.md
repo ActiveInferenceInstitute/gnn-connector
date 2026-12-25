@@ -14,7 +14,7 @@ After `./run.sh setup` in a checkout, use `./run.sh gallery --check` for native 
 
 With the package installed, run the [replay script](../scripts/connector_gallery.py) and [index generator](../scripts/gallery_index.py) from the extracted source distribution with `python scripts/connector_gallery.py --check`. In a wheel installation, `gnn-connector describe ID` shows the installed declaration.
 
-The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:86ebdcfeb3012ac414fb87c9cd5e5097797fb5ef7d809ec49484e360f50298f7`.
+The [JSON report](gallery-evidence.json) records input hashes, connector intermediate representation (CIR) identifiers, stage losses and artifact hashes. `retained_records` identifies the separate measurements by path and hash. The report's digest is `sha256:f7f391806cdefcccd73af20bad0acc9df48f71198f4d09b51d69c45567d0fb85`.
 
 Run `./run.sh gallery --include-models` to inspect the actual models. Add `--gnn` to include JANI, the format comparisons and Stan files.
 
@@ -327,7 +327,7 @@ These checks live in the source checkout. They do not run in the gallery.
 
 ## Pinned reader
 
-GNN `6.0.0` at `574a43ed25670d52e1e6c0a8418ab25cb2f47041` read the original bandit. The JANI check compared 13 transition rows across 7 states exactly. The comparison excludes properties and does not establish policy or behavioral equivalence.
+GNN `6.0.0` at `fe5f9cc0d717e71e3855e0029843da4cc98ef3d4` read the original bandit. The JANI check compared 13 transition rows across 7 states exactly. The comparison excludes properties and does not establish policy or behavioral equivalence.
 
 ### `jani.model`
 
