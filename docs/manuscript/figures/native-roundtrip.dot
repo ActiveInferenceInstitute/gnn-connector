@@ -1,5 +1,5 @@
 digraph NativeRoundtrip {
-  graph [rankdir=TB, bgcolor="white", pad="0.15", nodesep="0.3", ranksep="0.42", dpi=160];
+  graph [rankdir=TB, bgcolor="white", pad="0.15", nodesep="0.3", ranksep="0.42", dpi=300];
   node [shape=box, style="rounded,filled", color="#363636", fontname="DejaVu Sans", fontsize=12, margin="0.15,0.1", fillcolor="#f6f6f6"];
   edge [color="#363636", fontcolor="#151515", fontname="DejaVu Sans", fontsize=11];
   native [label="Native document"];

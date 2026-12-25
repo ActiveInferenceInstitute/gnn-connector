@@ -2,14 +2,14 @@
 
 Both fixtures passed their declared structural comparison. The stage receipts identify where the two conversions differ.
 
+For the GraphML fixture, the authored variables and connections supported the connector's declared structural comparison. The evidence records the input and exported graph by digest so a reader can repeat the comparison even though the exported serialization has its own identity.
+
+For DOT, the first import recorded `{{DOT_FIRST_CODES}}` for layout and style attributes including the bounding box, positions, and dimensions. The export and reimport still agreed with the structural projection of the graph *after* that first import. Inspecting only the difference list would hide the point at which the original diagram's appearance was lost. The final import also recorded a rank-direction attribute on the exported graph. These are distinct observations about different input bytes.
+
 | Input | Level | Differences | Initial loss |
 |:--|:--|--:|:--|
 | GraphML | {{GRAPHML_LEVEL}} | {{GRAPHML_DIFFERENCES}} | None recorded |
 | DOT | {{DOT_LEVEL}} | {{DOT_DIFFERENCES}} | Layout and style |
-
-For the GraphML fixture, the authored variables and connections supported the connector's declared structural comparison. The evidence records the input and exported graph by digest so a reader can repeat the comparison even though the exported serialization has its own identity.
-
-For DOT, the first import recorded `{{DOT_FIRST_CODES}}` for layout and style attributes including the bounding box, positions, and dimensions. The export and reimport still agreed with the structural projection of the graph *after* that first import. Inspecting only the difference list would hide the point at which the original diagram's appearance was lost. The final import also recorded a rank-direction attribute on the exported graph. These are distinct observations about different input bytes.
 
 The constrained DOT export estimated {{NODE_ESTIMATE}} nodes against the limit of {{NODE_LIMIT}}, returned `refused`, and produced {{REFUSED_ARTIFACTS}} artifacts. A refused request has no translated model on which to assess fidelity. The receipt retains the estimate and reason, allowing a downstream caller to distinguish a policy decision from a conversion error.
 
