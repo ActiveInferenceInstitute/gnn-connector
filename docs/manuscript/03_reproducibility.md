@@ -16,4 +16,4 @@ The source, both fixtures, the evidence receipts and the scripts that regenerate
 
 ## Authorship and AI assistance
 
-Daniel Ari Friedman is the named author. AI tools, including Claude, assisted with numerical checks, literature search, figures and writing. This is a preprint. The computational checks do not constitute independent peer review.
+Daniel Ari Friedman is the named author. AI tools assisted with numerical checks, literature search, figures and writing. This is a preprint. The computational checks do not constitute independent peer review.

@@ -19,13 +19,13 @@ The six calendar-profile exports also have a separately reproducible record for 
 
 ## Render the paper
 
-The [GNN paper builder](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/151ef401b0a5a78d962651bcfda5c0b860127789/scripts) sends the complete manuscript and ordered opening pages to [docxology/template](https://github.com/docxology/template/tree/c8f4a979978f103d7ab4631b6fc8a38dee36a34f). Use clean checkouts at these revisions. The connector package itself has no rendering dependency. The build uses `uv`, Pandoc with `pandoc-crossref`, `rsvg-convert`, and the template’s LaTeX toolchain and fonts.
+The [GNN paper builder](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/2a464a6c794cbd923497dcdfbdb3263a9961ea11/scripts) sends the complete manuscript and ordered opening pages to [docxology/template](https://github.com/docxology/template/tree/c8f4a979978f103d7ab4631b6fc8a38dee36a34f). Use clean checkouts at these revisions. The connector package itself has no rendering dependency. The build uses `uv`, Pandoc with `pandoc-crossref`, `rsvg-convert`, and the template’s LaTeX toolchain and fonts.
 
 Set `GNN_CORE` and `TEMPLATE_ROOT` to absolute checkout paths. From the connector root, run the following commands.
 
 ```sh
 export TEMPLATE_ROOT
-test "$(git -C "$GNN_CORE" rev-parse HEAD)" = 151ef401b0a5a78d962651bcfda5c0b860127789
+test "$(git -C "$GNN_CORE" rev-parse HEAD)" = 2a464a6c794cbd923497dcdfbdb3263a9961ea11
 test "$(git -C "$TEMPLATE_ROOT" rev-parse HEAD)" = c8f4a979978f103d7ab4631b6fc8a38dee36a34f
 uv sync --project "$TEMPLATE_ROOT" --locked --no-default-groups
 ./run.sh paper-evidence
