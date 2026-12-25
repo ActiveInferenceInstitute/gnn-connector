@@ -2835,7 +2835,7 @@
     "loss_report": "sha256:d40dde0626a804a08362297c9b60f027d684d5585e6a29d2deae84b026a060dd"
   },
   "reader": {
-    "commit": "574a43ed25670d52e1e6c0a8418ab25cb2f47041",
+    "commit": "fe5f9cc0d717e71e3855e0029843da4cc98ef3d4",
     "version": "6.0.0"
   },
   "reader_cases": {
