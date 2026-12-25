@@ -39,6 +39,7 @@ credentials, and containers run with
 from __future__ import annotations
 
 import base64
+import contextlib
 import fnmatch
 import functools
 import hashlib
@@ -47,6 +48,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -58,7 +60,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from gnn_connector.core.hashing import canonical_json, file_hash, sha256_bytes
 from gnn_connector.core.outcomes import Outcome
@@ -930,13 +932,134 @@ def _log(message: str) -> None:
     print(f"tool-env: {message}", file=sys.stderr)
 
 
-def _uv(args: Sequence[str], root: Path) -> None:
+BUILD_TIMEOUT_ENV = "GNN_CONNECTOR_BUILD_TIMEOUT"
+DEFAULT_BUILD_TIMEOUT = 600.0
+MAX_BUILD_DIAGNOSTIC = 400
+
+
+def resolve_build_timeout(timeout: float | None = None) -> float:
+    """Resolve an explicit, pin-step, or environment-configured build timeout."""
+    if timeout is None:
+        raw = os.environ.get(BUILD_TIMEOUT_ENV)
+        if raw is None or not raw.strip():
+            return DEFAULT_BUILD_TIMEOUT
+        try:
+            timeout = float(raw)
+        except ValueError as exc:
+            raise BuildError(f"{BUILD_TIMEOUT_ENV} must be a positive number") from exc
     try:
-        subprocess.run(["uv", *args], check=True, cwd=root, stdout=subprocess.DEVNULL)
-    except FileNotFoundError:
-        raise BuildError("uv is not on PATH") from None
-    except subprocess.CalledProcessError as exc:
-        raise BuildError(f"uv {' '.join(args[:2])} failed (exit {exc.returncode})") from exc
+        value = float(timeout)
+    except (TypeError, ValueError) as exc:
+        raise BuildError("build step timeout must be a positive number") from exc
+    if value <= 0:
+        raise BuildError("build step timeout must be a positive number")
+    return value
+
+
+def _terminate(process: subprocess.Popen[bytes]) -> None:
+    """Terminate a subprocess and its process group, then reap it."""
+    if process.poll() is not None:
+        return
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGTERM)
+        else:
+            process.terminate()
+    except (ProcessLookupError, OSError):
+        pass
+    try:
+        process.wait(timeout=2)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, OSError):
+        pass
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=2)
+
+
+def _bounded_diagnostic(file: BinaryIO, limit: int = MAX_BUILD_DIAGNOSTIC) -> str:
+    file.seek(0)
+    data: bytes = file.read(limit)
+    return data.decode("utf-8", errors="replace").strip()
+
+
+def _run(
+    argv: Sequence[str],
+    cwd: Path,
+    log: Path | None = None,
+    timeout: float | None = None,
+    capture: bool = False,
+) -> bytes:
+    duration = resolve_build_timeout(timeout)
+    with tempfile.TemporaryFile() as error_file:
+        output_target: Any
+        out_handle: Any = None
+        try:
+            if log is not None:
+                log.parent.mkdir(parents=True, exist_ok=True)
+                out_handle = log.open("ab")
+                output_target = out_handle
+            else:
+                output_target = subprocess.PIPE if capture else subprocess.DEVNULL
+            try:
+                process = subprocess.Popen(
+                    list(argv),
+                    cwd=cwd,
+                    stdin=subprocess.DEVNULL,
+                    stdout=output_target,
+                    stderr=out_handle if out_handle is not None else error_file,
+                    start_new_session=os.name == "posix",
+                )
+            except FileNotFoundError:
+                raise BuildError(f"{argv[0]} is not on PATH") from None
+            except OSError as exc:
+                raise BuildError(f"{argv[0]} could not start: {exc}") from exc
+            try:
+                stdout, _ = process.communicate(timeout=duration)
+            except subprocess.TimeoutExpired as exc:
+                _terminate(process)
+                with contextlib.suppress(subprocess.TimeoutExpired, ValueError, OSError):
+                    process.communicate(timeout=2)
+                diagnostic = "" if log is not None else _bounded_diagnostic(error_file)
+                where = f"; see {log}" if log is not None and log.exists() else ""
+                label = " ".join(str(a) for a in argv[:3])
+                message = f"{label} timed out after {duration:g}s (timeout){where}"
+                if diagnostic:
+                    message = f"{message}: {diagnostic}"
+                raise BuildError(message) from exc
+            diagnostic = "" if log is not None else _bounded_diagnostic(error_file)
+            if process.returncode:
+                where = f"; see {log}" if log is not None else ""
+                label = " ".join(str(a) for a in argv[:3])
+                message = f"{label} failed (exit {process.returncode}){where}"
+                if diagnostic:
+                    message = f"{message}: {diagnostic}"
+                raise BuildError(message)
+            return stdout or b""
+        finally:
+            if out_handle is not None:
+                out_handle.close()
+
+
+def _uv(args: Sequence[str], root: Path, timeout: float | None = None) -> None:
+    try:
+        _run(["uv", *args], root, timeout=timeout)
+    except BuildError as exc:
+        message = str(exc)
+        if message.endswith("is not on PATH") and "uv" in message.split():
+            raise BuildError("uv is not on PATH") from None
+        if message.startswith("uv "):
+            prefix = f"uv {' '.join(str(a) for a in args[:2])}"
+            if not message.startswith(prefix):
+                message = f"{prefix} {message}"
+            raise BuildError(message) from exc
+        raise BuildError(f"uv {' '.join(str(a) for a in args[:2])}: {message}") from exc
 
 
 def requirements(pin: Mapping[str, Any]) -> str:
@@ -1123,7 +1246,7 @@ def _inside(base: Path, relative: str) -> Path:
     return path
 
 
-def git_checkout(url: str, commit: str, dest: Path) -> None:
+def git_checkout(url: str, commit: str, dest: Path, timeout: float | None = None) -> None:
     """Fetch exactly ``commit`` of ``url`` (https or file) into ``dest`` and verify it."""
     scheme = urllib.parse.urlparse(url).scheme
     if scheme not in ("https", "file"):
@@ -1136,26 +1259,10 @@ def git_checkout(url: str, commit: str, dest: Path) -> None:
         ["fetch", "-q", "--depth", "1", url, commit],
         ["checkout", "-q", "FETCH_HEAD"],
     ):
-        _run(["git", *args], dest)
-    head = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=dest, capture_output=True, text=True, check=False
-    ).stdout.strip()
+        _run(["git", *args], dest, timeout=timeout)
+    head = _run(["git", "rev-parse", "HEAD"], dest, timeout=timeout, capture=True).decode().strip()
     if head != commit:
         raise BuildError(f"{url}: checked out {head or 'nothing'}, pinned {commit}")
-
-
-def _run(argv: Sequence[str], cwd: Path, log: Path | None = None) -> None:
-    try:
-        if log is None:
-            subprocess.run(list(argv), cwd=cwd, check=True, capture_output=True)
-        else:
-            with log.open("ab") as out:
-                subprocess.run(list(argv), cwd=cwd, check=True, stdout=out, stderr=out)
-    except FileNotFoundError:
-        raise BuildError(f"{argv[0]} is not on PATH") from None
-    except subprocess.CalledProcessError as exc:
-        where = f"; see {log}" if log is not None else ""
-        raise BuildError(f"{' '.join(argv[:3])} failed (exit {exc.returncode}){where}") from exc
 
 
 def _selected(name: str, strip: str, members: Sequence[str]) -> str | None:
@@ -1277,7 +1384,12 @@ def _build_source(spec: ToolSpec, pin: Mapping[str, Any], root: Path, target: Pa
     for step in pin["build"]:
         argv = [str(a) for a in step["run"]]
         _log(f"running {' '.join(argv)} in {step.get('cwd', '.')}")
-        _run(argv, _inside(work, str(step.get("cwd", "."))), log)
+        _run(
+            argv,
+            _inside(work, str(step.get("cwd", "."))),
+            log,
+            timeout=step.get("timeout"),
+        )
     built = _inside(work, str(pin["artifact"]))
     if not built.is_file():
         raise BuildError(f"the recipe did not produce {pin['artifact']}")
@@ -1315,7 +1427,7 @@ def _build_container(spec: ToolSpec, pin: Mapping[str, Any], target: Path) -> No
             f"{spec.name} runs in a container image, but neither docker nor podman is on PATH"
         )
     image = f"{pin.get('image')}@{pin.get('digest')}"  # pragma: no cover - no container runtime
-    subprocess.run([runtime, "pull", image], check=True)  # pragma: no cover
+    _run([runtime, "pull", image], target.parent, timeout=pin.get("timeout"))  # pragma: no cover
     target.parent.mkdir(parents=True, exist_ok=True)  # pragma: no cover
     target.write_text(json.dumps({"image": image}) + "\n")  # pragma: no cover
 
