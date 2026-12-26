@@ -31,6 +31,11 @@ from gnn_connector.core.hashing import pretty_json
 from gnn_connector.core.loss import LossItem, LossReport, Sidecar
 from gnn_connector.core.outcomes import Outcome, exit_code
 from gnn_connector.core.results import Artifact, OperationResult
+from gnn_connector.core.sources import (
+    DEFAULT_MAX_BYTES,
+    max_bytes_from_config,
+    read_bounded_bytes,
+)
 from gnn_connector.interfaces import api
 from gnn_connector.registry.options import OptionsSpec
 
@@ -84,9 +89,20 @@ def _save(path: str, data: bytes | str) -> None:
     target.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
 
 
-def _load_json_object(path: str, what: str) -> dict[str, Any]:
+def _json_max_bytes(max_bytes: int | None) -> int:
+    if max_bytes is not None:
+        return max_bytes
     try:
-        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        return max_bytes_from_config(load_config())
+    except (OSError, ValueError):
+        return DEFAULT_MAX_BYTES
+
+
+def _load_json_object(path: str, what: str, *, max_bytes: int | None = None) -> dict[str, Any]:
+    cap = _json_max_bytes(max_bytes)
+    try:
+        text = read_bounded_bytes(path, max_bytes=cap).decode("utf-8")
+        document = json.loads(text)
     except (OSError, ValueError) as exc:
         raise ValueError(f"{what} {path}: {exc}") from exc
     if not isinstance(document, dict):
@@ -94,8 +110,8 @@ def _load_json_object(path: str, what: str) -> dict[str, Any]:
     return document
 
 
-def _load_keys(path: str) -> dict[str, bytes]:
-    document = _load_json_object(path, "approval keys file")
+def _load_keys(path: str, *, max_bytes: int | None = None) -> dict[str, bytes]:
+    document = _load_json_object(path, "approval keys file", max_bytes=max_bytes)
     keys: dict[str, bytes] = {}
     for key_id, value in document.items():
         if not isinstance(key_id, str) or not isinstance(value, str):
@@ -163,17 +179,20 @@ class ParamError(ValueError):
     """A ``--param`` the CLI cannot turn into a value (reported as GC-API-023)."""
 
 
-def _param_value(key: str, raw: str, spec: OptionsSpec | None) -> Any:
+def _param_value(
+    key: str, raw: str, spec: OptionsSpec | None, *, max_bytes: int = DEFAULT_MAX_BYTES
+) -> Any:
     python_type = spec.python_type(key) if spec else None
     declared = (spec.property(key) or {}).get("type") if spec else None
     if raw.startswith("@"):
         path = Path(raw[1:])
         try:
+            data = read_bounded_bytes(path, max_bytes=max_bytes)
             if python_type and "bytes" in python_type:
-                return path.read_bytes()
-            text = path.read_text("utf-8")
-        except OSError as exc:
-            raise ParamError(f"--param {key}=@{path}: cannot read: {exc.strerror or exc}") from exc
+                return data
+            text = data.decode("utf-8")
+        except (OSError, ValueError) as exc:
+            raise ParamError(f"--param {key}=@{path}: cannot read: {exc}") from exc
         try:
             if path.suffix in (".yaml", ".yml"):
                 return yaml.safe_load(text)
@@ -190,7 +209,12 @@ def _param_value(key: str, raw: str, spec: OptionsSpec | None) -> Any:
     return value
 
 
-def _params(values: list[str] | None, spec: OptionsSpec | None = None) -> dict[str, Any]:
+def _params(
+    values: list[str] | None,
+    spec: OptionsSpec | None = None,
+    *,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+) -> dict[str, Any]:
     """``KEY=JSON``, ``KEY=text`` or ``KEY=@FILE`` (bytes for binary params such as
     ``sidecar``, YAML for .yaml/.yml, JSON otherwise). The connector's declared
     options (``gnn-connector describe ID``) decide how a value is read."""
@@ -202,12 +226,14 @@ def _params(values: list[str] | None, spec: OptionsSpec | None = None) -> dict[s
         key = key.strip()
         if key in out:
             raise ParamError(f"--param {key} given twice")
-        out[key] = _param_value(key, raw, spec)
+        out[key] = _param_value(key, raw, spec, max_bytes=max_bytes)
     return out
 
 
-def _connector_params(connector_id: str, values: list[str] | None) -> dict[str, Any]:
-    return _params(values, api.get(connector_id).manifest.options)
+def _connector_params(
+    connector_id: str, values: list[str] | None, *, max_bytes: int = DEFAULT_MAX_BYTES
+) -> dict[str, Any]:
+    return _params(values, api.get(connector_id).manifest.options, max_bytes=max_bytes)
 
 
 PARAM_HELP = (
@@ -406,9 +432,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    config = load_config(args.config_dir)
-    handler = globals()[f"cmd_{args.command.replace('-', '_')}"]
     try:
+        config = load_config(args.config_dir)
+        handler = globals()[f"cmd_{args.command.replace('-', '_')}"]
         code: int = handler(args, config)
     except ParamError as exc:
         return _emit(
@@ -453,7 +479,9 @@ def cmd_admit(args: argparse.Namespace, config: dict[str, Any]) -> int:
         args.id,
         args.direction,
         model=_model(args.model, args),
-        params=_connector_params(args.id, args.param) if args.param else None,
+        params=_connector_params(args.id, args.param, max_bytes=max_bytes_from_config(config))
+        if args.param
+        else None,
         backend=args.backend,
         target_compliance=args.target_compliance,
         artifact_compliance=args.artifact_compliance,
@@ -468,7 +496,7 @@ def cmd_import(args: argparse.Namespace, config: dict[str, Any]) -> int:
         args.src,
         emit_gnn=bool(args.emit_gnn),
         profile=args.profile,
-        params=_connector_params(args.id, args.param),
+        params=_connector_params(args.id, args.param, max_bytes=max_bytes_from_config(config)),
         config=config,
     )
     if args.emit_gnn:
@@ -497,7 +525,7 @@ def cmd_export(args: argparse.Namespace, config: dict[str, Any]) -> int:
         args.id,
         _model(args.model, args),
         profile=args.profile,
-        params=_connector_params(args.id, args.param),
+        params=_connector_params(args.id, args.param, max_bytes=max_bytes_from_config(config)),
         config=config,
     )
     _write(result, args.out)
@@ -511,7 +539,7 @@ def cmd_roundtrip(args: argparse.Namespace, config: dict[str, Any]) -> int:
         args.id,
         args.src_or_model,
         profile=args.profile,
-        params=_connector_params(args.id, args.param),
+        params=_connector_params(args.id, args.param, max_bytes=max_bytes_from_config(config)),
         config=config,
     )
     payload = result.to_dict()
@@ -520,9 +548,11 @@ def cmd_roundtrip(args: argparse.Namespace, config: dict[str, Any]) -> int:
 
 
 def cmd_ingest(args: argparse.Namespace, config: dict[str, Any]) -> int:
-    params: dict[str, Any] = _connector_params(args.id, args.param)
+    max_bytes = max_bytes_from_config(config)
+    params: dict[str, Any] = _connector_params(args.id, args.param, max_bytes=max_bytes)
     if args.map:
-        params["observation_map"] = yaml.safe_load(Path(args.map).read_text(encoding="utf-8"))
+        map_text = read_bounded_bytes(Path(args.map), max_bytes=max_bytes).decode("utf-8")
+        params["observation_map"] = yaml.safe_load(map_text)
     if args.trust_policy:
         params["trust_profile"] = args.trust_policy
     if args.append_to:
@@ -543,13 +573,18 @@ def cmd_ingest(args: argparse.Namespace, config: dict[str, Any]) -> int:
 
 
 def cmd_diff(args: argparse.Namespace, config: dict[str, Any]) -> int:
-    report = api.diff(args.a, args.b)
+    report = api.diff(args.a, args.b, config=config)
+    if report.get("outcome") == "failed":
+        return _emit(report, Outcome.FAILED)
     return _emit(report, Outcome.OK if report["equal"] else Outcome.OK_WITH_WARNINGS)
 
 
 def cmd_lower(args: argparse.Namespace, config: dict[str, Any]) -> int:
     result = api.lower(
-        args.id, Path(args.plan), params=_connector_params(args.id, args.param), config=config
+        args.id,
+        Path(args.plan),
+        params=_connector_params(args.id, args.param, max_bytes=max_bytes_from_config(config)),
+        config=config,
     )
     return _emit(result.to_dict(), result.outcome)
 
@@ -560,8 +595,9 @@ def cmd_validate_target(args: argparse.Namespace, config: dict[str, Any]) -> int
 
 
 def cmd_dispatch(args: argparse.Namespace, config: dict[str, Any]) -> int:
-    approval = _load_json_object(args.approval, "approval file")
-    keys = _load_keys(args.keys)
+    max_bytes = max_bytes_from_config(config)
+    approval = _load_json_object(args.approval, "approval file", max_bytes=max_bytes)
+    keys = _load_keys(args.keys, max_bytes=max_bytes)
     result = api.dispatch(
         args.id, args.artifact, approval, keys=keys, target=args.target, config=config
     )
@@ -571,7 +607,7 @@ def cmd_dispatch(args: argparse.Namespace, config: dict[str, Any]) -> int:
 def cmd_attest(args: argparse.Namespace, config: dict[str, Any]) -> int:
     from gnn_connector.prov.export import prov_document
 
-    data = _load_json_object(args.result, "result file")
+    data = _load_json_object(args.result, "result file", max_bytes=max_bytes_from_config(config))
     result = OperationResult(
         str(data["operation"]),
         str(data["connector"]),
@@ -668,10 +704,6 @@ def cmd_roadmap(args: argparse.Namespace, config: dict[str, Any]) -> int:
     return _emit(report, outcome)
 
 
-if __name__ == "__main__":  # pragma: no cover
-    sys.exit(main())
-
-
 def cmd_new(args: argparse.Namespace, config: dict[str, Any]) -> int:
     from gnn_connector.interfaces.scaffold import scaffold
 
@@ -690,3 +722,7 @@ def cmd_new(args: argparse.Namespace, config: dict[str, Any]) -> int:
         },
         Outcome.OK,
     )
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

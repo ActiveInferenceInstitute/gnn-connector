@@ -18,7 +18,7 @@ references:
         orcid: "https://orcid.org/0000-0001-6232-9096"
         affiliation: Active Inference Institute
     year: 2026
-    doi: "10.5281/zenodo.25644622"
+    doi: "10.5281/zenodo.25662377"
     notes: Preprint that describes this software.
   - type: software
     title: "Generalized Notation Notation"

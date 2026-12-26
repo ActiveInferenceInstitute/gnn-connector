@@ -130,9 +130,11 @@ def variable_graph_projection(graph: CIRGraph) -> dict[str, Any]:
         str(n.get("name", n.id)) for n in graph.nodes_of(NodeKind.DISTRIBUTION) if n.id in drawn
     )
     view["groups"] = sorted(
-        [str(graph.nodes[e.source].get("name")), str(graph.nodes[e.target].get("name"))]
+        [label(graph, e.source), label(graph, e.target)]
         for e in graph.edges_of(EdgeKind.CONTAINS)
-        if graph.nodes[e.source].kind is NodeKind.AGENT and e.target in drawn
+        if e.source in graph.nodes
+        and graph.nodes[e.source].kind is NodeKind.AGENT
+        and e.target in drawn
     )
     return view
 

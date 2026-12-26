@@ -75,7 +75,7 @@ def _validate_session_body(path: Path, body: dict[str, Any]) -> None:
 
 
 def resume_session(path: Path) -> SessionRecord:
-    """Load a session and verify its hash (a tampered checkpoint is refused)."""
+    """Load a session and verify its hash (a modified checkpoint is refused)."""
     import json
 
     try:

@@ -271,3 +271,7 @@ validate_target(
 Run the target's own validators on an artifact (SPEC 5.7), admitted as the
 direction whose artifacts they check (lower, else export, else import); a path is
 read once admitted.
+
+## Out-of-line tensors (CLI)
+
+`gnn-connector import ID SRC --cir OUT.json --tensors-out-of-line` moves large tensors from the CIR JSON into a content-addressed NPY store beside it. For `model.cir.json`, the store directory is `model.cir.tensors/`, named by the document's top-level `"tensors"` entry (`{"store": "npy", "path": "<dir>"}`). Each moved rectangular all-`int` or all-`float` tensor is replaced by `{"$tensor": "sha256:<hex>", "shape": [...], "dtype": "float64"|"int64", "store": "npy"}`, with its NPY 1.0 little-endian C-order bytes at `<store>/<hex>.npy` and `<hex>` the SHA-256 of that file. Mixed, boolean, symbolic and ragged values stay inline. `--tensor-min-elements N` (default 64) sets the minimum number of elements to move. Out-of-line storage leaves `graph_id` unchanged: loading a document verifies each blob's hash and restores the inline tensors before building the graph.

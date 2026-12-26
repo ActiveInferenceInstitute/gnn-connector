@@ -5,7 +5,7 @@
 
 **Cite v2026.12.16** · [Version DOI 10.5281/zenodo.25308176](https://doi.org/10.5281/zenodo.25308176) · [All versions](https://doi.org/10.5281/zenodo.25308175) · [Source and Python packages](https://github.com/ActiveInferenceInstitute/gnn-connector/releases/tag/v2026.12.16)
 
-**Preprint** · [DOI 10.5281/zenodo.25644622](https://doi.org/10.5281/zenodo.25644622) · [Methods manuscript](docs/manuscript/README.md)
+**Preprint** · [DOI 10.5281/zenodo.25662377](https://doi.org/10.5281/zenodo.25662377) · [Methods manuscript](docs/manuscript/README.md)
 
 GNN Connector translates models between Generalized Notation Notation (GNN) and external formats. Each conversion records the artifacts it produced, the properties it preserved and any information it dropped. The [catalog](docs/connectors/README.md) lists 126 connectors with their supported directions and fidelity levels.
 

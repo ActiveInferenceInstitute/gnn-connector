@@ -8,7 +8,7 @@ re-exports every name for existing imports.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,25 @@ class InputError(ValueError):
     pass
 
 
+def max_bytes_from_config(config: Mapping[str, Any] | None) -> int:
+    """Return ``limits.max_bytes`` from a config mapping, or the default cap."""
+    limits = (config or {}).get("limits")
+    if isinstance(limits, Mapping) and limits.get("max_bytes") is not None:
+        return int(limits["max_bytes"])
+    return DEFAULT_MAX_BYTES
+
+
+def read_bounded_bytes(path: Path | str, *, max_bytes: int = DEFAULT_MAX_BYTES) -> bytes:
+    """Read a file while enforcing the GC-PRF-001 input cap."""
+    resolved = Path(os.path.realpath(path))
+    if not resolved.is_file():
+        raise InputError(f"not a regular file: {path}")
+    size = resolved.stat().st_size
+    if size > max_bytes:
+        raise InputError(f"{path} is {size} bytes; cap is {max_bytes} (GC-PRF-001)")
+    return resolved.read_bytes()
+
+
 @dataclass(frozen=True)
 class Source:
     name: str
@@ -34,12 +53,11 @@ class Source:
         cls, path: Path | str, *, max_bytes: int = DEFAULT_MAX_BYTES, media_type: str | None = None
     ) -> Source:
         resolved = Path(os.path.realpath(path))
-        if not resolved.is_file():
-            raise InputError(f"not a regular file: {path}")
-        size = resolved.stat().st_size
-        if size > max_bytes:
-            raise InputError(f"{path} is {size} bytes; cap is {max_bytes} (GC-PRF-001)")
-        return cls(resolved.name, resolved.read_bytes(), media_type)
+        return cls(
+            resolved.name,
+            read_bounded_bytes(resolved, max_bytes=max_bytes),
+            media_type,
+        )
 
     @classmethod
     def from_text(cls, name: str, text: str, media_type: str | None = None) -> Source:
