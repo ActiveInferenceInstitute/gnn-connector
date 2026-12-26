@@ -10,6 +10,16 @@ authors:
   - name: "Active Inference Institute"
 repository-code: "https://github.com/ActiveInferenceInstitute/gnn-connector"
 references:
+  - type: unpublished
+    title: "Testing structural fidelity and information loss in Generalized Notation Notation connectors"
+    authors:
+      - family-names: Friedman
+        given-names: Daniel Ari
+        orcid: "https://orcid.org/0000-0001-6232-9096"
+        affiliation: Active Inference Institute
+    year: 2026
+    doi: "10.5281/zenodo.25644622"
+    notes: Preprint that describes this software.
   - type: software
     title: "Generalized Notation Notation"
     repository-code: "https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation"

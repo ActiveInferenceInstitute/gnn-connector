@@ -1,5 +1,7 @@
 # Connector software manuscript
 
+**Preprint** · [DOI 10.5281/zenodo.25644622](https://doi.org/10.5281/zenodo.25644622)
+
 [Graphical abstracts](visual-guide.md) · [Abstract](00_abstract.md) · [Methods](01_methods.md) · [Results](02_results.md) · [Reproducibility and limits](03_reproducibility.md)
 
 The [evidence receipt](evidence.json) records measured stages and refusal details. The [GraphML fixture](../../tests/corpus/tools/networkx_style_lab.graphml) and [Graphviz output](../../tests/corpus/tools/graphviz_appendix_e.dot) are original Institute fixtures. Graphviz 2.43.0 formatted the DOT example. The [fidelity decision](../decisions/0003-fidelity-projections.md) defines comparison under a connector projection.
