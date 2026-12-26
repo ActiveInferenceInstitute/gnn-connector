@@ -38,6 +38,7 @@ from gnn_connector.core.hashing import content_hash
 from gnn_connector.core.loss import LossReport
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
+from gnn_connector.core.sources import max_bytes_from_config, read_bounded_bytes
 from gnn_connector.core.units import UnitRequirement
 from gnn_connector.prov.attestation import build_attestation
 from gnn_connector.prov.evidence import Evidence
@@ -687,7 +688,8 @@ def lower(
         return refused
     if not isinstance(plan, Mapping):
         try:
-            plan = json.loads(Path(plan).read_text(encoding="utf-8"))
+            text = read_bounded_bytes(plan, max_bytes=max_bytes_from_config(config)).decode("utf-8")
+            plan = json.loads(text)
         except (OSError, ValueError) as exc:
             return gate.stamp(OperationResult.failed("lower", connector_id, f"plan: {exc}"))
         if not isinstance(plan, Mapping):
@@ -715,19 +717,34 @@ def validate_target(
     if not isinstance(artifact, Artifact):
         target = Path(artifact)
         try:
-            artifact = Artifact(target.name, "application/octet-stream", target.read_bytes())
-        except OSError as exc:
+            data = read_bounded_bytes(target, max_bytes=max_bytes_from_config(config))
+        except (OSError, ValueError) as exc:
             return gate.stamp(
                 OperationResult.failed("validate_target", connector_id, f"artifact: {exc}")
             )
+        artifact = Artifact(target.name, "application/octet-stream", data)
     return gate.stamp(connector.validate_target(artifact))
 
 
-def diff(a: str | Path, b: str | Path) -> dict[str, Any]:
-    def load(path: str | Path) -> CIRGraph:
-        return load_cir(Path(path), json.loads(Path(path).read_text("utf-8")))
+def diff(
+    a: str | Path, b: str | Path, *, config: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    config = config or load_config()
+    max_bytes = max_bytes_from_config(config)
 
-    return cir_diff(load(a), load(b)).to_dict()
+    def load(path: str | Path) -> CIRGraph:
+        text = read_bounded_bytes(path, max_bytes=max_bytes).decode("utf-8")
+        return load_cir(Path(path), json.loads(text))
+
+    try:
+        return cir_diff(load(a), load(b)).to_dict()
+    except (OSError, ValueError) as exc:
+        return {
+            "operation": "diff",
+            "outcome": "failed",
+            "equal": False,
+            "reasons": [f"{type(exc).__name__}: {exc}"],
+        }
 
 
 def attest(
@@ -768,11 +785,13 @@ def dispatch(
     keys: Mapping[str, bytes],
     target: str,
     session_id: str | None = None,
+    used_approvals: set[str] | None = None,
     now: datetime | None = None,
     config: Mapping[str, Any] | None = None,
 ) -> OperationResult:
     """S2-gated dispatch: admitted first (the artifact is read only then), and fails
-    closed unless the approval verifies for this exact artifact."""
+    closed unless the approval verifies for this exact artifact. ``used_approvals``
+    is the caller's replay ledger: a consumed approval is refused on reuse."""
     config = config or load_config()
     connector = get(connector_id)
     gate = _Gate(
@@ -785,9 +804,11 @@ def dispatch(
     refused = gate.check()
     if refused is not None:
         return refused
-    artifact = Artifact(
-        Path(artifact_path).name, "application/octet-stream", Path(artifact_path).read_bytes()
-    )
+    try:
+        data = read_bounded_bytes(artifact_path, max_bytes=max_bytes_from_config(config))
+    except (OSError, ValueError) as exc:
+        return gate.stamp(OperationResult.failed("dispatch", connector_id, f"artifact: {exc}"))
+    artifact = Artifact(Path(artifact_path).name, "application/octet-stream", data)
     decision = verify_approval(
         approval,
         artifact_hash=artifact.hash,
@@ -796,6 +817,7 @@ def dispatch(
         keys=keys,
         now=now or datetime.now(UTC),
         session_id=session_id,
+        used_approvals=used_approvals,
         require_dry_run=not target.startswith("simulation"),
     )
     if not decision.allowed:

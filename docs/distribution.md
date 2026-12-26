@@ -45,6 +45,11 @@ to a separate GNN `2026.12.16` interpreter installed from GitHub at commit
 `ae1b3f5279896616e54c1963496c3c57d9bdee7e`. The `./run.sh gnn` render check
 and its tests require a Git checkout or a GitHub source download.
 
+The wheel and source distribution deliver the Python package and retained
+evidence records. The source distribution intentionally omits the manuscript
+chapters, bibliography and rendering inputs, so full manuscript rendering
+requires the full repository checkout or the GitHub source ZIP.
+
 The [reader qualification procedure](https://github.com/ActiveInferenceInstitute/gnn-connector/blob/main/.github/GNN.md) lists the verified exports and how to reproduce them.
 
 ## Security reporting

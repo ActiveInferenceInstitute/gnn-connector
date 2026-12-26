@@ -1,10 +1,10 @@
 # Connector software manuscript
 
-**Preprint** · [DOI 10.5281/zenodo.25644622](https://doi.org/10.5281/zenodo.25644622)
+**Preprint** · [DOI 10.5281/zenodo.25662377](https://doi.org/10.5281/zenodo.25662377)
 
 [Graphical abstracts](visual-guide.md) · [Abstract](00_abstract.md) · [Methods](01_methods.md) · [Results](02_results.md) · [Reproducibility and limits](03_reproducibility.md)
 
-The [evidence receipt](evidence.json) records measured stages and refusal details. The [GraphML fixture](../../tests/corpus/tools/networkx_style_lab.graphml) and [Graphviz output](../../tests/corpus/tools/graphviz_appendix_e.dot) are original Institute fixtures. Graphviz 2.43.0 formatted the DOT example. The [fidelity decision](../decisions/0003-fidelity-projections.md) defines comparison under a connector projection.
+The [evidence receipt](evidence.json) records measured stages and refusal details. The [GraphML fixture](../../tests/corpus/tools/networkx_style_lab.graphml) and [Graphviz output](../../tests/corpus/tools/graphviz_appendix_e.dot) are original Institute fixtures. Graphviz 2.43.0 formatted the DOT example. The saved DOT fixture does not embed a formatter annotation; its Graphviz 2.43.0 provenance is recorded in [provenance.toml](../../src/gnn_connector/data/provenance.toml) and the Institute [NOTICE](../../NOTICE). The [fidelity decision](../decisions/0003-fidelity-projections.md) defines comparison under a connector projection.
 
 ## Verify the empirical results
 
@@ -21,7 +21,7 @@ The six calendar-profile exports also have a separately reproducible record for 
 
 ## Render the paper
 
-The [GNN paper builder](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/2a464a6c794cbd923497dcdfbdb3263a9961ea11/scripts) sends the complete manuscript and ordered opening pages to [docxology/template](https://github.com/docxology/template/tree/c8f4a979978f103d7ab4631b6fc8a38dee36a34f). Use clean checkouts at these revisions. The connector package itself has no rendering dependency. The build uses `uv`, Pandoc with `pandoc-crossref`, `rsvg-convert`, and the template’s LaTeX toolchain and fonts.
+The preprint is rendered from this repository source; Version 2026.12.16 is the archived software release. The [GNN paper builder](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/2a464a6c794cbd923497dcdfbdb3263a9961ea11/scripts) sends the complete manuscript and ordered opening pages to [docxology/template](https://github.com/docxology/template/tree/c8f4a979978f103d7ab4631b6fc8a38dee36a34f). Use clean checkouts at these revisions. The connector package itself has no rendering dependency. The build uses `uv`, Pandoc with `pandoc-crossref`, `rsvg-convert`, and the template’s LaTeX toolchain and fonts.
 
 Set `GNN_CORE` and `TEMPLATE_ROOT` to absolute checkout paths. From the connector root, run the following commands.
 

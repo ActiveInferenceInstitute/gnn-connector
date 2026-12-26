@@ -112,7 +112,7 @@ print(json.dumps(built, indent=2, sort_keys=True))' "$1"
     ./run.sh paper-evidence
     ;;
   -h|--help|help)
-    echo "Usage: ./run.sh {setup|lint|types|manifests|test|tool-env <name>|test-tools|test-bpl|gallery|modelica|api-docs|paper-evidence|gnn-env|gnn|all}"
+    echo "Usage: ./run.sh {setup|lint|types|manifests|test|tool-env <name>|test-tools|test-bpl|gallery|modelica|api-docs|paper-evidence|gnn-env|gnn|test-gnn|all}"
     ;;
   *) echo "Unknown check: $command" >&2; exit 2 ;;
 esac

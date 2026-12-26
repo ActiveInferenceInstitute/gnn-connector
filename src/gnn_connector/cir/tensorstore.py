@@ -139,10 +139,14 @@ def decode_npy(data: bytes, *, max_bytes: int = MAX_BLOB_BYTES) -> Tensor:
         (length,) = struct.unpack("<H", data[8:10])
         start = 10
     elif major in (2, 3):
+        if len(data) < 12:
+            raise TensorStoreError("truncated NPY header")
         (length,) = struct.unpack("<I", data[8:12])
         start = 12
     else:
         raise TensorStoreError(f"unsupported NPY version {major}")
+    if start + length > len(data):
+        raise TensorStoreError("truncated NPY header")
     try:
         header = data[start : start + length].decode("latin-1" if major < 3 else "utf-8")
     except UnicodeDecodeError as exc:

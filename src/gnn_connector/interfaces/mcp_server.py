@@ -24,9 +24,16 @@ from typing import Any
 from gnn_connector.core.config import load_config
 from gnn_connector.core.hashing import file_hash
 from gnn_connector.core.results import OperationResult
+from gnn_connector.core.sources import (
+    DEFAULT_MAX_BYTES,
+    max_bytes_from_config,
+    read_bounded_bytes,
+)
 from gnn_connector.interfaces import api
 
 SESSION_ID = f"mcp-{uuid.uuid4()}"
+# Per-process replay ledger: a verified approval is single-use within this MCP process.
+USED_APPROVALS: set[str] = set()
 
 
 def _out(result: Any) -> dict[str, Any]:
@@ -113,7 +120,7 @@ def gc_attest(connector_id: str, model: str) -> dict[str, Any]:
 
 def gc_diff(cir_a: str, cir_b: str) -> dict[str, Any]:
     """Structural and parametric diff of two CIR JSON files."""
-    return api.diff(cir_a, cir_b)
+    return api.diff(cir_a, cir_b, config=load_config())
 
 
 def gc_lower(connector_id: str, plan: str) -> dict[str, Any]:
@@ -134,9 +141,15 @@ def gc_request_approval(connector_id: str, artifact: str, target: str) -> dict[s
     }
 
 
-def _json_object(path: Path, what: str) -> dict[str, Any]:
+def _json_object(path: Path, what: str, *, max_bytes: int | None = None) -> dict[str, Any]:
+    if max_bytes is None:
+        try:
+            max_bytes = max_bytes_from_config(load_config())
+        except (OSError, ValueError):
+            max_bytes = DEFAULT_MAX_BYTES
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        text = read_bounded_bytes(path, max_bytes=max_bytes).decode("utf-8")
+        document = json.loads(text)
     except (OSError, ValueError) as exc:
         raise ValueError(f"{what} {path}: {exc}") from exc
     if not isinstance(document, dict):
@@ -144,8 +157,8 @@ def _json_object(path: Path, what: str) -> dict[str, Any]:
     return document
 
 
-def _dispatch_keys(path: Path) -> dict[str, bytes]:
-    document = _json_object(path, "approval keys file")
+def _dispatch_keys(path: Path, *, max_bytes: int | None = None) -> dict[str, bytes]:
+    document = _json_object(path, "approval keys file", max_bytes=max_bytes)
     keys: dict[str, bytes] = {}
     for key_id, value in document.items():
         if not isinstance(key_id, str) or not isinstance(value, str):
@@ -162,14 +175,19 @@ def _dispatch_keys(path: Path) -> dict[str, bytes]:
 def gc_dispatch(
     connector_id: str, artifact: str, approval: str, target: str = "simulation"
 ) -> dict[str, Any]:
-    """Dispatch an S2 artifact. Fails unless a valid out-of-band approval is supplied."""
+    """Dispatch an S2 artifact. Fails unless a valid out-of-band approval is supplied.
+
+    Approvals are single-use for the lifetime of this MCP process: ``USED_APPROVALS``
+    is the per-process replay ledger passed to :func:`api.dispatch`.
+    """
     config = load_config()
     keys_file = config["approvals"]["keys_file"]
     if not keys_file:
         return {"outcome": "refused", "reasons": ["no approval keys configured for this server"]}
+    max_bytes = max_bytes_from_config(config)
     try:
-        keys = _dispatch_keys(Path(keys_file))
-        document = _json_object(Path(approval), "approval file")
+        keys = _dispatch_keys(Path(keys_file), max_bytes=max_bytes)
+        document = _json_object(Path(approval), "approval file", max_bytes=max_bytes)
     except ValueError as exc:
         return OperationResult.failed("dispatch", connector_id, str(exc)).to_dict()
     return _out(
@@ -180,6 +198,7 @@ def gc_dispatch(
             keys=keys,
             target=target,
             session_id=SESSION_ID,
+            used_approvals=USED_APPROVALS,
             config=config,
         )
     )
