@@ -4,9 +4,29 @@ import json
 import tomllib
 from pathlib import Path
 
-from gnn_connector.core.reader_profile import qualified_calendar_reader
+import pytest
+from scripts import check_calendar_reader as calendar
+
+from gnn_connector.core.reader_profile import (
+    ACCEPTED_CALENDAR_COMMIT,
+    CALENDAR_COMMIT,
+    CALENDAR_VERSION,
+    DEC15_CALENDAR_COMMIT,
+    MATRIX_CALENDAR_COMMIT,
+    REWRITTEN_CALENDAR_COMMIT,
+    SENSING_CALENDAR_COMMIT,
+    qualified_calendar_reader,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
+QUALIFIED_COMMITS = (
+    CALENDAR_COMMIT,
+    ACCEPTED_CALENDAR_COMMIT,
+    REWRITTEN_CALENDAR_COMMIT,
+    DEC15_CALENDAR_COMMIT,
+    SENSING_CALENDAR_COMMIT,
+    MATRIX_CALENDAR_COMMIT,
+)
 
 
 def test_bound_commit():
@@ -26,3 +46,27 @@ def test_bound_commit():
         assert not qualified_calendar_reader("2026.12.13", revision)
     assert not qualified_calendar_reader("2026.12.12", None)
     assert not qualified_calendar_reader("2026.12.12", "a" * 40)
+
+
+def test_every_qualified_calendar_commit_maps_to_a_receipt():
+    assert set(calendar.RECEIPT_FILES) == set(QUALIFIED_COMMITS)
+    for commit in QUALIFIED_COMMITS:
+        assert qualified_calendar_reader(CALENDAR_VERSION, commit)
+        name = calendar.receipt_file(CALENDAR_VERSION, commit)
+        assert (ROOT / "docs/manuscript" / name).is_file()
+    rewritten = calendar.receipt_file(CALENDAR_VERSION, REWRITTEN_CALENDAR_COMMIT)
+    assert rewritten == "calendar-reader-main.json"
+
+
+def test_rewritten_calendar_commit_normalizes_to_the_recorded_accepted_identity():
+    identity = {"version": CALENDAR_VERSION, "commit": REWRITTEN_CALENDAR_COMMIT}
+    assert calendar.recorded_identity(identity) == {
+        "version": CALENDAR_VERSION,
+        "commit": ACCEPTED_CALENDAR_COMMIT,
+    }
+    accepted = {"version": CALENDAR_VERSION, "commit": ACCEPTED_CALENDAR_COMMIT}
+    assert calendar.recorded_identity(accepted) == accepted
+    with pytest.raises(ValueError, match="unqualified"):
+        calendar.recorded_identity({"version": "2026.12.13", "commit": REWRITTEN_CALENDAR_COMMIT})
+    with pytest.raises(ValueError, match="unqualified"):
+        calendar.receipt_file("2026.12.13", REWRITTEN_CALENDAR_COMMIT)

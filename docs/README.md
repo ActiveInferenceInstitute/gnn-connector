@@ -30,6 +30,10 @@ with no recorded loss.
 - [Read the generated cover and graphical abstracts](manuscript/visual-guide.md)
 - [Manuscript, figures and experimental receipts](manuscript/README.md)
 
+`SPEC x.y` references in the guides, schemas and API notes cite the upstream
+internal Connector specification. That specification is not included in the
+repository, package or documentation reader.
+
 ## Verify a release
 
 - [Wheel installation and measured reader profiles](distribution.md)
@@ -40,7 +44,8 @@ with no recorded loss.
 ## Read the guides offline
 
 Start in a checkout or an extracted Git source download with Python 3.12–3.14
-and uv 0.13.6 or later in the 0.13 series. The [reader builder](../scripts/connector_docs.py)
+and uv. The gate requires exact uv 0.13.15; the install and lock compatibility
+floor in `uv.toml` is `>=0.13.6,<0.15`. The [reader builder](../scripts/connector_docs.py)
 uses a separate [script lock](../scripts/connector_docs.py.lock). The first command
 needs package access unless the two packages are already cached.
 

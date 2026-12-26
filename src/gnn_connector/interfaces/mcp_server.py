@@ -134,6 +134,31 @@ def gc_request_approval(connector_id: str, artifact: str, target: str) -> dict[s
     }
 
 
+def _json_object(path: Path, what: str) -> dict[str, Any]:
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"{what} {path}: {exc}") from exc
+    if not isinstance(document, dict):
+        raise ValueError(f"{what} {path}: expected a JSON object")
+    return document
+
+
+def _dispatch_keys(path: Path) -> dict[str, bytes]:
+    document = _json_object(path, "approval keys file")
+    keys: dict[str, bytes] = {}
+    for key_id, value in document.items():
+        if not isinstance(key_id, str) or not isinstance(value, str):
+            raise ValueError(f"approval keys file {path}: key {key_id!r} must map to a hex string")
+        try:
+            keys[key_id] = bytes.fromhex(value)
+        except ValueError as exc:
+            raise ValueError(
+                f"approval keys file {path}: key {key_id!r} is not hex: {exc}"
+            ) from exc
+    return keys
+
+
 def gc_dispatch(
     connector_id: str, artifact: str, approval: str, target: str = "simulation"
 ) -> dict[str, Any]:
@@ -142,11 +167,11 @@ def gc_dispatch(
     keys_file = config["approvals"]["keys_file"]
     if not keys_file:
         return {"outcome": "refused", "reasons": ["no approval keys configured for this server"]}
-    keys = {
-        k: bytes.fromhex(v)
-        for k, v in json.loads(Path(keys_file).read_text(encoding="utf-8")).items()
-    }
-    document = json.loads(Path(approval).read_text(encoding="utf-8"))
+    try:
+        keys = _dispatch_keys(Path(keys_file))
+        document = _json_object(Path(approval), "approval file")
+    except ValueError as exc:
+        return OperationResult.failed("dispatch", connector_id, str(exc)).to_dict()
     return _out(
         api.dispatch(
             connector_id,

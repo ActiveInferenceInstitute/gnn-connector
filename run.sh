@@ -4,14 +4,16 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-# The gate is qualified on one uv release. `required-version` in pyproject.toml
-# (or uv.toml) is the wider install compatibility floor; this is the version the
+# The gate is qualified on one uv release. `required-version` in uv.toml is the
+# wider install compatibility floor (>=0.13.6,<0.15); this is the version the
 # gate actually tests. Keep it in sync with the CI setup-uv pin.
 #
 # The uv precondition exits with a distinct code so an operator can tell the
 # failures apart: 127 (no uv on PATH), 3 (`uv --version` failed or printed no
 # version; its output is shown), 2 (a different version was found).
 UV_GATE_VERSION="0.13.15"
+# Pytest markers for the pinned tool environments built by `tool-env`.
+TOOL_TEST_MARKERS="tla or z3 or cvc5 or lean or coq or sarsop or pddl or alloy or smv or promela or maude or mcrl2 or sbml or sbol or sedml or cellml or spm or pgmpy or arviz or nwb or fmi or rdf or cwl or gymnasium or pettingzoo or opentrons or pylabrobot or rddl or prismgames or bngl"
 
 check_uv_version() {
     local uv_path have probe status
@@ -59,9 +61,31 @@ case "$command" in
     ;;
   types) run_uv mypy ;;
   manifests) run_uv pytest -q tests/contract/test_public_examples.py -k manifest ;;
-  # --cov makes the [tool.coverage.report] fail_under floor in pyproject.toml
-  # actually apply to this selection; without it the floor was never read.
-  test) run_uv pytest -q -W error::ResourceWarning --cov=gnn_connector --cov-report=term-missing "$@" ;;
+  # Bare `test` measures the full suite and enforces [tool.coverage.report]
+  # fail_under. Selector-bearing runs inspect a subset, so keep coverage
+  # reporting but disable the floor for them.
+  test)
+    coverage_args=(--cov=gnn_connector --cov-report=term-missing)
+    if (($#)); then
+      coverage_args+=(--cov-fail-under=0)
+    fi
+    run_uv pytest -q -W error::ResourceWarning "${coverage_args[@]}" "$@"
+    ;;
+  tool-env)
+    if (($# != 1)); then
+      echo "Usage: ./run.sh tool-env <name>" >&2
+      exit 2
+    fi
+    run_uv python -c 'import json, sys
+from gnn_connector.runtime import tools
+try:
+    built = tools.build(sys.argv[1])
+except (KeyError, tools.BuildError) as error:
+    raise SystemExit(f"tool-env: {error}") from None
+print(json.dumps(built, indent=2, sort_keys=True))' "$1"
+    ;;
+  test-tools) ./run.sh test -m "$TOOL_TEST_MARKERS" "$@" ;;
+  test-bpl) ./run.sh test -m bpl "$@" ;;
   api-docs) run_uv python scripts/api_reference.py "$@" ;;
   gallery) run_uv python scripts/connector_gallery.py "$@" ;;
   modelica) run_uv python scripts/check_modelica.py "$@" ;;
@@ -88,7 +112,7 @@ case "$command" in
     ./run.sh paper-evidence
     ;;
   -h|--help|help)
-    echo "Usage: ./run.sh {setup|lint|types|manifests|test|gallery|modelica|api-docs|paper-evidence|gnn-env|gnn|all}"
+    echo "Usage: ./run.sh {setup|lint|types|manifests|test|tool-env <name>|test-tools|test-bpl|gallery|modelica|api-docs|paper-evidence|gnn-env|gnn|all}"
     ;;
   *) echo "Unknown check: $command" >&2; exit 2 ;;
 esac

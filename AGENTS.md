@@ -5,9 +5,11 @@
 
 Use the public [gnn-connector repository](https://github.com/ActiveInferenceInstitute/gnn-connector).
 The [run.sh](run.sh) script defines the checks. Run them from the repository root
-in Bash with Git and [uv](https://docs.astral.sh/uv/) 0.13.6 or later in the
-0.13 series. Connector supports Python 3.12–3.14. The separate GNN reader
-uses Python 3.14. The first setup needs access to the package sources and GitHub.
+in Bash with Git and [uv](https://docs.astral.sh/uv/). The checks require exact
+uv 0.13.15; [uv.toml](uv.toml) declares the wider install and lock compatibility
+floor `>=0.13.6,<0.15`. Connector supports Python 3.12–3.14. The separate GNN
+reader uses Python 3.14. The first setup needs access to the package sources and
+GitHub.
 
 ## Qualify a change locally
 
@@ -47,7 +49,10 @@ qualification works without GitHub Actions.
 | `./run.sh types` | mypy with the [project settings](pyproject.toml). |
 | `./run.sh manifests` | Connector IDs, YAML filenames and catalog entries agree. |
 | `./run.sh modelica --packages DIR` or `./run.sh modelica --live` | Optional [OpenModelica checks](docs/first_use.md#verify-the-openmodelica-example) for four local packages or a pinned Tank linearization and invalid-source control. |
-| `./run.sh test` | Pytest with resource warnings treated as errors. Bare `./run.sh` also runs tests. Pass selectors such as `./run.sh test -k manifest`. |
+| `./run.sh test` | Pytest with resource warnings treated as errors. Bare `./run.sh` also runs tests. Pass selectors such as `./run.sh test -k manifest`; selector runs keep coverage reporting but disable the 50.55% floor. |
+| `./run.sh tool-env <name>` | Build or reuse one pinned tool environment from its `.github/<name>-pin.json` pin. |
+| `./run.sh test-tools` | Run the pytest markers for the pinned tool environments. |
+| `./run.sh test-bpl` | Run the tests for the pinned BPL compiler (`.bpl-venv/bin/bplc`). |
 | `./run.sh gallery [--gnn]` | Replay the [native cases and structural checks](docs/first_use.md#replay-the-connector-gallery). Add `--gnn` to require the pinned reader and compare the bandit transitions in JANI. |
 | `./run.sh api-docs` | Public signatures and docstrings agree with [docs/api.md](docs/api.md). |
 | `./run.sh paper-evidence` | Conversion measurements and the five manuscript illustrations agree with the checked inputs. |

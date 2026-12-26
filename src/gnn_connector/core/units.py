@@ -494,6 +494,10 @@ class _Parser:
 def _atom(symbol: str, code: str) -> tuple[Atom, Fraction]:
     if symbol in ATOMS:
         return ATOMS[symbol], Fraction(1)
+    if symbol in PREFIXES:
+        # A prefix alone is not a unit; in particular "da" must not be parsed
+        # as a prefixed atom by the fallback below.
+        raise UnitError(f"unknown unit {code!r} (registry {REGISTRY_VERSION})", "GC-UNIT-001")
     for size in (2, 1):
         prefix, rest = symbol[:size], symbol[size:]
         if prefix in PREFIXES and rest in ATOMS and ATOMS[rest].metric:

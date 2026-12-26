@@ -69,8 +69,16 @@ def point(raw: Any) -> Point:
     raise SpatialError(f"{raw!r} is not a point ([x, y], {{x, y}} or {{lat, lon}})")
 
 
+def _snap(value: float) -> float:
+    """Snap a quotient within a few ULPs of an integer (scale-aware float boundary)."""
+    if not math.isfinite(value):
+        return value
+    nearest = round(value)
+    return float(nearest) if abs(value - nearest) <= 16 * math.ulp(value) else value
+
+
 def _row_col(offset_a: float, offset_b: float, size: float, rows: int, cols: int) -> int:
-    row, col = math.floor(offset_a / size), math.floor(offset_b / size)
+    row, col = math.floor(_snap(offset_a / size)), math.floor(_snap(offset_b / size))
     if not (0 <= row < rows and 0 <= col < cols):
         raise SpatialError("point outside the index")
     return row * cols + col
@@ -146,11 +154,11 @@ class LatLonGrid:
 
     @property
     def rows(self) -> int:
-        return math.ceil((self.north - self.south) / self.cell_deg - 1e-9)
+        return max(1, math.ceil(_snap((self.north - self.south) / self.cell_deg)))
 
     @property
     def cols(self) -> int:
-        return math.ceil((self.east - self.west) / self.cell_deg - 1e-9)
+        return max(1, math.ceil(_snap((self.east - self.west) / self.cell_deg)))
 
     @property
     def size(self) -> int:
@@ -161,8 +169,8 @@ class LatLonGrid:
         lat, lon = point
         if not (self.south <= lat <= self.north and self.west <= lon <= self.east):
             raise SpatialError(f"({lat}, {lon}) outside the grid's bounding box")
-        row = min(math.floor((lat - self.south) / self.cell_deg), self.rows - 1)
-        col = min(math.floor((lon - self.west) / self.cell_deg), self.cols - 1)
+        row = min(math.floor(_snap((lat - self.south) / self.cell_deg)), self.rows - 1)
+        col = min(math.floor(_snap((lon - self.west) / self.cell_deg)), self.cols - 1)
         return row * self.cols + col
 
     def bounds(self, cell: int) -> tuple[float, float, float, float]:

@@ -21,6 +21,15 @@ PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text())
 SDIST = PROJECT["tool"]["hatch"]["build"]["targets"]["sdist"]["only-include"]
 LICENSES = PROJECT["project"]["license-files"]
 INDEX = DATA / "provenance.toml"
+MANUSCRIPT_VERIFIER_FILES = {
+    "docs/manuscript/config.yaml",
+    "docs/manuscript/variables.json",
+    "docs/manuscript/figures/atlas-cover.svg",
+    "docs/manuscript/figures/atlas-graphml.svg",
+    "docs/manuscript/figures/atlas-dot.svg",
+    "docs/manuscript/figures/atlas-refusal.svg",
+    "docs/manuscript/figures/atlas-readers.svg",
+}
 
 
 def test_data_inventory_covers_each_material_and_companion_once():
@@ -63,10 +72,12 @@ def test_source_inputs_and_recorded_outputs_are_distinct():
         assert description.strip()
         actual = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
         assert gallery["retained_records"][path] == "sha256:" + actual, path
+    assert set(SDIST) >= MANUSCRIPT_VERIFIER_FILES
     expected = [
         p
         for p in SDIST
         if p.startswith(("examples/", "tests/corpus/", "tests/fixtures/", "docs/manuscript/"))
+        and p not in MANUSCRIPT_VERIFIER_FILES
     ]
     assert sorted([*inputs, *records]) == sorted(expected)
 

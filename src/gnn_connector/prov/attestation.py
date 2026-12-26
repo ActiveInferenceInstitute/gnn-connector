@@ -17,9 +17,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 from gnn_connector.core.hashing import canonical_json, content_hash
 from gnn_connector.core.results import OperationResult
-from gnn_connector.core.schemas import retained_run_validator, schema_errors
+from gnn_connector.core.schemas import load_schema, retained_run_validator, schema_errors
 from gnn_connector.prov.evidence import EVIDENCE_KEYS, Evidence
 
 __all__ = [
@@ -118,9 +120,38 @@ def _has_redaction_commitment(value: Any) -> bool:
     )
 
 
+def _redacted_fields(record: Mapping[str, Any]) -> set[str]:
+    return {
+        key
+        for key, value in record.items()
+        if isinstance(value, Mapping) and value.get(_REDACTED) is True
+    }
+
+
+def _schema_problems(record: Mapping[str, Any], redacted: set[str]) -> list[str]:
+    if not redacted:
+        return schema_errors("attestation", dict(record))
+    schema = dict(load_schema("attestation"))
+    properties = dict(schema.get("properties") or {})
+    for key in redacted:
+        if key in properties:
+            properties[key] = {}  # the commitment check below validates this field instead
+    schema["properties"] = properties
+    errors = Draft202012Validator(schema).iter_errors(dict(record))
+    return sorted(
+        f"{'/'.join(str(p) for p in error.absolute_path) or '<root>'}: {error.message}"
+        for error in errors
+    )
+
+
 def verify_attestation(record: Mapping[str, Any]) -> list[str]:
-    redacted = _is_redacted(record)
-    problems = [] if redacted else schema_errors("attestation", dict(record))
+    redacted = _redacted_fields(record)
+    problems = _schema_problems(record, redacted)
+    for key in sorted(redacted):
+        if key in ("attestation_id", "attestation_version"):
+            problems.append(f"{key}: cannot be redacted")
+        elif not _has_redaction_commitment(record[key]):
+            problems.append(f"{key}: redaction lacks a sha256 commitment")
     run = record.get("gnn_run")
     if (
         redacted
@@ -183,12 +214,16 @@ class AttestationLog:
             handle.write(canonical_json(dict(record)) + b"\n")
 
     def verify(self) -> list[str]:
+        try:
+            records = self.records()
+        except (OSError, ValueError) as exc:
+            return [f"log is unreadable: {exc}"]
         problems: list[str] = []
         previous: str | None = None
-        for index, record in enumerate(self.records()):
+        for index, record in enumerate(records):
             if record.get("previous") != previous:
                 problems.append(f"record {index}: chain break")
-            if record.get("attestation_id") != attestation_id(record):
-                problems.append(f"record {index}: id mismatch")
+            for problem in verify_attestation(record):
+                problems.append(f"record {index}: {problem}")
             previous = record.get("attestation_id")
         return problems

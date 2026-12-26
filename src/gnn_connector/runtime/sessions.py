@@ -48,17 +48,52 @@ def save_session(session: SessionRecord, path: Path) -> str:
     return str(document["hash"])
 
 
+def _validate_session_body(path: Path, body: dict[str, Any]) -> None:
+    known = set(SessionRecord.__dataclass_fields__)
+    unknown = sorted(set(body) - known)
+    if unknown:
+        raise SessionError(f"{path}: unknown session fields {unknown}")
+    missing = sorted({"session_id", "model_hash"} - set(body))
+    if missing:
+        raise SessionError(f"{path}: missing session fields {missing}")
+    if not isinstance(body["session_id"], str) or not body["session_id"]:
+        raise SessionError(f"{path}: session_id must be a non-empty string")
+    if not isinstance(body["model_hash"], str) or not body["model_hash"]:
+        raise SessionError(f"{path}: model_hash must be a non-empty string")
+    for key in ("beliefs", "resource_ledger", "seeds", "connector_versions", "stream_cursor"):
+        if not isinstance(body.get(key, {}), dict):
+            raise SessionError(f"{path}: {key} must be a mapping")
+    if not isinstance(body.get("pending_plans", []), list):
+        raise SessionError(f"{path}: pending_plans must be a list")
+    if body.get("trust_profile_hash") is not None and not isinstance(
+        body.get("trust_profile_hash"), str
+    ):
+        raise SessionError(f"{path}: trust_profile_hash must be a string or null")
+    step = body.get("step", 0)
+    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+        raise SessionError(f"{path}: step must be a non-negative integer")
+
+
 def resume_session(path: Path) -> SessionRecord:
     """Load a session and verify its hash (a tampered checkpoint is refused)."""
     import json
 
-    document = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SessionError(f"{path}: cannot read session: {exc}") from exc
+    if not isinstance(document, dict):
+        raise SessionError(f"{path}: session document must be a JSON object")
     body = document.get("session")
     if not isinstance(body, dict):
         raise SessionError(f"{path}: no session body")
     if body.get("session_version") != SESSION_VERSION:
         raise SessionError(f"{path}: unsupported session version {body.get('session_version')!r}")
-    session = SessionRecord(**body)
+    _validate_session_body(path, body)
+    try:
+        session = SessionRecord(**body)
+    except TypeError as exc:
+        raise SessionError(f"{path}: malformed session fields: {exc}") from exc
     if session.hash != document.get("hash"):
         raise SessionError(f"{path}: session hash mismatch; checkpoint was modified")
     return session

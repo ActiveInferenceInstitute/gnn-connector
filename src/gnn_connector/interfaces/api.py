@@ -35,6 +35,7 @@ from gnn_connector.core.admission import (
 )
 from gnn_connector.core.config import DEFAULTS, load_config, resource_bounds, safety_policy
 from gnn_connector.core.hashing import content_hash
+from gnn_connector.core.loss import LossReport
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.results import Artifact, OperationResult
 from gnn_connector.core.units import UnitRequirement
@@ -485,8 +486,17 @@ def import_(
         result.artifacts.extend(emitted.artifacts)
         result.diagnostics.extend(emitted.diagnostics)
         result.tools.extend(emitted.tools)
-        if result.loss is not None and emitted.loss is not None:
-            result.loss.extend(emitted.loss.items)
+        if emitted.loss is not None:
+            if result.loss is None:
+                result.loss = LossReport(
+                    connector.id,
+                    "import",
+                    connector.claimed_level("import"),
+                    list(emitted.loss.items),
+                    list(emitted.loss.sidecars),
+                )
+            else:
+                result.loss.extend(emitted.loss.items)
         result.data["emit_gnn"] = {"outcome": emitted.outcome.value, "reasons": emitted.reasons}
         if not emitted.outcome.succeeded:
             result.outcome = emitted.outcome

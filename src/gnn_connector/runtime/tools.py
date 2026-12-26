@@ -180,7 +180,7 @@ class ToolSpec:
     @property
     def build_hint(self) -> str:
         if self.builder:
-            return f"./run.sh {self.name}-env"
+            return f"set {self.env_var} to a provisioned {self.executable}"
         return f"./run.sh tool-env {self.name}"
 
     def missing_reason(self) -> str:
