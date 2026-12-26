@@ -10,7 +10,9 @@ the verification scripts and tests that the release archives omit. The
 ## Check source and both Python packages
 
 Run the following in Bash from the checkout root with Git, GNU coreutils and
-[uv](https://docs.astral.sh/uv/) 0.13.15. The first setup needs access to
+[uv](https://docs.astral.sh/uv/) 0.13.15, the exact release the gate requires.
+`uv.toml` admits the wider install and lock compatibility floor `>=0.13.6,<0.15`.
+The first setup needs access to
 public Python distributions, package indexes and GitHub. Start without any
 optional tool overrides. Use separate project environments so each run uses
 its selected Python. The [default GNN reader](GNN.md) stays on Python 3.14.

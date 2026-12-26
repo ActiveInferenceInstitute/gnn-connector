@@ -35,6 +35,21 @@ def label(graph: CIRGraph, node_id: str) -> str:
 _label = label  # the name connectors.base used
 
 
+def _row_order(row: list[Any]) -> tuple[Any, ...]:
+    """Sort key mixing None, booleans, numbers and strings without TypeError."""
+    return tuple(_order_value(value) for value in row)
+
+
+def _order_value(value: Any) -> tuple[int, float, str]:
+    if value is None:
+        return (0, 0.0, "")
+    if isinstance(value, bool):
+        return (1, float(value), "")
+    if isinstance(value, (int, float)):
+        return (2, float(value), "")
+    return (3, 0.0, str(value))
+
+
 def generic_projection(graph: CIRGraph, level: Level) -> dict[str, Any]:
     out: dict[str, Any] = {
         "model_name": graph.metadata.get("model_name"),
@@ -46,13 +61,16 @@ def generic_projection(graph: CIRGraph, level: Level) -> dict[str, Any]:
     }
     if level >= Level.L1:
         out["variables"] = sorted(
-            [
-                n.get("name", n.id),
-                n.get("role"),
-                (n.get("domain") or {}).get("type"),
-                (n.get("domain") or {}).get("size", (n.get("domain") or {}).get("dim")),
-            ]
-            for n in graph.nodes_of(NodeKind.VARIABLE)
+            (
+                [
+                    n.get("name", n.id),
+                    n.get("role"),
+                    (n.get("domain") or {}).get("type"),
+                    (n.get("domain") or {}).get("size", (n.get("domain") or {}).get("dim")),
+                ]
+                for n in graph.nodes_of(NodeKind.VARIABLE)
+            ),
+            key=_row_order,
         )
         out["edges"] = sorted(
             {
@@ -67,7 +85,8 @@ def generic_projection(graph: CIRGraph, level: Level) -> dict[str, Any]:
             }
         )
         out["controls"] = sorted(
-            [n.get("name", n.id), n.get("variant")] for n in graph.nodes_of(NodeKind.CONTROL)
+            ([n.get("name", n.id), n.get("variant")] for n in graph.nodes_of(NodeKind.CONTROL)),
+            key=_row_order,
         )
     if level >= Level.L2:
         out["distributions"] = {
@@ -87,7 +106,10 @@ def variable_graph_projection(graph: CIRGraph) -> dict[str, Any]:
     view = generic_projection(graph, Level.L1)
     view.pop("ontology", None)  # carried by the sidecar, not the drawing
     view.pop("controls", None)
-    view["variables"] = [v for v in view["variables"] if f"v:{v[0]}" in drawn]
+    drawn_variables = {
+        n.get("name", n.id) for n in graph.nodes_of(NodeKind.VARIABLE) if n.id in drawn
+    }
+    view["variables"] = [v for v in view["variables"] if v[0] in drawn_variables]
     view["edges"] = sorted(
         {
             (
@@ -105,7 +127,7 @@ def variable_graph_projection(graph: CIRGraph) -> dict[str, Any]:
         }
     )
     view["distributions"] = sorted(
-        str(n.get("name")) for n in graph.nodes_of(NodeKind.DISTRIBUTION) if n.id in drawn
+        str(n.get("name", n.id)) for n in graph.nodes_of(NodeKind.DISTRIBUTION) if n.id in drawn
     )
     view["groups"] = sorted(
         [str(graph.nodes[e.source].get("name")), str(graph.nodes[e.target].get("name"))]

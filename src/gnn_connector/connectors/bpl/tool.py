@@ -5,8 +5,7 @@ the tool registry (:data:`gnn_connector.runtime.tools.BPL`); it is found in this
 order:
 
 1. ``GNN_CONNECTOR_BPL`` (an explicit ``bplc`` path; ``none``/``off``/empty disables BPL),
-2. ``<project>/.bpl-venv/bin/bplc`` created by ``./run.sh bpl-env`` from
-   ``.github/bpl-pin.json``,
+2. ``<project>/.bpl-venv/bin/bplc`` when that pinned environment is present,
 3. ``bplc`` on ``PATH``.
 
 Every run goes through :func:`gnn_connector.runtime.tools.run`: a fresh scratch

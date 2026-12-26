@@ -209,7 +209,12 @@ class FixedStep:
             offset = instant.seconds - origin
             if offset < 0:
                 raise TimeError(f"{instant.utc} is before the first step ({self.start})")
-            out.append(math.floor(offset / self.step_s + 1e-9))
+            ratio = offset / self.step_s
+            if math.isfinite(ratio):
+                nearest = round(ratio)
+                if abs(ratio - nearest) <= 16 * math.ulp(ratio):
+                    ratio = float(nearest)
+            out.append(math.floor(ratio))
         return out
 
 

@@ -118,11 +118,10 @@ class OptionsSpec:
 
     def check(self, params: Mapping[str, Any], profile: str | None = None) -> list[Diagnostic]:
         """Diagnostics for unknown profiles and unknown or ill-typed params."""
-        if not self.declared:
-            return []
         out: list[Diagnostic] = []
-        if profile is not None and profile not in (self.profiles or ()):
-            accepted = ", ".join(self.profiles or ()) or "none"
+        profiles = self.profiles
+        if profiles is not None and profile is not None and profile not in profiles:
+            accepted = ", ".join(profiles) or "none"
             out.append(
                 error(
                     UNKNOWN_PROFILE,
@@ -130,6 +129,8 @@ class OptionsSpec:
                     repair_hint=f"see `gnn-connector describe {self.connector}`",
                 )
             )
+        if not self.declared:
+            return out
         properties = self.properties()
         closed = (self.params or {}).get("additionalProperties") is False
         known = ", ".join(sorted(properties)) or "none"

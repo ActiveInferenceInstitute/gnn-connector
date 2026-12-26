@@ -19,6 +19,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 import time
+from collections import Counter
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -93,6 +94,33 @@ def _stem(path: Path) -> str:
     return path.stem
 
 
+def _path_tag(path: Path) -> str:
+    return content_hash(str(path)).split(":", 1)[1][:8]
+
+
+def _unique_keys(paths: list[Path], values: list[str]) -> list[str]:
+    """Keep readable names when unique; path-tag collisions deterministically otherwise."""
+    counts = Counter(values)
+    seen: Counter[str] = Counter()
+    out = []
+    for path, value in zip(paths, values, strict=True):
+        if counts[value] == 1:
+            out.append(value)
+            continue
+        tag = _path_tag(path)
+        seen[tag] += 1
+        out.append(f"{value}-{tag}" if seen[tag] == 1 else f"{value}-{tag}-{seen[tag]}")
+    return out
+
+
+def _model_ids(models: list[Path]) -> list[str]:
+    return _unique_keys(models, [path.name for path in models])
+
+
+def _model_folders(models: list[Path]) -> list[str]:
+    return _unique_keys(models, [_stem(path) for path in models])
+
+
 def _save(state: RunState, folder: str, result: OperationResult) -> dict[str, Any]:
     state.results.append(result)
     for artifact in result.artifacts:
@@ -142,11 +170,13 @@ def c1_import(state: RunState) -> None:
         state.record("C1", "not_requested")
         return
     outcomes = []
-    for connector_id, path in state.sources:
+    source_paths = [path for _, path in state.sources]
+    source_keys = _unique_keys(source_paths, [_stem(path) for path in source_paths])
+    for (connector_id, path), source_key in zip(state.sources, source_keys, strict=True):
         result = api.import_(
             connector_id, path, emit_gnn=locate_interpreter() is not None, config=state.config
         )
-        folder = f"01_import/{_stem(path)}.{connector_id}"
+        folder = f"01_import/{source_key}.{connector_id}"
         outcomes.append(Outcome(_save(state, folder, result)["outcome"]))
         if result.cir is not None:
             state.write(f"{folder}/model.cir.json", pretty_json(result.cir.to_dict()))
@@ -166,8 +196,9 @@ def c2_validate(state: RunState) -> None:
     with ThreadPoolExecutor(max_workers=workers) as pool:
         loaded = list(pool.map(lambda p: api.load_model(p, state.config), state.models))
     outcomes = []
-    for path, result in zip(state.models, loaded, strict=True):
-        folder = f"02_validate/{_stem(path)}"
+    folders = _model_folders(state.models)
+    for path, result, folder_key in zip(state.models, loaded, folders, strict=True):
+        folder = f"02_validate/{folder_key}"
         _save(state, folder, result)
         if result.cir is not None:
             state.cirs[str(path)] = result.cir
@@ -188,14 +219,15 @@ def c3_admit(state: RunState) -> None:
         for c in state.connectors
         if api.get(c).manifest.status == "planned" and not state.include_planned
     ]
-    for path in state.models:
+    model_ids = _model_ids(state.models)
+    for path, model_id in zip(state.models, model_ids, strict=True):
         for connector_id in state.connectors:
             if connector_id in planned:
                 continue
             if "export" not in api.get(connector_id).manifest.directions:
                 continue
             admission = api.admit(connector_id, "export", model=path, config=state.config)
-            matrix.append({"model": path.name, "connector": connector_id, **admission.to_dict()})
+            matrix.append({"model": model_id, "connector": connector_id, **admission.to_dict()})
     state.write("03_admit/admission.json", pretty_json(matrix))
     state.record(
         "C3",
@@ -210,17 +242,26 @@ def c3_admit(state: RunState) -> None:
 def c4_export(state: RunState) -> None:
     """Export every pair C3 admitted, through ``api.export`` (which admits it again)."""
     outcomes = []
+    identities = {
+        model_id: (path, folder)
+        for path, model_id, folder in zip(
+            state.models, _model_ids(state.models), _model_folders(state.models), strict=True
+        )
+    }
     for model, connector_id, outcome in state.steps.get("C3", {}).get("matrix", []):
         if outcome != "ok":
             continue
-        path = next(p for p in state.models if p.name == model)
+        entry = identities.get(model)
+        if entry is None:
+            continue
+        path, folder = entry
         cir = state.cirs.get(str(path))
         if cir is None:
             continue
         result = api.export(connector_id, cir, config=state.config)  # admitted again, with the CIR
         result.inputs = [{"name": path.name, "hash": file_hash(path)}]
         outcomes.append(
-            Outcome(_save(state, f"04_export/{_stem(path)}/{connector_id}", result)["outcome"])
+            Outcome(_save(state, f"04_export/{folder}/{connector_id}", result)["outcome"])
         )
     state.record("C4", worst(outcomes) if outcomes else "not_requested", count=len(outcomes))
 
@@ -230,11 +271,11 @@ def c5_roundtrip(state: RunState) -> None:
     each round trip admits its own import and export (``api.roundtrip``)."""
     report = []
     admitted = {(m, c) for m, c, o in state.steps.get("C3", {}).get("matrix", []) if o == "ok"}
-    for path in state.models:
+    for path, model_id in zip(state.models, _model_ids(state.models), strict=True):
         cir = state.cirs.get(str(path))
         for connector_id in state.connectors:
             connector = api.get(connector_id)
-            if cir is None or (path.name, connector_id) not in admitted:
+            if cir is None or (model_id, connector_id) not in admitted:
                 continue
             if not {"import", "export"} <= set(connector.manifest.directions):
                 continue
@@ -242,7 +283,7 @@ def c5_roundtrip(state: RunState) -> None:
             state.results.append(result)
             report.append(
                 {
-                    "model": path.name,
+                    "model": model_id,
                     "connector": connector_id,
                     "outcome": result.outcome.value,
                     **{

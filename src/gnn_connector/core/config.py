@@ -58,8 +58,18 @@ def load_config(
     config = copy.deepcopy(DEFAULTS)
     path = (project_dir or Path.cwd()) / PROJECT_FILE
     if path.is_file():
-        data: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        _merge(config, data.get("gnn_connector") or data)
+        text = path.read_text(encoding="utf-8")
+        try:
+            loaded = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{path}: invalid YAML: {exc}") from exc
+        data = loaded or {}
+        if not isinstance(data, Mapping):
+            raise ValueError(f"{path}: config must be a mapping")
+        block = data.get("gnn_connector") or data
+        if not isinstance(block, Mapping):
+            raise ValueError(f"{path}: gnn_connector config must be a mapping")
+        _merge(config, block)
     env = os.environ if environ is None else environ
     for suffix, keys in _ENV_KEYS.items():
         value = env.get(ENV_PREFIX + suffix)

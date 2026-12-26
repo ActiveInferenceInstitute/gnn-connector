@@ -11,6 +11,7 @@ from __future__ import annotations
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 from gnn_connector.cir.graph import CIRGraph
 from gnn_connector.cir.validate import validate
@@ -28,6 +29,25 @@ from gnn_connector.gnn_bridge.to_cir import record_to_cir
 MEDIA_TYPE = "text/markdown; variant=gnn"
 
 
+def _safe_name(value: Any) -> str:
+    """A plain artifact filename; refuse traversal, separators, dot names and empties."""
+    if (
+        not isinstance(value, str)
+        or not value
+        or value in {".", ".."}
+        or ".." in value
+        or "/" in value
+        or "\\" in value
+        or "\x00" in value
+        or Path(value).is_absolute()
+    ):
+        raise ValueError(
+            f"unsafe GNN model name {value!r}: expected a plain filename "
+            "without path separators or '..'"
+        )
+    return value
+
+
 class GnnModelConnector(GnnReaderConnector):
     def admit(self, request: AdmissionRequest) -> AdmissionResult:
         # Import reads through the pinned GNN. Export emits in process and validates
@@ -43,8 +63,12 @@ class GnnModelConnector(GnnReaderConnector):
 
     def import_(self, src: Source, opts: Options | None = None) -> OperationResult:
         started = time.monotonic()
+        try:
+            filename = _safe_name(src.name)
+        except ValueError as exc:
+            return OperationResult.failed("import", self.id, str(exc))
         with tempfile.TemporaryDirectory(prefix="gnn-connector-model-") as work:
-            path = Path(work) / (src.name if src.name.endswith(".md") else src.name + ".md")
+            path = Path(work) / (filename if filename.endswith(".md") else filename + ".md")
             path.write_bytes(src.data)
             read = read_gnn(path)
         result = OperationResult(
@@ -73,7 +97,11 @@ class GnnModelConnector(GnnReaderConnector):
 
     def export(self, cir: CIRGraph, opts: Options | None = None) -> OperationResult:
         started = time.monotonic()
-        name = str((opts.params if opts else {}).get("name") or "model.gnn.md")
+        requested = (opts.params if opts else {}).get("name")
+        try:
+            name = _safe_name("model.gnn.md" if requested is None else requested)
+        except ValueError as exc:
+            return OperationResult.failed("export", self.id, str(exc))
         try:
             text = emit_gnn(cir)
         except ValueError as exc:

@@ -9,6 +9,30 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_sdist_includes_the_manuscript_verifier_inputs() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    included = set(project["tool"]["hatch"]["build"]["targets"]["sdist"]["only-include"])
+    required = {
+        "scripts/manuscript_evidence.py",
+        "scripts/manuscript_atlas.py",
+        "docs/manuscript/config.yaml",
+        "docs/manuscript/variables.json",
+        "docs/manuscript/reference-readers.json",
+        "docs/manuscript/evidence.json",
+        "docs/gallery.md",
+        "scripts/reference_readers.py",
+        "examples/sysml/vehicle.sysml",
+        "tests/corpus/tools/graphviz_appendix_e.dot",
+        "tests/corpus/tools/networkx_style_lab.graphml",
+        "docs/manuscript/figures/atlas-cover.svg",
+        "docs/manuscript/figures/atlas-graphml.svg",
+        "docs/manuscript/figures/atlas-dot.svg",
+        "docs/manuscript/figures/atlas-refusal.svg",
+        "docs/manuscript/figures/atlas-readers.svg",
+    }
+    assert required <= included
+
+
 def test_source_download_matches_reviewed_distribution(tmp_path: Path) -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     sdist = project["tool"]["hatch"]["build"]["targets"]["sdist"]

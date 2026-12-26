@@ -158,55 +158,80 @@ def _spawn(
         cwd=str(cwd),
         preexec_fn=_limiter(limits),
     )
-    chunks: dict[str, bytes] = {}
+    buffers: dict[str, bytearray] = {"out": bytearray(), "err": bytearray()}
+    lock = threading.Lock()
 
     def drain(name: str, stream: Any) -> None:
         # Keep draining so a verbose child never blocks on a full pipe, but retain
         # only one byte past the cap: ``truncated`` is decided from that byte.
-        kept = bytearray()
+        # Publish the buffer as it grows so a bounded join still returns output.
+        kept = buffers[name]
         limit = limits.output_bytes + 1
-        while chunk := stream.read1(65536):
-            if len(kept) < limit:
-                kept.extend(chunk[: limit - len(kept)])
-        chunks[name] = bytes(kept)
+        try:
+            while chunk := stream.read1(65536):
+                with lock:
+                    if len(kept) < limit:
+                        kept.extend(chunk[: limit - len(kept)])
+        finally:
+            with contextlib.suppress(OSError):
+                stream.close()
 
     readers = [
         threading.Thread(target=drain, args=(n, s), daemon=True)
         for n, s in (("out", proc.stdout), ("err", proc.stderr))
     ]
-    try:
-        for reader in readers:
-            reader.start()
-        if stdin is not None and proc.stdin is not None:
-            with contextlib.suppress(BrokenPipeError):
-                proc.stdin.write(stdin)
-            proc.stdin.close()
-        deadline = time.monotonic() + limits.wall_seconds
-        timed_out = False
-        while True:
-            pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
-            if pid:
-                break
-            if time.monotonic() > deadline:
-                timed_out = True
-                proc.kill()
-                pid, status, usage = os.wait4(proc.pid, 0)
-                break
-            time.sleep(0.005)
-        proc.returncode = os.waitstatus_to_exitcode(status)
-        for reader in readers:
-            reader.join()
-    finally:
-        for stream in (proc.stdout, proc.stderr, proc.stdin):
-            if stream is not None:
+    for reader in readers:
+        reader.start()
+    writer: threading.Thread | None = None
+    if stdin is not None and proc.stdin is not None:
+        stdin_data = stdin
+        stdin_stream = proc.stdin
+
+        def feed() -> None:
+            try:
+                stdin_stream.write(stdin_data)
+                stdin_stream.flush()
+            except (BrokenPipeError, OSError):
+                pass
+            finally:
                 with contextlib.suppress(OSError):
-                    stream.close()
+                    stdin_stream.close()
+
+        # Write stdin off the wait loop: a child that exits while a descendant
+        # keeps the pipe open must not block the deadline check.
+        writer = threading.Thread(target=feed, daemon=True)
+        writer.start()
+    deadline = time.monotonic() + limits.wall_seconds
+    timed_out = False
+    while True:
+        pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+        if pid:
+            break
+        if time.monotonic() > deadline:
+            timed_out = True
+            proc.kill()
+            pid, status, usage = os.wait4(proc.pid, 0)
+            break
+        time.sleep(0.005)
+    proc.returncode = os.waitstatus_to_exitcode(status)
+    # Bound the joins: a descendant can hold a pipe open after the child exits,
+    # so do not wait out the whole wall budget once the child is gone. A small
+    # post-exit grace still drains buffered output (and output from a killed child).
+    grace = min(0.25, max(0.05, limits.wall_seconds * 0.1))
+    now = time.monotonic()
+    join_until = now + grace if timed_out else min(deadline, now + grace)
+    for reader in readers:
+        reader.join(max(0.0, join_until - time.monotonic()))
+    if writer is not None:
+        writer.join(max(0.0, join_until - time.monotonic()))
     cpu = round(usage.ru_utime + usage.ru_stime, 3)
     exit_code = None if timed_out else proc.returncode
+    with lock:
+        stdout, stderr = bytes(buffers["out"]), bytes(buffers["err"])
     return (
         exit_code,
-        chunks.get("out", b""),
-        chunks.get("err", b""),
+        stdout,
+        stderr,
         timed_out,
         cpu,
         usage.ru_maxrss,

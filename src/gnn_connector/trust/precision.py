@@ -161,11 +161,25 @@ def calibrate_z(
 ) -> TrustProfile:
     """Fit ``z`` per tier by maximizing held-out predictive log-likelihood.
 
-    Tiers without records keep their current ``z``. The fitted values are then
-    made monotone in tier (pool-adjacent-violators on the grid choice) so the
-    profile still validates.
+    Tiers without records keep their current ``z``. A caller-supplied ``grid``
+    must be non-empty and every value in ``(0, 1]``. The fitted values are then
+    made non-decreasing in tier by raising a later tier to the previous tier's
+    value, so the profile still validates.
     """
-    candidates = list(grid or [round(0.05 * i, 2) for i in range(1, 21)])
+    candidates: list[float]
+    if grid is None:
+        candidates = [round(0.05 * i, 2) for i in range(1, 21)]
+    else:
+        candidates = []
+        for value in grid:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise PrecisionError(f"calibration grid entries must be numbers, got {value!r}")
+            number = float(value)
+            if not math.isfinite(number) or not 0.0 < number <= 1.0:
+                raise PrecisionError(f"calibration grid entries must be in (0, 1], got {value!r}")
+            candidates.append(number)
+        if not candidates:
+            raise PrecisionError("calibration grid must not be empty")
     fitted = dict(profile.z)
     evidence: dict[str, Any] = {}
     for tier in Tier:

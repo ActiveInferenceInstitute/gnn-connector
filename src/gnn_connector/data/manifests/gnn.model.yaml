@@ -83,4 +83,5 @@ options:
       name:
         type: string
         minLength: 1
+        pattern: '^(?!\.$)(?!.*\.\.)(?!.*[/\\]).+$'
         description: file name of the emitted GNN Markdown artifact (export; default model.gnn.md)

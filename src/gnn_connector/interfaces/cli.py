@@ -10,7 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -25,9 +26,11 @@ from gnn_connector.cir.tensorstore import (
 )
 from gnn_connector.core.config import load_config
 from gnn_connector.core.diagnostics import error
+from gnn_connector.core.fidelity import Level
 from gnn_connector.core.hashing import pretty_json
+from gnn_connector.core.loss import LossItem, LossReport, Sidecar
 from gnn_connector.core.outcomes import Outcome, exit_code
-from gnn_connector.core.results import OperationResult
+from gnn_connector.core.results import Artifact, OperationResult
 from gnn_connector.interfaces import api
 from gnn_connector.registry.options import OptionsSpec
 
@@ -79,6 +82,81 @@ def _save(path: str, data: bytes | str) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
+
+
+def _load_json_object(path: str, what: str) -> dict[str, Any]:
+    try:
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"{what} {path}: {exc}") from exc
+    if not isinstance(document, dict):
+        raise ValueError(f"{what} {path}: expected a JSON object")
+    return document
+
+
+def _load_keys(path: str) -> dict[str, bytes]:
+    document = _load_json_object(path, "approval keys file")
+    keys: dict[str, bytes] = {}
+    for key_id, value in document.items():
+        if not isinstance(key_id, str) or not isinstance(value, str):
+            raise ValueError(f"approval keys file {path}: key {key_id!r} must map to a hex string")
+        try:
+            keys[key_id] = bytes.fromhex(value)
+        except ValueError as exc:
+            raise ValueError(
+                f"approval keys file {path}: key {key_id!r} is not hex: {exc}"
+            ) from exc
+    return keys
+
+
+@dataclass(frozen=True)
+class _RecordedArtifact(Artifact):
+    """An artifact reference restored from a result JSON without its bytes."""
+
+    digest: str = ""
+
+    @property
+    def hash(self) -> str:
+        return self.digest
+
+
+def _artifacts_from_document(raw: Any) -> list[Artifact]:
+    if not isinstance(raw, list):
+        return []
+    out: list[Artifact] = []
+    for entry in raw:
+        if isinstance(entry, Mapping) and isinstance(entry.get("name"), str):
+            digest = str(entry.get("hash") or "")
+            media_type = str(entry.get("media_type") or "application/octet-stream")
+            out.append(_RecordedArtifact(entry["name"], media_type, b"", digest))
+    return out
+
+
+def _loss_from_document(raw: Any, connector: str, operation: str) -> LossReport | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise ValueError("result loss must be a JSON object")
+    try:
+        items = [LossItem.from_dict(item) for item in raw.get("items") or []]
+        sidecars = [
+            Sidecar(str(s["name"]), str(s["hash"]), str(s.get("media_type", "application/json")))
+            for s in raw.get("sidecars") or []
+        ]
+        claimed = Level(str(raw["claimed_level"]))
+        achieved = (
+            Level(str(raw["achieved_level"])) if raw.get("achieved_level") is not None else None
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"result loss: {exc}") from exc
+    return LossReport(
+        str(raw.get("connector") or connector),
+        str(raw.get("direction") or operation),
+        claimed,
+        items,
+        sidecars,
+        achieved,
+    )
 
 
 class ParamError(ValueError):
@@ -482,11 +560,8 @@ def cmd_validate_target(args: argparse.Namespace, config: dict[str, Any]) -> int
 
 
 def cmd_dispatch(args: argparse.Namespace, config: dict[str, Any]) -> int:
-    approval = json.loads(Path(args.approval).read_text(encoding="utf-8"))
-    keys = {
-        k: bytes.fromhex(v)
-        for k, v in json.loads(Path(args.keys).read_text(encoding="utf-8")).items()
-    }
+    approval = _load_json_object(args.approval, "approval file")
+    keys = _load_keys(args.keys)
     result = api.dispatch(
         args.id, args.artifact, approval, keys=keys, target=args.target, config=config
     )
@@ -496,14 +571,17 @@ def cmd_dispatch(args: argparse.Namespace, config: dict[str, Any]) -> int:
 def cmd_attest(args: argparse.Namespace, config: dict[str, Any]) -> int:
     from gnn_connector.prov.export import prov_document
 
-    data = json.loads(Path(args.result).read_text(encoding="utf-8"))
+    data = _load_json_object(args.result, "result file")
     result = OperationResult(
-        data["operation"],
-        data["connector"],
+        str(data["operation"]),
+        str(data["connector"]),
         Outcome(data["outcome"]),
-        reasons=data.get("reasons", []),
-        inputs=data.get("inputs", []),
-        tools=data.get("tools", []),
+        reasons=list(data.get("reasons", [])),
+        inputs=list(data.get("inputs", [])),
+        tools=list(data.get("tools", [])),
+        artifacts=_artifacts_from_document(data.get("artifacts")),
+        loss=_loss_from_document(data.get("loss"), str(data["connector"]), str(data["operation"])),
+        data=dict(data.get("data") or {}),
     )
     record = api.attest(result, config=config)
     return _emit(prov_document([record]) if args.format == "prov" else record, Outcome.OK)

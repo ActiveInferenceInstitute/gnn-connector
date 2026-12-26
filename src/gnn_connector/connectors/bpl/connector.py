@@ -64,7 +64,7 @@ NOT_AUDITED = (
     "BPL catalog is not audited or its catalog_hash does not verify; regenerate it with "
     "scripts/gen_bpl_catalog.py from the pinned BPL (SPEC 20.2) before emitting BPL"
 )
-NO_BPLC = f"bplc not found: set {ENV_VAR} or run ./run.sh bpl-env"
+NO_BPLC = f"bplc not found: set {ENV_VAR} to a pinned bplc executable"
 NO_HARDWARE = (
     "bpl.protocol has no hardware target: dispatch runs only on simulation targets "
     "(bplc simulate); manual and liquid-handler dispatch are not implemented (SPEC 13.2)"

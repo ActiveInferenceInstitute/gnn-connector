@@ -99,7 +99,11 @@ def load_profile(name_or_path: str | Path = "default") -> TrustProfile:
     path = Path(name_or_path)
     if not path.is_file():  # a bare name (e.g. "bpmn.skeleton") resolves to packaged data
         path = PROFILE_DIR / f"{name_or_path}.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise TrustError(f"{path}: invalid YAML: {exc}") from exc
     if not isinstance(data, dict):
         raise TrustError(f"{path}: trust profile must be a mapping")
     return TrustProfile.from_dict(data)

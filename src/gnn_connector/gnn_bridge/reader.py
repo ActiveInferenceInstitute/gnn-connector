@@ -101,8 +101,11 @@ def gnn_identity(python: str) -> dict[str, Any] | None:
     lease = _run_probe(["--identity"], GNNInterpreter(python, "probe"))
     if not lease.ok:
         return None
-    data: dict[str, Any] = json.loads(lease.stdout)
-    return data
+    try:
+        data = json.loads(lease.stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _matches_reader(result: GNNReadResult) -> bool:
@@ -139,7 +142,17 @@ def read_gnn(path: Path, *, project_root: Path | None = None, strict: bool = Tru
             lease=lease,
             interpreter=interpreter,
         )
-    record: dict[str, Any] = json.loads(lease.stdout)
+    try:
+        record = json.loads(lease.stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        record = None
+    if not isinstance(record, dict):
+        return GNNReadResult(
+            Outcome.FAILED,
+            reasons=["GNN probe returned an invalid response"],
+            lease=lease,
+            interpreter=interpreter,
+        )
     result = GNNReadResult(Outcome.OK, record, lease=lease, interpreter=interpreter)
     problems = schema_errors("gnn-record", record)
     if problems:
@@ -230,7 +243,17 @@ def typecheck_gnn(paths: list[Path], *, project_root: Path | None = None) -> GNN
             lease=lease,
             interpreter=interpreter,
         )
-    verdict = json.loads(lease.stdout)
+    try:
+        verdict = json.loads(lease.stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        verdict = None
+    if not isinstance(verdict, dict):
+        return GNNReadResult(
+            Outcome.FAILED,
+            reasons=["GNN type checker returned an invalid response"],
+            lease=lease,
+            interpreter=interpreter,
+        )
     if verdict.get("verdict") is True:
         return GNNReadResult(Outcome.OK, verdict, lease=lease, interpreter=interpreter)
     return GNNReadResult(
@@ -317,10 +340,17 @@ def _probe_capabilities(
             f"GNN capability probe failed (exit {lease.exit_code}, timed_out={lease.timed_out}): "
             + (lease.error or " | ".join(stderr)),
         )
-    payload: dict[str, Any] = json.loads(lease.stdout)
+    try:
+        payload = json.loads(lease.stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        payload = None
+    if not isinstance(payload, dict):
+        return Outcome.FAILED, None, "GNN capability probe returned an invalid response"
     if not payload.get("available"):
         return Outcome.UNAVAILABLE, None, str(payload.get("reason") or "no gnn.capabilities")
-    document: dict[str, Any] = payload["document"]
+    document = payload.get("document")
+    if not isinstance(document, dict):
+        return Outcome.FAILED, None, "GNN capability probe returned an invalid response"
     if document.get("schema") != CAPABILITIES_SCHEMA:
         return (
             Outcome.UNAVAILABLE,
