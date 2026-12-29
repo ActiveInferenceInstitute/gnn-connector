@@ -48,17 +48,34 @@ def test_ingest_map_error_is_one_json_result(tmp_path, capsys, text, reason):
     assert str(path) in result["reasons"][0] and reason in result["reasons"][0]
 
 
-def test_ingest_param_also_handles_yaml_construction_errors(tmp_path, capsys):
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("o: !!timestamp invalid", "not JSON or YAML"),
+        ("[]", "expected a mapping"),
+        ("{1: null, o: null}", "string factor names"),
+    ],
+)
+def test_ingest_map_param_error_is_one_json_result(tmp_path, capsys, text, reason):
     path = tmp_path / "map.yaml"
-    path.write_text("o: !!timestamp invalid")
-    args = ["--config-dir", str(tmp_path), "ingest", "observation.jsonl", "input.jsonl"]
+    path.write_text(text)
+    source = tmp_path / "input.jsonl"
+    source.write_text('{"time":"2026-01-01T00:00:00Z","factor":"o","index":0}')
+    args = ["--config-dir", str(tmp_path), "ingest", "observation.jsonl", str(source)]
     assert cli.main([*args, "--param", f"observation_map=@{path}"]) == 1
     captured = capsys.readouterr()
     assert not captured.err
     result = json.loads(captured.out)
     assert result["outcome"] == "failed"
     assert result["diagnostics"][0]["code"] == "GC-API-023"
-    assert str(path) in result["reasons"][0]
+    assert str(path) in result["reasons"][0] and reason in result["reasons"][0]
+
+
+def test_observation_map_param_preserves_quoted_factor_names(tmp_path):
+    path = tmp_path / "map.yml"
+    path.write_text('"1": {}\no: {}')
+    params = cli._params([f"observation_map=@{path}"])
+    assert params["observation_map"] == {"1": {}, "o": {}}
 
 
 def test_trust_profile_yaml_error_is_a_trust_error(tmp_path):

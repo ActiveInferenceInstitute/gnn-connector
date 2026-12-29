@@ -216,12 +216,14 @@ def test_visibility_modifiers_preserve_belief_validation():
         assert result.diagnostics[0].code == "GC-SYSML-004"
 
 
-def test_reserved_name_substitution_keeps_state_identifiers_distinct():
+@pytest.mark.parametrize("reserved", ["done", "def", "parallel"])
+def test_reserved_name_substitution_keeps_state_identifiers_distinct(reserved):
     graph = _model([0.25, 0.75])
     state = next(n for n in graph.variables() if n.get("name") == "S")
-    state.attrs["domain"]["labels"] = ["done", "S0"]
+    state.attrs["domain"]["labels"] = [reserved, "S0"]
     connector = api.get("sysml.v2.text")
     result = connector.export(graph)
+    assert result.outcome.succeeded
     restored = connector.import_(Source("model.sysml", result.artifacts[0].data))
     assert restored.outcome.succeeded
     assert restored.cir.metadata["sysml"]["beliefs"]["S"]["probabilities"] == [0.25, 0.75]

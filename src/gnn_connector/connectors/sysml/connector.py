@@ -146,7 +146,8 @@ class SysmlTextConnector(Connector):
             )
         loss = view_loss(cir, view, self.id)
         ids, actions = state_ids(view), action_ids(view)
-        ids = [f"S{i}" if s == "done" else s for i, s in enumerate(ids)]
+        # The reader interprets these state names as syntax even when quoted.
+        ids = [f"S{i}" if s in {"done", "def", "parallel"} else s for i, s in enumerate(ids)]
         if len(set(ids)) != len(ids):
             ids = [f"S{i}" for i in range(view.n_states)]
         title = str(cir.metadata.get("model_name") or "GNN model")

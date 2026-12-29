@@ -196,6 +196,14 @@ def _load_yaml(text: str, label: str) -> Any:
         raise ParamError(f"{label}: {exc}") from exc
 
 
+def _validate_observation_map(value: Any, label: str) -> None:
+    # YAML permits non-string keys, which cannot be compared as JSON error paths.
+    if not isinstance(value, dict):
+        raise ParamError(f"{label}: expected a mapping of observation factors")
+    if not all(isinstance(key, str) for key in value):
+        raise ParamError(f"{label}: expected string factor names")
+
+
 def _param_value(
     key: str, raw: str, spec: OptionsSpec | None, *, max_bytes: int = DEFAULT_MAX_BYTES
 ) -> Any:
@@ -244,6 +252,9 @@ def _params(
         if key in out:
             raise ParamError(f"--param {key} given twice")
         out[key] = _param_value(key, raw, spec, max_bytes=max_bytes)
+        if key == "observation_map":
+            label = f"--param {key}={raw}" if raw.startswith("@") else f"--param {key}"
+            _validate_observation_map(out[key], label)
     return out
 
 
@@ -570,10 +581,7 @@ def cmd_ingest(args: argparse.Namespace, config: dict[str, Any]) -> int:
     if args.map:
         map_text = read_bounded_bytes(Path(args.map), max_bytes=max_bytes).decode("utf-8")
         observation_map = _load_yaml(map_text, f"--map {args.map}: invalid YAML")
-        if not isinstance(observation_map, dict):
-            raise ParamError(f"--map {args.map}: expected a mapping of observation factors")
-        if not all(isinstance(key, str) for key in observation_map):
-            raise ParamError(f"--map {args.map}: expected string factor names")
+        _validate_observation_map(observation_map, f"--map {args.map}")
         params["observation_map"] = observation_map
     if args.trust_policy:
         params["trust_profile"] = args.trust_policy
