@@ -552,7 +552,15 @@ def cmd_ingest(args: argparse.Namespace, config: dict[str, Any]) -> int:
     params: dict[str, Any] = _connector_params(args.id, args.param, max_bytes=max_bytes)
     if args.map:
         map_text = read_bounded_bytes(Path(args.map), max_bytes=max_bytes).decode("utf-8")
-        params["observation_map"] = yaml.safe_load(map_text)
+        try:
+            observation_map = yaml.safe_load(map_text)
+        except yaml.YAMLError as exc:
+            raise ParamError(f"--map {args.map}: invalid YAML: {exc}") from exc
+        if not isinstance(observation_map, dict):
+            raise ParamError(f"--map {args.map}: expected a mapping of observation factors")
+        if not all(isinstance(key, str) for key in observation_map):
+            raise ParamError(f"--map {args.map}: expected string factor names")
+        params["observation_map"] = observation_map
     if args.trust_policy:
         params["trust_profile"] = args.trust_policy
     if args.append_to:

@@ -26,10 +26,12 @@ enumeration literal.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from gnn_connector.cir.validate import PROBABILITY_ATOL
 from gnn_connector.connectors.sysml.model import (
     Attribute,
     Connection,
@@ -68,6 +70,21 @@ class SysmlError(ValueError):
     def __init__(self, code: str, message: str, line: int | None = None) -> None:
         super().__init__(message if line is None else f"line {line}: {message}")
         self.code, self.line = code, line
+
+
+def belief_vector(
+    values: object, n_states: int, label: str, line: int | None = None
+) -> list[float]:
+    """Check a distribution without dropping or normalizing any of its entries."""
+    if not isinstance(values, list) or len(values) != n_states:
+        raise SysmlError("GC-SYSML-004", f"{label}: expected {n_states} probabilities", line)
+    if any(
+        isinstance(p, bool) or not isinstance(p, (int, float)) or not 0 <= p <= 1 for p in values
+    ):
+        raise SysmlError("GC-SYSML-004", f"{label}: probabilities must be numbers in [0, 1]", line)
+    if abs(math.fsum(values) - 1.0) > PROBABILITY_ATOL:
+        raise SysmlError("GC-SYSML-004", f"{label}: probabilities must sum to one", line)
+    return [float(p) for p in values]
 
 
 @dataclass(frozen=True)
@@ -143,6 +160,35 @@ class Statement:
 
     def words(self) -> list[str]:
         return [t.text for t in self.tokens]
+
+
+def _probability_literals(entry: Statement) -> list[float]:
+    """Consume the entire parenthesized list, including unary signs and separators."""
+    tokens = iter(entry.tokens[1:])
+    invalid = SysmlError(
+        "GC-SYSML-004", "@Belief expects probabilities = (number, ...)", entry.line
+    )
+    for symbol in ("=", "("):
+        token = next(tokens, None)
+        if token is None or token.kind != "symbol" or token.text != symbol:
+            raise invalid
+    values = []
+    while True:
+        token = next(tokens, None)
+        sign = 1.0
+        if token is not None and token.kind == "symbol" and token.text in ("+", "-"):
+            sign = -1.0 if token.text == "-" else 1.0
+            token = next(tokens, None)
+        if token is None or token.kind != "number":
+            raise invalid
+        values.append(sign * float(token.text))
+        separator = next(tokens, None)
+        if separator is None or separator.kind != "symbol":
+            raise invalid
+        if separator.text == ")" and next(tokens, None) is None and entry.body is None:
+            return values
+        if separator.text != ",":
+            raise invalid
 
 
 def statements(tokens: list[Token]) -> list[Statement]:
@@ -414,24 +460,36 @@ class Reader:
         root = StateNode(name, parallel="parallel" in words)
         self.states(st.body or [], root, name)
         machine = StateMachine(name, self.qualify(ctx, name), "def" if is_def else "usage", root)
-        machine.beliefs = self._beliefs(st.body or [])
+        # Each composite state occupies one place in the machine's top-level factor.
+        machine.beliefs = self._beliefs(st.body or [], len({child.name for child in root.children}))
         self.model.machines.append(machine)
 
-    def _beliefs(self, body: list[Statement]) -> dict[str, Any] | None:
+    def _beliefs(self, body: list[Statement], n_states: int) -> dict[str, Any] | None:
+        out: dict[str, Any] | None = None
         for item in body:
-            words = item.words()
-            if words[:2] == ["@", "Belief"] and item.body:
-                out: dict[str, Any] = {}
-                for entry in item.body:
-                    w = entry.words()
-                    if w[:2] == ["probabilities", "="]:
-                        out["probabilities"] = [float(x) for x in w[2:] if _NUMBER.fullmatch(x)]
-                    elif len(w) >= 3 and w[1] == "=" and entry.tokens[2].kind == "string":
-                        out[w[0]] = w[2]
-                return out
-        return None
+            words, _ = _strip(item.words())
+            if words[:2] != ["@", "Belief"]:
+                continue
+            if out is not None:
+                raise SysmlError("GC-SYSML-004", "duplicate @Belief annotation", item.line)
+            out = {}
+            for entry in item.body or []:
+                w = entry.words()
+                if w[:1] == ["probabilities"]:
+                    if "probabilities" in out:
+                        raise SysmlError("GC-SYSML-004", "duplicate probabilities", entry.line)
+                    out["probabilities"] = belief_vector(
+                        _probability_literals(entry), n_states, "@Belief", entry.line
+                    )
+                elif len(w) >= 3 and w[1] == "=" and entry.tokens[2].kind == "string":
+                    out[w[0]] = w[2]
+            if "probabilities" not in out:
+                raise SysmlError("GC-SYSML-004", "@Belief needs probabilities", item.line)
+        return out
 
-    def states(self, body: list[Statement], node: StateNode, machine: str) -> None:
+    def states(
+        self, body: list[Statement], node: StateNode, machine: str, *, nested: bool = False
+    ) -> None:
         previous: str | None = None
         after_entry = False
         for item in body:
@@ -450,7 +508,7 @@ class Reader:
                 if len(words) < 2 or words[1] in ("def", "parallel"):
                     raise SysmlError("GC-SYSML-002", "a nested state without a name", item.line)
                 child = StateNode(words[1], parallel="parallel" in words, doc=item.doc)
-                self.states(item.body or [], child, machine)
+                self.states(item.body or [], child, machine, nested=True)
                 node.children.append(child)
                 previous, after_entry = words[1], False
             elif head == "entry":
@@ -472,6 +530,10 @@ class Reader:
                     )
                 node.transitions.append(self.transition(words, item, previous))
             elif head == "@" and words[1:2] == ["Belief"]:
+                if nested:
+                    raise SysmlError(
+                        "GC-SYSML-004", "@Belief must annotate a state machine", item.line
+                    )
                 continue
             elif head in DROPPED or head in ("ref", "attribute", "action", "perform"):
                 self.model.drop(

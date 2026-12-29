@@ -496,6 +496,7 @@ class MidiExportConnector(Connector):
     @staticmethod
     def _accents(surprise: list[float], settings: dict[str, Any], mapping: dict[str, Any]) -> bytes:
         ticks = int(settings["ticks_per_step"])
+        duration = max(1, ticks // 2)  # A release sorts before a new onset at the same tick.
         note = int(settings["accent_note"])
         events: list[tuple[int, int, bytes]] = []
         for step, nats in enumerate(surprise):
@@ -503,7 +504,7 @@ class MidiExportConnector(Connector):
                 continue
             velocity = max(1, min(127, round(127 * nats / settings["accent_ceiling"])))
             events.append((step * ticks, 1, bytes([0x90 | PERCUSSION, note, velocity])))
-            events.append((step * ticks + ticks // 2, 0, bytes([0x80 | PERCUSSION, note, 0])))
+            events.append((step * ticks + duration, 0, bytes([0x80 | PERCUSSION, note, 0])))
         mapping["surprise"] = {
             "channel": PERCUSSION,
             "note": note,

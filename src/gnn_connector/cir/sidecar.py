@@ -19,8 +19,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from gnn_connector.cir.graph import CIRGraph, NodeKind
-from gnn_connector.cir.validate import UNSPECIFIED
-from gnn_connector.core.diagnostics import Diagnostic, error, info, warning
+from gnn_connector.cir.validate import UNSPECIFIED, validate
+from gnn_connector.core.diagnostics import Diagnostic, Severity, error, info, warning
 from gnn_connector.core.fidelity import nested_shape
 from gnn_connector.core.hashing import canonical_json, sha256_bytes
 from gnn_connector.core.loss import Sidecar
@@ -133,13 +133,31 @@ def load(data: bytes | str, expected_hash: str | None) -> tuple[CIRGraph | None,
         return None, f"sidecar hash {actual} does not match the document header {expected_hash}"
     try:
         body = json.loads(raw)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         return None, f"sidecar is not JSON: {exc}"
+    if not isinstance(body, dict):
+        return None, "sidecar must be a JSON object"
     if body.get("sidecar_version") != SIDECAR_VERSION:
         return None, f"unsupported sidecar version {body.get('sidecar_version')!r}"
+    if not isinstance(body.get("cir"), dict):
+        return None, "sidecar CIR is invalid: expected a JSON object"
     try:
-        return CIRGraph.from_dict(body["cir"]), None
-    except (KeyError, ValueError) as exc:
+        graph = CIRGraph.from_dict(body["cir"])
+        if any(not isinstance(node.get("name", node.id), str) for node in graph.nodes.values()):
+            return None, "sidecar CIR is invalid: node names must be strings"
+        for problem in validate(graph):
+            if problem.severity is Severity.ERROR:
+                return None, f"sidecar CIR is invalid: {problem.message}"
+        return graph, None
+    except (
+        AttributeError,
+        IndexError,
+        KeyError,
+        OverflowError,
+        RecursionError,
+        TypeError,
+        ValueError,
+    ) as exc:
         return None, f"sidecar CIR is invalid: {exc}"
 
 
@@ -175,7 +193,21 @@ def reattach(
             ],
         )
     handle = Sidecar(SIDECAR_NAME, sha256_bytes(raw), "application/json")
-    differences = views_equal(imported, source)
+    try:
+        differences = views_equal(imported, source)
+    except (
+        AttributeError,
+        IndexError,
+        KeyError,
+        OverflowError,
+        RecursionError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        # Individual projections also consume connector-specific metadata outside the CIR schema.
+        return Reattachment(
+            imported, False, [error("GC-SC-001", f"sidecar view is invalid: {exc}")]
+        )
     if not differences:
         restored = source.copy()
         restored.provenance = {

@@ -16,17 +16,17 @@ transition view (L1: sizes and supports, as for the other state notations).
 
 from __future__ import annotations
 
-import math
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from gnn_connector.cir.graph import CIRGraph, Origin
 from gnn_connector.cir.statechart import action_ids, state_ids, view_loss
-from gnn_connector.cir.validate import validate
-from gnn_connector.cir.views import SelectionError, transition_view
+from gnn_connector.cir.validate import UNSPECIFIED, validate
+from gnn_connector.cir.views import SelectionError, TransitionView, transition_view
 from gnn_connector.connectors.base import Connector, Options, Source
 from gnn_connector.connectors.sysml.model import to_cir
-from gnn_connector.connectors.sysml.text import SysmlError, read_text
+from gnn_connector.connectors.sysml.text import SysmlError, belief_vector, read_text
 from gnn_connector.core.diagnostics import Span, error
 from gnn_connector.core.fidelity import Level
 from gnn_connector.core.loss import LossItem, LossReport, LossSeverity
@@ -70,10 +70,6 @@ def name(text: str) -> str:
     return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
-def _number(value: float) -> str:
-    return repr(float(value)) if math.isfinite(value) else "0.0"
-
-
 class SysmlTextConnector(Connector):
     """Import and export of the SysML v2 textual notation (``sysml.v2.text.yaml``)."""
 
@@ -115,17 +111,18 @@ class SysmlTextConnector(Connector):
         params = dict(opts.params) if opts else {}
         try:
             view = transition_view(cir, params.get("factor"))
+            beliefs, source = self._beliefs(cir, view, params)
         except SelectionError as exc:
             return OperationResult.unsupported("export", self.id, str(exc))
-        loss = view_loss(cir, view, self.id)
-        ids, actions = state_ids(view), action_ids(view)
-        ids = [f"S{i}" if s == "done" else s for i, s in enumerate(ids)]
-        try:
-            beliefs, source = self._beliefs(cir, view, params)
-        except ValueError as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             return OperationResult.failed(
                 "export", self.id, str(exc), [error("GC-SYSML-004", str(exc))]
             )
+        loss = view_loss(cir, view, self.id)
+        ids, actions = state_ids(view), action_ids(view)
+        ids = [f"S{i}" if s == "done" else s for i, s in enumerate(ids)]
+        if len(set(ids)) != len(ids):
+            ids = [f"S{i}" for i in range(view.n_states)]
         title = str(cir.metadata.get("model_name") or "GNN model")
         lines = [
             f"package {name(title)} {{",
@@ -145,7 +142,7 @@ class SysmlTextConnector(Connector):
             f"    state def {name(view.factor)} {{",
         ]
         if beliefs is not None:
-            values = ", ".join(_number(p) for p in beliefs)
+            values = ", ".join(repr(p) for p in beliefs)
             lines.append(f'        @Belief {{ probabilities = ({values}); source = "{source}"; }}')
         lines += [f"        entry; then {name(ids[i])};" for i in view.initial or []]
         labels = view.state_labels
@@ -182,21 +179,27 @@ class SysmlTextConnector(Connector):
         ).settle()
 
     def _beliefs(
-        self, cir: CIRGraph, view: Any, params: dict[str, Any]
+        self, cir: CIRGraph, view: TransitionView, params: dict[str, Any]
     ) -> tuple[list[float] | None, str]:
-        given = (params.get("beliefs") or {}).get(view.factor)
-        if given is not None:
-            if len(given) != view.n_states:
-                raise ValueError(
-                    f"beliefs for {view.factor}: {len(given)} values, {view.n_states} states"
-                )
-            return [float(p) for p in given], "posterior (beliefs option)"
+        # D also determines the entry states when a posterior overrides the annotation.
+        prior = None
         if view.d_name is not None:
-            values = cir.nodes[f"d:{view.d_name}"].get("values")
-            if isinstance(values, list) and len(values) == view.n_states:
-                flat = [float(v[0]) if isinstance(v, list) else float(v) for v in values]
-                return flat, f"prior {view.d_name}"
-        return None, ""
+            # Distribution names are semantic labels, independent of the graph's node IDs.
+            node = next(d for d in cir.distributions() if d.get("name") == view.d_name)
+            values = node.get("values")
+            if values not in (None, UNSPECIFIED):
+                prior = belief_vector(values, view.n_states, f"prior {view.d_name}")
+        given = params.get("beliefs")
+        if given is None:
+            given = {}
+        if not isinstance(given, Mapping):
+            raise ValueError("beliefs must map factors to probability vectors")
+        if view.factor in given:
+            posterior = belief_vector(
+                given[view.factor], view.n_states, f"beliefs for {view.factor}"
+            )
+            return posterior, "posterior (beliefs option)"
+        return prior, f"prior {view.d_name}" if prior is not None else ""
 
     def projection(self, graph: CIRGraph, level: Level) -> dict[str, Any]:
         try:

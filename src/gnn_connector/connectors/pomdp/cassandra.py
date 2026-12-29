@@ -584,11 +584,7 @@ def write(doc: PomdpDocument) -> str:
     if not doc.is_mdp:
         out.append(enumeration("observations", doc.observations, doc.n_observations))
     if doc.start is not None:
-        if doc.is_mdp:
-            point = [i for i, x in enumerate(doc.start) if x > 0]
-            out.append(f"start: {_ref(point[0], doc.states)}")
-        else:
-            out.append("start: " + " ".join(number(x) for x in doc.start))
+        out.append("start: " + " ".join(number(x) for x in doc.start))
     for a in range(doc.n_actions):
         out += ["", f"T: {_ref(a, doc.actions)}", *_rows(doc.transitions[a])]
     if doc.observation_probs is not None:

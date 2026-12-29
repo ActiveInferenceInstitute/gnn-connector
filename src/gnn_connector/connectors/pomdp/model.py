@@ -22,13 +22,17 @@ Import (:func:`cir_from_document`)
 from __future__ import annotations
 
 import itertools
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from numbers import Real
 from typing import Any
 
 from gnn_connector.cir.builders import DiscreteModelSpec, build_discrete_model
 from gnn_connector.cir.factor import FLATTENED, FactoredModel, FlatModel, factored_model, flatten
 from gnn_connector.cir.graph import CIRGraph, NodeKind, Origin
+from gnn_connector.cir.validate import PROBABILITY_ATOL, UNSPECIFIED
+from gnn_connector.cir.views import select_factor
 from gnn_connector.connectors.pomdp.cassandra import (
     MAX_CELLS,
     PomdpDocument,
@@ -87,11 +91,32 @@ def flat_of(graph: CIRGraph, max_states: int) -> tuple[FactoredModel, FlatModel,
     """The factored model, its flat form and whether flattening changed the structure."""
     try:
         model = factored_model(specified(graph))
+        for factor in model.factors:
+            if factor.d is not None:
+                _check_start(factor.d, factor.size)
+            else:
+                # A non-vector prior can be dropped during graph selection or flattening.
+                # Only an absent or explicitly unspecified prior may omit the start.
+                _, _, prior = select_factor(graph, factor.name)
+                if prior is not None and prior.get("values") not in (None, UNSPECIFIED):
+                    raise ModelError(
+                        f"start for {factor.name} must contain {factor.size} probabilities"
+                    )
         flat = flatten(model, max_states=max_states)
     except ValueError as exc:  # FactorError, or tensors of the wrong shape
         raise ModelError(str(exc)) from exc
     factored = len(model.factors) > 1 or len(model.controls) > 1 or len(model.modalities) > 1
     return model, flat, factored
+
+
+def _check_start(values: list[Any], size: int) -> None:
+    """Require the CIR normalization tolerance so a written start can be reimported."""
+    if (
+        len(values) != size
+        or any(isinstance(v, bool) or not isinstance(v, Real) or not 0 <= v <= 1 for v in values)
+        or abs(math.fsum(values) - 1.0) > PROBABILITY_ATOL
+    ):
+        raise ModelError(f"start must be a probability distribution over {size} states")
 
 
 def _floats(values: Any) -> Any:
@@ -157,18 +182,8 @@ def document_from_cir(
         actions=names_or_none(flat.actions, "a"),
     )
     if flat.d is not None:
-        start = _floats(flat.d)
-        if flat.a is None and sum(1 for x in start if x > 0) != 1:
-            loss.append(
-                LossItem(
-                    "LOSS-POMDP-START",
-                    LossSeverity.WARN,
-                    "an MDP file states one start state; D supports several and is dropped",
-                    scope="D",
-                )
-            )
-        else:
-            doc.start = start
+        _check_start(flat.d, n)
+        doc.start = _floats(flat.d)
     if flat.a is not None and flat.observations is not None:
         a = _floats(flat.a)
         m = len(a)

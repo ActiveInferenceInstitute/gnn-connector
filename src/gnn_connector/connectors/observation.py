@@ -231,6 +231,11 @@ class ObservationJsonlConnector(Connector):
             try:
                 raw = json.loads(line)
                 record, notes, was_clipped = self._record(raw, values, profile, predictive, number)
+                # Reject malformed readings before the filter commits a posterior.
+                problems = schema_errors("observation", record)
+                if problems:
+                    diagnostics.append(error("GC-OBS-002", "; ".join(problems), span=span))
+                    continue
                 if tracker is not None:
                     notes.extend(tracker.observe(record, profile))
             except (
@@ -246,10 +251,6 @@ class ObservationJsonlConnector(Connector):
             if tracker is not None:
                 tracker.cursor = number
             diagnostics.extend(Diagnostic(d.code, d.severity, d.message, span) for d in notes)
-            problems = schema_errors("observation", record)
-            if problems:
-                diagnostics.append(error("GC-OBS-002", "; ".join(problems), span=span))
-                continue
             records.append(record)
             if reporting:
                 omitted += _omitted_fields(raw, record)

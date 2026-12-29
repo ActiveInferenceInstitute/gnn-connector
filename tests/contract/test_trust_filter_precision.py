@@ -4,11 +4,15 @@
 
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
 
+from gnn_connector import ingest
 from gnn_connector.cir.graph import CIRGraph, Node, NodeKind, Origin, Role
+from gnn_connector.core.config import DEFAULTS
+from gnn_connector.runtime.sessions import resume_session
 from gnn_connector.trust.filter import (
     CategoricalFilter,
     FilterError,
@@ -100,6 +104,44 @@ def _model_graph(
         )
     )
     return graph
+
+
+def test_schema_rejection_preserves_filter_and_resumable_cursor(tmp_path):
+    graph = _model_graph(
+        a=[[0.9, 0.1], [0.1, 0.9]],
+        b=[[[1.0], [0.0]], [[0.0], [1.0]]],
+        d=[0.5, 0.5],
+    )
+    source, session = tmp_path / "input.jsonl", tmp_path / "session.json"
+    params = {"model_cir": graph, "session": session}
+    first = {
+        "time": "2026-01-01T00:00:00Z",
+        "factor": "o",
+        "index": 0,
+        "native_trust": "T2",
+        "signed": True,
+    }
+    second = {**first, "time": "bad-time", "index": 1}
+    source.write_text(json.dumps(first) + "\n" + json.dumps(second))
+    rejected = ingest("observation.jsonl", source, params=params, config=DEFAULTS)
+    assert [d.code for d in rejected.diagnostics] == ["GC-OBS-002"]
+    assert rejected.data["records"] == rejected.data["filter"]["t"] == 1
+    assert rejected.data["filter"]["log_evidence"] == pytest.approx(math.log(0.5))
+    assert json.loads(rejected.artifacts[0].data)["value"]["index"] == 0
+    saved = resume_session(session)
+    assert saved.step == saved.stream_cursor["input"] == 1
+    assert saved.beliefs["filter"]["belief"] == pytest.approx([0.9, 0.1])
+    assert saved.beliefs["filter"]["log_evidence"] == pytest.approx(math.log(0.5))
+
+    second["time"] = "2026-01-01T00:00:01Z"
+    source.write_text(json.dumps(first) + "\n" + json.dumps(second))
+    resumed = ingest("observation.jsonl", source, params=params, config=DEFAULTS)
+    assert resumed.outcome.succeeded and resumed.data["records"] == 1
+    assert json.loads(resumed.artifacts[0].data)["value"]["index"] == 1
+    assert resumed.data["filter"]["log_evidence"] == pytest.approx(math.log(0.09))
+    saved = resume_session(session)
+    assert saved.step == saved.stream_cursor["input"] == 2
+    assert saved.beliefs["filter"]["belief"] == pytest.approx([0.5, 0.5])
 
 
 def _model() -> SingleFactorModel:
