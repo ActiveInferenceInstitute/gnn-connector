@@ -76,7 +76,10 @@ def discretize(value: float, edges: list[float]) -> tuple[int, bool]:
 
 def _magnitude(raw: dict[str, Any], spec: dict[str, Any]) -> tuple[float, Any]:
     """The reading's magnitude in the factor's declared units, with the conversion record."""
-    magnitude = float(raw["magnitude"])
+    try:
+        magnitude = float(raw["magnitude"])
+    except OverflowError as exc:
+        raise ValueError("magnitude is outside the floating-point range") from exc
     unit, target = raw.get("units"), spec.get("units")
     if unit and target and unit != target:
         conversion = units.convert(magnitude, unit, target)

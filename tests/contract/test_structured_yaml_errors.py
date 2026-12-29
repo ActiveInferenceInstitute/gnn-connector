@@ -71,6 +71,29 @@ def test_ingest_map_param_error_is_one_json_result(tmp_path, capsys, text, reaso
     assert str(path) in result["reasons"][0] and reason in result["reasons"][0]
 
 
+@pytest.mark.parametrize("option", ["--map", "--param"])
+@pytest.mark.parametrize("field", ["edges", "magnitude"])
+def test_overflowing_number_rejects_the_reading(tmp_path, capsys, option, field):
+    magnitude = 10**309 if field == "magnitude" else 1
+    upper = 10**309 if field == "edges" else 2
+    source = tmp_path / "input.jsonl"
+    source.write_text(
+        json.dumps({"time": "2026-01-01T00:00:00Z", "factor": "o", "magnitude": magnitude})
+    )
+    path = tmp_path / "map.yaml"
+    path.write_text(f"o:\n  discretize: [0, {upper}]\n")
+    value = str(path) if option == "--map" else f"observation_map=@{path}"
+    args = ["--config-dir", str(tmp_path), "ingest", "observation.jsonl", str(source)]
+    assert cli.main([*args, option, value]) == 1
+    captured = capsys.readouterr()
+    assert not captured.err
+    result = json.loads(captured.out)
+    assert result["outcome"] == "failed"
+    assert result["data"]["records"] == 0
+    assert [item["code"] for item in result["diagnostics"]] == ["GC-OBS-001"]
+    assert field in result["diagnostics"][0]["message"]
+
+
 def test_observation_map_param_preserves_quoted_factor_names(tmp_path):
     path = tmp_path / "map.yml"
     path.write_text('"1": {}\no: {}')

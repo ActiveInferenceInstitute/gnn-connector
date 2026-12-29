@@ -216,14 +216,60 @@ def test_visibility_modifiers_preserve_belief_validation():
         assert result.diagnostics[0].code == "GC-SYSML-004"
 
 
-@pytest.mark.parametrize("reserved", ["done", "def", "parallel"])
-def test_reserved_name_substitution_keeps_state_identifiers_distinct(reserved):
+@pytest.mark.parametrize("reserved", ["done", "def", "parallel", "then", "first", "state"])
+def test_reserved_state_labels_remain_distinct_from_syntax_and_generated_ids(reserved):
     graph = _model([0.25, 0.75])
     state = next(n for n in graph.variables() if n.get("name") == "S")
     state.attrs["domain"]["labels"] = [reserved, "S0"]
+    graph.metadata["terminal_states"] = [1]
     connector = api.get("sysml.v2.text")
     result = connector.export(graph)
     assert result.outcome.succeeded
     restored = connector.import_(Source("model.sysml", result.artifacts[0].data))
     assert restored.outcome.succeeded
+    assert not connector.compare(graph, restored.cir, Level.L1)
+    assert restored.cir.nodes["v:S"].get("domain")["labels"] == [reserved, "S0"]
     assert restored.cir.metadata["sysml"]["beliefs"]["S"]["probabilities"] == [0.25, 0.75]
+
+
+@pytest.mark.parametrize(
+    "signal", ["accept", "if", "do", "via", "first", "then", "at", "after", "when"]
+)
+def test_quoted_signals_are_distinct_actions_without_trigger_or_clause_loss(signal):
+    spec = DiscreteModelSpec(
+        states=["then", "Warm"],
+        factor="parallel",
+        actions=["noop", signal],
+        b=[[[1, 0], [0, 1]], [[0, 1], [1, 0]]],
+        d=[1, 0],
+    )
+    graph = build_discrete_model(spec, Origin("test"))
+    connector = api.get("sysml.v2.text")
+    result = connector.export(graph)
+    assert result.outcome.succeeded
+    restored = connector.import_(Source("model.sysml", result.artifacts[0].data))
+    assert restored.outcome.succeeded and not restored.loss.items
+    assert not connector.compare(graph, restored.cir, Level.L1)
+    assert restored.cir.nodes["v:u"].get("domain")["labels"] == ["noop", signal]
+    assert restored.cir.metadata["sysml"]["beliefs"]["parallel"]["probabilities"] == [1, 0]
+
+
+def test_quoted_then_cannot_replace_a_transition_delimiter():
+    result = _read("", "state Cold; state Warm; transition first Cold accept 'then' Warm;")
+    assert result.outcome is Outcome.FAILED
+    assert [item.code for item in result.diagnostics] == ["GC-SYSML-002"]
+
+
+def test_implicit_source_and_real_transition_clauses_alongside_quoted_names():
+    result = _read(
+        "@Belief { probabilities = (1, 0); }",
+        "state Cold; transition accept 'first' if ready do reset then 'then'; "
+        "state 'then'; transition first 'then' accept after 1 [s] then Cold;",
+    )
+    assert result.outcome.succeeded
+    assert result.cir.nodes["v:u"].get("domain")["labels"][0] == "first"
+    assert {item.code for item in result.loss.items} == {
+        "LOSS-SC-GUARD",
+        "LOSS-SC-EXECUTABLE",
+        "LOSS-SYSML-TRIGGER",
+    }
