@@ -184,6 +184,16 @@ def test_bin_index_fixed_bins_and_validation():
         FixedBins.of([0])
 
 
+def test_discretization_rejects_integers_outside_the_float_range():
+    huge = 10**309
+    with pytest.raises(DiscretizationError, match="edges"):
+        FixedBins.of([0, huge])
+    with pytest.raises(DiscretizationError):
+        FixedBins.of([0, 1]).apply(-huge)
+    with pytest.raises(DiscretizationError):
+        SoftBins.of({"edges": [0, 1], "sigma": huge})
+
+
 def test_quantile_bins_and_type7_quantile():
     assert quantile([1.0, 2.0, 3.0, 4.0], 0.5) == 2.5
     assert quantile([1.0, 2.0, 3.0, 4.0], 0.25) == 1.75

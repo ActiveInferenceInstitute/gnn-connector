@@ -57,6 +57,8 @@ def _edges(raw: Any, what: str = "edges") -> tuple[float, ...]:
         raise DiscretizationError(f"{what}: at least two numbers")
     try:
         edges = tuple(float(e) for e in raw)
+    except OverflowError:
+        raise DiscretizationError(f"{what}: number outside the finite float range") from None
     except (TypeError, ValueError):
         raise DiscretizationError(f"{what}: numbers only, got {raw!r}") from None
     if not all(math.isfinite(e) for e in edges) or not all(
@@ -69,7 +71,10 @@ def _edges(raw: Any, what: str = "edges") -> tuple[float, ...]:
 def _number(value: Any) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise DiscretizationError(f"{value!r} is not a number")
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        raise DiscretizationError("number outside the finite float range") from None
     if not math.isfinite(number):
         raise DiscretizationError(f"{value!r} is not finite")
     return number
