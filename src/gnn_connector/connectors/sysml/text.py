@@ -87,6 +87,26 @@ def belief_vector(
     return [float(p) for p in values]
 
 
+def _belief_state_count(root: StateNode, line: int) -> int:
+    # The statechart registers every region in a single namespace. Two distinct
+    # paths with the same emitted name would silently share a state.
+    paths: dict[str, tuple[str, ...]] = {}
+
+    def visit(node: StateNode, path: tuple[str, ...]) -> None:
+        for child in node.children:
+            here = (*path, child.name)
+            name = "_".join(here)
+            if paths.setdefault(name, here) != here:
+                raise SysmlError(
+                    "GC-SYSML-004", f"@Belief: ambiguous flattened state name {name!r}", line
+                )
+            visit(child, here)
+
+    visit(root, ())
+    # Each composite state occupies one place in the machine's top-level factor.
+    return len({child.name for child in root.children})
+
+
 @dataclass(frozen=True)
 class Token:
     kind: str  # name, string, number, symbol, comment
@@ -460,11 +480,10 @@ class Reader:
         root = StateNode(name, parallel="parallel" in words)
         self.states(st.body or [], root, name)
         machine = StateMachine(name, self.qualify(ctx, name), "def" if is_def else "usage", root)
-        # Each composite state occupies one place in the machine's top-level factor.
-        machine.beliefs = self._beliefs(st.body or [], len({child.name for child in root.children}))
+        machine.beliefs = self._beliefs(st.body or [], root)
         self.model.machines.append(machine)
 
-    def _beliefs(self, body: list[Statement], n_states: int) -> dict[str, Any] | None:
+    def _beliefs(self, body: list[Statement], root: StateNode) -> dict[str, Any] | None:
         out: dict[str, Any] | None = None
         for item in body:
             words, _ = _strip(item.words())
@@ -472,6 +491,7 @@ class Reader:
                 continue
             if out is not None:
                 raise SysmlError("GC-SYSML-004", "duplicate @Belief annotation", item.line)
+            n_states = _belief_state_count(root, item.line)
             out = {}
             for entry in item.body or []:
                 w = entry.words()

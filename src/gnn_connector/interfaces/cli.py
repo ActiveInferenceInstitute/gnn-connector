@@ -176,7 +176,24 @@ def _loss_from_document(raw: Any, connector: str, operation: str) -> LossReport 
 
 
 class ParamError(ValueError):
-    """A ``--param`` the CLI cannot turn into a value (reported as GC-API-023)."""
+    """A ``--param`` or ``--map`` value the CLI cannot read (reported as GC-API-023)."""
+
+
+def _load_yaml(text: str, label: str) -> Any:
+    # Explicit tags (e.g. !!timestamp) can raise built-in exceptions during
+    # construction, and deeply nested collections can exhaust the parser stack.
+    try:
+        return yaml.safe_load(text)
+    except (
+        yaml.YAMLError,
+        AttributeError,
+        LookupError,
+        OverflowError,
+        RecursionError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        raise ParamError(f"{label}: {exc}") from exc
 
 
 def _param_value(
@@ -193,11 +210,11 @@ def _param_value(
             text = data.decode("utf-8")
         except (OSError, ValueError) as exc:
             raise ParamError(f"--param {key}=@{path}: cannot read: {exc}") from exc
+        if path.suffix in (".yaml", ".yml"):
+            return _load_yaml(text, f"--param {key}=@{path}: not JSON or YAML")
         try:
-            if path.suffix in (".yaml", ".yml"):
-                return yaml.safe_load(text)
             return json.loads(text)
-        except (ValueError, yaml.YAMLError) as exc:
+        except ValueError as exc:
             raise ParamError(f"--param {key}=@{path}: not JSON or YAML: {exc}") from exc
     try:
         value = json.loads(raw)
@@ -552,10 +569,7 @@ def cmd_ingest(args: argparse.Namespace, config: dict[str, Any]) -> int:
     params: dict[str, Any] = _connector_params(args.id, args.param, max_bytes=max_bytes)
     if args.map:
         map_text = read_bounded_bytes(Path(args.map), max_bytes=max_bytes).decode("utf-8")
-        try:
-            observation_map = yaml.safe_load(map_text)
-        except yaml.YAMLError as exc:
-            raise ParamError(f"--map {args.map}: invalid YAML: {exc}") from exc
+        observation_map = _load_yaml(map_text, f"--map {args.map}: invalid YAML")
         if not isinstance(observation_map, dict):
             raise ParamError(f"--map {args.map}: expected a mapping of observation factors")
         if not all(isinstance(key, str) for key in observation_map):

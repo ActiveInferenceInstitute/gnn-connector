@@ -21,6 +21,7 @@ from gnn_connector.interfaces import cli
         0,
         {"sidecar_version": sidecar.SIDECAR_VERSION},
         {"sidecar_version": sidecar.SIDECAR_VERSION, "cir": []},
+        {"sidecar_version": sidecar.SIDECAR_VERSION, "cir": {}},
         {"sidecar_version": sidecar.SIDECAR_VERSION, "cir": {"nodes": [None]}},
         {"sidecar_version": sidecar.SIDECAR_VERSION, "cir": {"edges": 0}},
     ],
@@ -40,7 +41,21 @@ def test_load_still_checks_the_hash_before_decoding():
     assert problem is None and restored.graph_id == source.graph_id
 
 
-@pytest.mark.parametrize("nested", [None, "domain", "name"])
+def test_load_checks_the_original_graph_even_without_an_optional_graph_id():
+    cir = CIRGraph().to_dict()
+    del cir["graph_id"]
+    body = {"sidecar_version": sidecar.SIDECAR_VERSION, "cir": cir}
+    raw = json.dumps(body).encode()
+    graph, problem = sidecar.load(raw, sha256_bytes(raw))
+    assert graph is not None and problem is None
+    # dict([]) would silently turn malformed metadata into an empty mapping.
+    cir["metadata"] = []
+    raw = json.dumps(body).encode()
+    graph, problem = sidecar.load(raw, sha256_bytes(raw))
+    assert graph is None and "metadata" in problem
+
+
+@pytest.mark.parametrize("nested", [None, "domain", "name", "id"])
 def test_cli_dot_import_reports_invalid_sidecar_as_json(tmp_path, capsys, nested):
     raw = b"[]"
     if nested:
@@ -53,11 +68,20 @@ def test_cli_dot_import_reports_invalid_sidecar_as_json(tmp_path, capsys, nested
                 {"domain": "malformed", "role": Role.HIDDEN_STATE.value},
             )
         )
+        if nested != "domain":
+            source.nodes["s"].attrs.update(domain={"type": "categorical", "size": 2})
         if nested == "name":
-            source.nodes["s"].attrs.update(name=[], domain={"type": "categorical", "size": 2})
-        raw = sidecar.build(source).data
+            source.nodes["s"].attrs["name"] = []
+        cir = source.to_dict()
+        if nested == "id":
+            # The diagram projection ignores artifacts. Copying mixed IDs used to fail.
+            del cir["graph_id"]
+            cir["nodes"].append(
+                {"id": 1, "kind": "Artifact", "name": "note", "origin": {"connector": "test"}}
+            )
+        raw = json.dumps({"sidecar_version": sidecar.SIDECAR_VERSION, "cir": cir}).encode()
         graph, problem = sidecar.load(raw, sha256_bytes(raw))
-        assert graph is None and nested in problem
+        assert graph is None and ("/id" if nested == "id" else nested) in problem
     path = tmp_path / "sidecar.json"
     path.write_bytes(raw)
     dot = tmp_path / "graph.dot"
@@ -82,4 +106,22 @@ def test_reattach_reports_an_invalid_connector_specific_projection():
 
     result = sidecar.reattach(imported, artifact.data, artifact.hash, compare)
     assert result.graph is imported and not result.restored
+    assert [item.code for item in result.diagnostics] == ["GC-SC-001"]
+
+
+@pytest.mark.parametrize("unchanged", [True, False])
+def test_reattach_reports_copy_failures_without_mutating_the_import(unchanged):
+    # An out-of-range JSON number in open metadata cannot be hashed during copy.
+    cir = CIRGraph().to_dict()
+    del cir["graph_id"]
+    imported = CIRGraph()
+    if unchanged:
+        cir["metadata"]["value"] = "overflow"
+    else:
+        imported.metadata["value"] = float("inf")
+    text = json.dumps({"sidecar_version": sidecar.SIDECAR_VERSION, "cir": cir})
+    raw = text.replace('"overflow"', "1e999").encode()
+    result = sidecar.reattach(imported, raw, sha256_bytes(raw), lambda *_: [] if unchanged else [1])
+    assert result.graph is imported and not result.restored
+    assert result.sidecar is None
     assert [item.code for item in result.diagnostics] == ["GC-SC-001"]

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import sys
 
 import pytest
 
@@ -16,12 +17,18 @@ from gnn_connector.trust.tiers import TrustError
 from gnn_connector.trust.tiers import load_profile as load_trust_profile
 
 MALFORMED = "{ [unclosed"
+DEPTH = sys.getrecursionlimit() + 1
 
 
 @pytest.mark.parametrize(
     ("text", "reason"),
     [
         (MALFORMED, "invalid YAML"),
+        ("o: !!timestamp invalid", "invalid YAML"),
+        ("o: !!timestamp 2026-02-30", "invalid YAML"),
+        ("o: !!bool unknown", "invalid YAML"),
+        ("o: !!int ''", "invalid YAML"),
+        pytest.param("o: " + "[" * DEPTH + "0" + "]" * DEPTH, "invalid YAML", id="nested"),
         ("[]", "expected a mapping"),
         ("{1: null, o: null}", "string factor names"),
     ],
@@ -39,6 +46,19 @@ def test_ingest_map_error_is_one_json_result(tmp_path, capsys, text, reason):
     assert result["outcome"] == "failed"
     assert result["diagnostics"][0]["code"] == "GC-API-023"
     assert str(path) in result["reasons"][0] and reason in result["reasons"][0]
+
+
+def test_ingest_param_also_handles_yaml_construction_errors(tmp_path, capsys):
+    path = tmp_path / "map.yaml"
+    path.write_text("o: !!timestamp invalid")
+    args = ["--config-dir", str(tmp_path), "ingest", "observation.jsonl", "input.jsonl"]
+    assert cli.main([*args, "--param", f"observation_map=@{path}"]) == 1
+    captured = capsys.readouterr()
+    assert not captured.err
+    result = json.loads(captured.out)
+    assert result["outcome"] == "failed"
+    assert result["diagnostics"][0]["code"] == "GC-API-023"
+    assert str(path) in result["reasons"][0]
 
 
 def test_trust_profile_yaml_error_is_a_trust_error(tmp_path):

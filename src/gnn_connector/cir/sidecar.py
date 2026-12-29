@@ -25,11 +25,21 @@ from gnn_connector.core.fidelity import nested_shape
 from gnn_connector.core.hashing import canonical_json, sha256_bytes
 from gnn_connector.core.loss import Sidecar
 from gnn_connector.core.results import Artifact
+from gnn_connector.core.schemas import schema_errors
 
 SIDECAR_NAME = "model.cir-sidecar.json"
 SIDECAR_VERSION = "0.2"
 HEADER_TAG = "gnn-connector"
 HEADER_VERSION = "1"
+_CIR_ERRORS = (
+    AttributeError,
+    IndexError,
+    KeyError,
+    OverflowError,
+    RecursionError,
+    TypeError,
+    ValueError,
+)
 
 
 def build(graph: CIRGraph) -> Artifact:
@@ -125,7 +135,10 @@ def parse_header(lines: list[str], comment: str) -> Header:
 
 def load(data: bytes | str, expected_hash: str | None) -> tuple[CIRGraph | None, str | None]:
     """Return (graph, problem). Hash, version and graph id must all check out."""
-    raw = data.encode("utf-8") if isinstance(data, str) else data
+    try:
+        raw = data.encode("utf-8") if isinstance(data, str) else data
+    except UnicodeEncodeError as exc:
+        return None, f"sidecar is not UTF-8: {exc}"
     actual = sha256_bytes(raw)
     if not expected_hash:
         return None, "the document declares no sidecar hash; refusing an unbound sidecar"
@@ -142,6 +155,11 @@ def load(data: bytes | str, expected_hash: str | None) -> tuple[CIRGraph | None,
     if not isinstance(body.get("cir"), dict):
         return None, "sidecar CIR is invalid: expected a JSON object"
     try:
+        # Construction fills defaults for missing fields and coerces mappings.
+        # Check what the document actually supplied before either can happen.
+        problems = schema_errors("cir", body["cir"])
+        if problems:
+            return None, f"sidecar CIR is invalid: {problems[0]}"
         graph = CIRGraph.from_dict(body["cir"])
         if any(not isinstance(node.get("name", node.id), str) for node in graph.nodes.values()):
             return None, "sidecar CIR is invalid: node names must be strings"
@@ -149,15 +167,7 @@ def load(data: bytes | str, expected_hash: str | None) -> tuple[CIRGraph | None,
             if problem.severity is Severity.ERROR:
                 return None, f"sidecar CIR is invalid: {problem.message}"
         return graph, None
-    except (
-        AttributeError,
-        IndexError,
-        KeyError,
-        OverflowError,
-        RecursionError,
-        TypeError,
-        ValueError,
-    ) as exc:
+    except _CIR_ERRORS as exc:
         return None, f"sidecar CIR is invalid: {exc}"
 
 
@@ -179,7 +189,6 @@ def reattach(
     if data is None:
         return Reattachment(imported, False)
     source, problem = load(data, declared_hash)
-    raw = data.encode("utf-8") if isinstance(data, str) else data
     if source is None:
         return Reattachment(
             imported,
@@ -192,22 +201,19 @@ def reattach(
                 )
             ],
         )
+    raw = data.encode("utf-8") if isinstance(data, str) else data
     handle = Sidecar(SIDECAR_NAME, sha256_bytes(raw), "application/json")
     try:
         differences = views_equal(imported, source)
-    except (
-        AttributeError,
-        IndexError,
-        KeyError,
-        OverflowError,
-        RecursionError,
-        TypeError,
-        ValueError,
-    ) as exc:
-        # Individual projections also consume connector-specific metadata outside the CIR schema.
-        return Reattachment(
-            imported, False, [error("GC-SC-001", f"sidecar view is invalid: {exc}")]
-        )
+        return _restore(imported, source, handle, differences)
+    except _CIR_ERRORS as exc:
+        # Projections and copying can both consume metadata outside the CIR schema.
+        return Reattachment(imported, False, [error("GC-SC-001", f"cannot restore sidecar: {exc}")])
+
+
+def _restore(
+    imported: CIRGraph, source: CIRGraph, handle: Sidecar, differences: list[Any]
+) -> Reattachment:
     if not differences:
         restored = source.copy()
         restored.provenance = {

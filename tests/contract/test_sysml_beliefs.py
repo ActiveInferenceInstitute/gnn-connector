@@ -6,6 +6,7 @@ import pytest
 
 from gnn_connector.cir.builders import DiscreteModelSpec, build_discrete_model
 from gnn_connector.cir.graph import Origin
+from gnn_connector.core.fidelity import Level
 from gnn_connector.core.outcomes import Outcome
 from gnn_connector.core.sources import Options, Source
 from gnn_connector.interfaces import api
@@ -16,12 +17,13 @@ def _read(annotation, states="state Cold; state Warm;"):
     return api.get("sysml.v2.text").import_(Source.from_text("model.sysml", text))
 
 
-def _model(d):
+def _model(d, *, prior_name="D"):
     spec = DiscreteModelSpec(
         states=["Cold", "Warm"],
         factor="S",
         b=[[[1.0], [0.0]], [[0.0], [1.0]]],
         d=d,
+        names={"D": prior_name},
     )
     return build_discrete_model(spec, Origin("test"))
 
@@ -81,6 +83,31 @@ def test_import_signed_exponents_and_composite_state_count():
 
 
 @pytest.mark.parametrize(
+    "states",
+    [
+        "state A { state B; } state A_B;",
+        "state A_B; state A { state B; }",
+        "state A { state B_C; } state A_B { state C; }",
+    ],
+)
+def test_belief_states_must_remain_distinct_after_flattening(states):
+    result = _read("@Belief { probabilities = (0.25, 0.75); }", states)
+    assert result.outcome is Outcome.FAILED and result.cir is None
+    assert [item.code for item in result.diagnostics] == ["GC-SYSML-004"]
+    assert "ambiguous flattened state" in result.reasons[0]
+    assert result.diagnostics[0].span.line == 2
+
+
+def test_belief_allows_repeated_local_names_with_distinct_paths():
+    result = _read(
+        "@Belief { probabilities = (0.25, 0.75); }",
+        "state A { state X; } state B { state X; }",
+    )
+    assert result.outcome.succeeded
+    assert result.cir.nodes["v:S"].get("domain")["size"] == 2
+
+
+@pytest.mark.parametrize(
     "values",
     [
         [-1.0, 2.0],
@@ -123,6 +150,26 @@ def test_unspecified_prior_still_omits_the_annotation():
     assert result.outcome.succeeded
     assert b"@Belief" not in result.artifacts[0].data
     assert "LOSS-SYSML-NO-BELIEF" in {item.code for item in result.loss.items}
+
+
+@pytest.mark.parametrize("values", [[0.25, 0.75], [0.25, 0.25]])
+@pytest.mark.parametrize("override", [False, True])
+@pytest.mark.parametrize("state_first", [False, True])
+def test_export_does_not_skip_a_wired_prior_with_an_unpaired_name(values, override, state_first):
+    graph = _model(values, prior_name="D_initial")
+    if state_first:
+        edge = next(e for e in graph.edges if e.source == "d:D_initial")
+        edge.source, edge.target = edge.target, edge.source
+        edge.attrs.update(
+            directed=False, gnn_op="-", group_sources=["S"], group_targets=["D_initial"]
+        )
+    connector = api.get("sysml.v2.text")
+    params = {"beliefs": {"S": [0, 1]}} if override else {}
+    result = connector.export(graph, Options(params=params))
+    assert result.outcome is Outcome.FAILED and not result.artifacts
+    assert [item.code for item in result.diagnostics] == ["GC-SYSML-004"]
+    assert "d:D_initial" in result.reasons[0]
+    assert connector.compare(graph, _model(None, prior_name="D_initial"), Level.L1)
 
 
 @pytest.mark.parametrize("probabilities", ["(0.5, 0.5)", "(-1, 2)"])

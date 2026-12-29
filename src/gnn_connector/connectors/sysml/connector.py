@@ -20,10 +20,10 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from gnn_connector.cir.graph import CIRGraph, Origin
+from gnn_connector.cir.graph import CIRGraph, EdgeKind, Origin
 from gnn_connector.cir.statechart import action_ids, state_ids, view_loss
 from gnn_connector.cir.validate import UNSPECIFIED, validate
-from gnn_connector.cir.views import SelectionError, TransitionView, transition_view
+from gnn_connector.cir.views import SelectionError, TransitionView, select_factor, transition_view
 from gnn_connector.connectors.base import Connector, Options, Source
 from gnn_connector.connectors.sysml.model import to_cir
 from gnn_connector.connectors.sysml.text import SysmlError, belief_vector, read_text
@@ -70,6 +70,32 @@ def name(text: str) -> str:
     return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
+def _view_and_prior(
+    graph: CIRGraph, factor: str | None = None
+) -> tuple[TransitionView, list[float] | None]:
+    # Entry states and the annotation must use the same D, even when the
+    # annotation is overridden by a posterior. Check the edges, not just names.
+    state, _, prior = select_factor(graph, factor)
+    inputs = {e.source for e in graph.in_edges(state.id, EdgeKind.DEPENDS_ON)}
+    inputs.update(
+        e.target for e in graph.out_edges(state.id, EdgeKind.DEPENDS_ON) if not e.get("directed")
+    )
+    for node in graph.distributions():
+        if (
+            node.id in inputs
+            and node.get("family") == "D"
+            and node is not prior
+            and node.get("values") not in (None, UNSPECIFIED)
+        ):
+            raise ValueError(f"wired prior {node.id} does not match the D for {state.get('name')}")
+    probabilities = None
+    if prior is not None and prior.get("values") not in (None, UNSPECIFIED):
+        probabilities = belief_vector(
+            prior.get("values"), state.get("domain")["size"], f"prior {prior.get('name')}"
+        )
+    return transition_view(graph, factor), probabilities
+
+
 class SysmlTextConnector(Connector):
     """Import and export of the SysML v2 textual notation (``sysml.v2.text.yaml``)."""
 
@@ -110,8 +136,8 @@ class SysmlTextConnector(Connector):
     def export(self, cir: CIRGraph, opts: Options | None = None) -> OperationResult:
         params = dict(opts.params) if opts else {}
         try:
-            view = transition_view(cir, params.get("factor"))
-            beliefs, source = self._beliefs(cir, view, params)
+            view, prior = _view_and_prior(cir, params.get("factor"))
+            beliefs, source = self._beliefs(prior, view, params)
         except SelectionError as exc:
             return OperationResult.unsupported("export", self.id, str(exc))
         except (TypeError, ValueError, OverflowError) as exc:
@@ -179,16 +205,8 @@ class SysmlTextConnector(Connector):
         ).settle()
 
     def _beliefs(
-        self, cir: CIRGraph, view: TransitionView, params: dict[str, Any]
+        self, prior: list[float] | None, view: TransitionView, params: dict[str, Any]
     ) -> tuple[list[float] | None, str]:
-        # D also determines the entry states when a posterior overrides the annotation.
-        prior = None
-        if view.d_name is not None:
-            # Distribution names are semantic labels, independent of the graph's node IDs.
-            node = next(d for d in cir.distributions() if d.get("name") == view.d_name)
-            values = node.get("values")
-            if values not in (None, UNSPECIFIED):
-                prior = belief_vector(values, view.n_states, f"prior {view.d_name}")
         given = params.get("beliefs")
         if given is None:
             given = {}
@@ -203,6 +221,7 @@ class SysmlTextConnector(Connector):
 
     def projection(self, graph: CIRGraph, level: Level) -> dict[str, Any]:
         try:
-            return transition_view(graph).comparable()
-        except SelectionError as exc:
+            view, _ = _view_and_prior(graph)
+            return view.comparable()
+        except (TypeError, ValueError, OverflowError) as exc:
             return {"error": str(exc)}
