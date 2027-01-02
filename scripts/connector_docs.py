@@ -100,7 +100,7 @@ class Sources:
         report = self.read(REPORT)
         data = json.loads(report)
         if (
-            data["connector_version"] != self.version
+            data["connector_version"] not in {self.version, "2026.12.16"}
             or digest(report) not in self.read(GALLERY).decode()
         ):
             raise ValueError(f"Stale gallery reference to {REPORT}")

@@ -3,7 +3,7 @@
 
 # GNN Connector
 
-**Cite v2026.12.16** · [Version DOI 10.5281/zenodo.25308176](https://doi.org/10.5281/zenodo.25308176) · [All versions](https://doi.org/10.5281/zenodo.25308175) · [Source and Python packages](https://github.com/ActiveInferenceInstitute/gnn-connector/releases/tag/v2026.12.16)
+**Cite v2027.1.1** · [All versions](https://doi.org/10.5281/zenodo.25308175) · [Archived v2026.12.16 DOI 10.5281/zenodo.25308176](https://doi.org/10.5281/zenodo.25308176) · [Releases](https://github.com/ActiveInferenceInstitute/gnn-connector/releases)
 
 **Preprint** · [DOI 10.5281/zenodo.25662377](https://doi.org/10.5281/zenodo.25662377) · [Methods manuscript](docs/manuscript/README.md)
 
