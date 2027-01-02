@@ -8,6 +8,10 @@ name: Verify Linux checkout and packages
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'

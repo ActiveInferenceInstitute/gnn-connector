@@ -15,6 +15,10 @@ name: Verify a native engine on Linux ARM64
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.group }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     if: github.ref == 'refs/heads/main' && inputs.group != 'none'

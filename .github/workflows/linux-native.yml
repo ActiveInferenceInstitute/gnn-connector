@@ -14,6 +14,10 @@ name: Verify TAPAAL on Linux x86-64
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.run_tapaal }}
+  cancel-in-progress: false
+
 jobs:
   tapaal:
     if: github.ref == 'refs/heads/main' && inputs.run_tapaal
