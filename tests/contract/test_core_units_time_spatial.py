@@ -243,6 +243,14 @@ def test_geojson_points_and_index_declarations():
     with pytest.raises(SpatialError, match="grid_world"):
         index_from_declaration({"kind": "grid_world"})
     assert spatial.MOVES["stay"] == (0, 0)
+    with pytest.raises(SpatialError, match="is not a number"):
+        index_from_declaration({"kind": "grid_world", "width": True, "height": 2})
+    with pytest.raises(SpatialError, match="is not a number"):
+        index_from_declaration({"kind": "grid_world", "width": 2, "height": False})
+    with pytest.raises(SpatialError, match="is not a number"):
+        index_from_declaration(
+            {"kind": "grid_world", "width": 2, "height": 2, "cell_size": True}
+        )
 
 
 def test_grid_world_spec_checks_moves_and_start():

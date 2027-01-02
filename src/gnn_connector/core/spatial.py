@@ -213,12 +213,14 @@ IndexFactory = Callable[[Mapping[str, Any]], SpatialIndex]
 
 def _grid_world(data: Mapping[str, Any]) -> SpatialIndex:
     origin = data.get("origin", [0.0, 0.0])
-    return GridWorld(
-        int(data["width"]),
-        int(data["height"]),
-        float(data.get("cell_size", 1.0)),
-        point(origin),
-    )
+    width, height = data["width"], data["height"]
+    cell_size = data.get("cell_size", 1.0)
+    # ``_finite`` / ``point`` reject bool; ``int(True)`` is 1, so a JSON boolean
+    # would otherwise become a real grid dimension.
+    for value, what in ((width, "width"), (height, "height"), (cell_size, "cell_size")):
+        if isinstance(value, bool):
+            raise SpatialError(f"{what}: {value!r} is not a number")
+    return GridWorld(int(width), int(height), float(cell_size), point(origin))
 
 
 def _latlon(data: Mapping[str, Any]) -> SpatialIndex:
