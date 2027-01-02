@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-__version__ = "2026.12.16"
+__version__ = "2027.1.1"
 
 _API = {
     "registry",

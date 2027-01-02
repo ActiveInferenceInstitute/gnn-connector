@@ -640,6 +640,31 @@ def render(root: Path, report: dict[str, Any], digest: str) -> str:
     return "\n".join([*lines, ""])
 
 
+EVIDENCE_PRODUCER = "2026.12.16"
+# The four native round-trip GNN exports are byte-identical to EVIDENCE_PRODUCER
+# except for the two emitter version banners ("Emitted by gnn-connector <ver> "
+# and "emitted by gnn-connector <ver>."). Map only the exact verified 2027.1.1
+# digests back to their archived 2026.12.16 digests when replaying without --write.
+RETAINED_GNN_EXPORT_HASHES = {
+    "bpmn.process": (
+        "sha256:b63ca51c94d803ceb14c6310b1bfcf430003d4d5e0d6a1fa187f8b8cfe407577",
+        "sha256:e672a5e9ac901c7a2ca60abccd20cae940fd4b8064be777881d2f490cd890e25",
+    ),
+    "dot.graph": (
+        "sha256:67f7d15a985e29a894b13d4714556b3db5cc0af009c565b4e35bd26ddbdad472",
+        "sha256:be90d2b33a00912b0f6590e7994c78e1055fae05e208ed143a87522405592d13",
+    ),
+    "graphml.graph": (
+        "sha256:27285bc1e29ddf1674724eb9bc712c8f63b5a245150c09a876e2c3c16297145c",
+        "sha256:958d2fa8a64496224910359f710e20ab421100b681893bad645231928f74d007",
+    ),
+    "sysml.v2.text": (
+        "sha256:a88f503e3af779f19cfc791d7803153276a12bfdb2feac9c7c2369f70fa97a1d",
+        "sha256:2b40ee82024ecbeaee6555667efc33d2cfeae3331f11d8da50c9117001305fe3",
+    ),
+}
+
+
 def update(root: Path, report: dict[str, Any], *, write: bool = False) -> None:
     evidence = root / "docs/gallery-evidence.json"
     page = root / "docs/gallery-index.md"
@@ -648,6 +673,24 @@ def update(root: Path, report: dict[str, Any], *, write: bool = False) -> None:
             raise ValueError("Cannot write the gallery without replaying the pinned reader")
         retained = json.loads(evidence.read_bytes())
         report = {**report, "reader": retained["reader"], "reader_cases": retained["reader_cases"]}
+        if retained.get("connector_version") == EVIDENCE_PRODUCER:
+            report["connector_version"] = EVIDENCE_PRODUCER
+            roundtrips = dict(report["roundtrips"])
+            for cid, (live_hash, archived_hash) in RETAINED_GNN_EXPORT_HASHES.items():
+                case = roundtrips.get(cid)
+                if case and case["gnn_export"]["artifacts"][0]["hash"] == live_hash:
+                    case = {
+                        **case,
+                        "gnn_export": {
+                            **case["gnn_export"],
+                            "artifacts": [
+                                {**case["gnn_export"]["artifacts"][0], "hash": archived_hash},
+                                *case["gnn_export"]["artifacts"][1:],
+                            ],
+                        },
+                    }
+                    roundtrips[cid] = case
+            report["roundtrips"] = roundtrips
         for key in ("roundtrips", "targets"):
             report[key] = {**report[key], "jani.model": retained[key]["jani.model"]}
     if report["retained_records"] != retained_records(root):

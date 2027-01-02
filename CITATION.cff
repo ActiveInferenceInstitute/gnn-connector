@@ -2,9 +2,16 @@ cff-version: 1.2.0
 message: "If you use GNN-Connector, please cite it as below."
 title: "GNN-Connector: typed connectors for Generalized Notation Notation"
 type: software
-version: 2026.12.16
-doi: "10.5281/zenodo.25308176"
-date-released: "2026-12-16"
+version: 2027.1.1
+doi: "10.5281/zenodo.25308175"
+date-released: "2027-01-01"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25308175"
+    description: "Concept DOI (cite this for the project series)"
+  - type: doi
+    value: "10.5281/zenodo.25308176"
+    description: "Archived version DOI for v2026.12.16"
 license: Apache-2.0
 authors:
   - name: "Active Inference Institute"
